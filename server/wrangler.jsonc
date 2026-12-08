@@ -21,6 +21,7 @@
     // Browsers from these origins may call the API. Put your GitHub Pages address here (no trailing slash).
     "ALLOWED_ORIGINS": "https://itzalexzprime.github.io",
     "ZERO_BEHAVIOR": "restock",
+    "RESTOCK_AFTER_HOURS": "168",
     "STATE_CACHE_SECONDS": "3"
   }
 
