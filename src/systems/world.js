@@ -124,27 +124,8 @@ export function conditionsAt(ms, force = {}) {
   };
 }
 
-// ---- debug overrides (used by ?debug=1 and the tests) ----
-const params = new URLSearchParams(globalThis.location?.search ?? '');
-const debug = {
-  offsetMs: Number(params.get('offset') ?? 0) * 60 * MIN || 0, // hours in the URL
-  force: {
-    season: SEASONS.includes(params.get('season')) ? params.get('season') : null,
-    night: params.get('time') === 'night' ? true : params.get('time') === 'day' ? false : null,
-    weather: WEATHERS.includes(params.get('weather')) ? params.get('weather') : null,
-  },
-};
-for (const k of Object.keys(debug.force)) if (debug.force[k] == null) delete debug.force[k];
-
-export const setDebug = (patch) => {
-  if ('offsetMs' in patch) debug.offsetMs = patch.offsetMs;
-  if (patch.force) {
-    debug.force = Object.fromEntries(Object.entries(patch.force).filter(([k, v]) => v != null || k === 'event'));
-  }
-};
-export const getDebug = () => ({ offsetMs: debug.offsetMs, force: { ...debug.force } });
-export const nowMs = () => Date.now() + debug.offsetMs;
-export const conditions = () => conditionsAt(nowMs(), debug.force);
+export const nowMs = () => Date.now();
+export const conditions = () => conditionsAt(nowMs());
 
 export function formatLeft(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));

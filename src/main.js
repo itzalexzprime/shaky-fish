@@ -9,7 +9,6 @@ import { Shake } from './scenes/Shake.js';
 import { Reel } from './scenes/Reel.js';
 import { Titan } from './scenes/Titan.js';
 import { initHud } from './ui/hud.js';
-import { initDebug } from './ui/debug.js';
 import { start as startOnline } from './online/net.js';
 import { S, LOGICAL_W, LOGICAL_H, sharpText } from './art/scale.js';
 
@@ -28,8 +27,5 @@ const game = new Phaser.Game({
 });
 
 initHud();
-initDebug(game);
 startOnline();
 
-// handy for tuning from the browser console: __game.scene, etc.
-window.__game = game;

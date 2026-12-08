@@ -393,8 +393,7 @@ export function shelfRemove(index) {
 // ---------------- daily login streak (uses the local date) ----------------
 const pad = (n) => String(n).padStart(2, '0');
 export const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-// ?today=2030-01-02 (or __debug) can pretend it is another day for testing.
-export const todayStr = () => globalThis.__today ?? dateKey(new Date());
+export const todayStr = () => dateKey(new Date());
 const addDays = (key, n) => { const [y, m, d] = key.split('-').map(Number); return dateKey(new Date(y, m - 1, d + n)); };
 
 export function dailyStatus(today = todayStr(), state = store.get()) {

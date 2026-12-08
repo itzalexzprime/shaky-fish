@@ -8,11 +8,9 @@ A 2D browser fishing game: cast, wait for a bite, shake the fish loose, then ree
 npm install
 npm run dev        # play at the address it prints
 npm run build      # static site in dist/
-npm test           # unit tests
-npm run test:server # starts real local Workers and runs the server tests
 ```
 
-Handy links while testing: `?debug=1` (debug panel), `?playtest=1` (every rod and boat, lots of D), `?profile=NAME` (a separate save, so two windows can be two players), `?server=http://127.0.0.1:8787` (use a server for this visit).
+Handy links: `?profile=NAME` (a separate save, so two windows can be two players), `?server=URL` (use a server for this visit).
 
 ## What is in it
 
@@ -37,4 +35,3 @@ This is a browser game, so a determined player can change what their own browser
 - `src/`: the game (scenes, systems, data files for fish, rods, balance, ...).
 - `shared/`: rules used by both the game and the server (config defaults, world spots, name rules, validation, boss and tournament rules).
 - `server/`: the Cloudflare Worker and Durable Objects.
-- `tests/`: unit tests and the server integration tests.
