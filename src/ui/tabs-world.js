@@ -80,8 +80,10 @@ function populationView(state) {
         h('span', { class: 'progress wide' }, h('i', { style: { width: `${pct}%` } })),
         s.gone
           ? h('span', { class: 'muted' }, world.zeroBehavior === 'restock' ? 'Gone for now. They return on their own.' : 'Gone until the keeper restocks.')
+          : !there ? h('span', { class: 'muted' }, 'Out of sight right now. It shows up now and then. Next check in ', h('b', { class: 'tick', 'data-until': toLocal(s.nextMoveAt) }, formatLeft(toLocal(s.nextMoveAt) - Date.now())))
           : h('span', { class: 'muted' }, `Near ${there.name} · moves in `, h('b', { class: 'tick', 'data-until': toLocal(s.nextMoveAt) }, formatLeft(toLocal(s.nextMoveAt) - Date.now())))),
       s.gone ? h('span', { class: 'badge' }, 'Gone')
+        : !there ? h('span', { class: 'badge' }, 'Away')
         : h('button', { class: 'btn small', onclick: () => { const r = sailToSpot(s.spot); if (r.ok) { toast(`Sailing to ${there.name}`); openMenu(null); } else toast(r.reason); } }, 'Sail there'));
   });
   return h('div', {},

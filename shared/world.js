@@ -45,8 +45,12 @@ export function spotsAt(now, moveMinutes = 30) {
     const j = Math.floor(rnd() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
+  // Only one global fish shows up per block, and sometimes none: each species is around for one block (30 minutes)
+  // roughly every 90 minutes, and two species are never out at the same time.
+  const roll = rnd();
+  const active = roll < 0.96 ? GLOBAL_SPECIES[Math.floor(roll / 0.32)] : null;
   const out = {};
-  GLOBAL_SPECIES.forEach((s, i) => { out[s.id] = order[i]; });
+  GLOBAL_SPECIES.forEach((s) => { out[s.id] = active && active.id === s.id ? order[0] : null; });
   return { spots: out, block, nextMoveAt: (block + 1) * blockMs };
 }
 
