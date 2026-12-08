@@ -79,7 +79,7 @@ function populationView(state) {
         h('strong', {}, `${s.plural}: ${fmt(s.left)} / ${fmt(s.total)}`),
         h('span', { class: 'progress wide' }, h('i', { style: { width: `${pct}%` } })),
         s.gone
-          ? h('span', { class: 'muted' }, world.zeroBehavior === 'restock' ? 'Gone for now. They return on their own.' : 'Gone until the keeper restocks.')
+          ? h('span', { class: 'muted' }, world.zeroBehavior === 'restock' ? 'Gone for now. They return at the weekly reset, Saturday 00:00 Moscow time.' : 'Gone until the keeper restocks.')
           : !there ? h('span', { class: 'muted' }, 'Out of sight right now. It shows up now and then. Next check in ', h('b', { class: 'tick', 'data-until': toLocal(s.nextMoveAt) }, formatLeft(toLocal(s.nextMoveAt) - Date.now())))
           : h('span', { class: 'muted' }, `Near ${there.name} · moves in `, h('b', { class: 'tick', 'data-until': toLocal(s.nextMoveAt) }, formatLeft(toLocal(s.nextMoveAt) - Date.now())))),
       s.gone ? h('span', { class: 'badge' }, 'Gone')

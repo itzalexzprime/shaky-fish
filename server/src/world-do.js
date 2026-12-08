@@ -7,6 +7,10 @@ import { resolveFinalCredit, planRewards } from '../../shared/boss.js';
 // The shared world: how many global fish are left, where they are, the announcement feed.
 // Everything that must be exact (counters, hooks, feed) lives in SQLite. Pacing counters live in memory
 // on purpose: they are only a speed bump, and keeping them out of storage saves free-plan writes.
+// A Saturday at 00:00 Moscow time (UTC+3, no daylight saving): 1970-01-03 00:00 MSK = 1970-01-02 21:00 UTC.
+const SATURDAY_MSK = (24 + 21) * 3600000;
+const WEEK_MS = 7 * 24 * 3600000;
+
 export class WorldDO extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -157,20 +161,24 @@ export class WorldDO extends DurableObject {
     return out;
   }
 
-  // ---- what happens at 0 is a config value ----
-  async onDepleted() {
-    if (this.cfg.zeroBehavior !== 'restock') return; // default: the species stays gone until a manual restock
-    const at = this.now() + this.cfg.restockAfterHours * 3600000;
-    const cur = this.kvGet('restock_at', null);
-    if (cur == null || at < cur) { this.kvSet('restock_at', at); await this.armAlarm(at); }
-  }
+  // ---- weekly reset ----
+  // Every Saturday at 00:00 Moscow time (21:00 UTC on Friday) every global species is refilled to its full count.
+  // A species that runs out stays gone until then. Checked whenever the state is read, so it needs no timer.
+  async onDepleted() {}
 
   maybeRestock() {
     if (this.cfg.zeroBehavior !== 'restock') return;
-    const at = this.kvGet('restock_at', null);
-    if (at == null || this.now() < at) return;
-    this.kvSet('restock_at', null);
-    for (const s of GLOBAL_SPECIES) this.restockOne(s, this.cfg.restockAmount);
+    const week = Math.floor((this.now() - SATURDAY_MSK) / WEEK_MS);
+    const done = this.kvGet('reset_week', null);
+    if (done === week) return;
+    this.kvSet('reset_week', week);
+    if (done == null) return; // first run on a fresh server: nothing to reset yet
+    let n = 0;
+    for (const sp of GLOBAL_SPECIES) {
+      const row = this.sql.exec('SELECT * FROM species WHERE id = ?', sp.id).one();
+      if (row.left < row.total) { this.sql.exec('UPDATE species SET left = total, depleted_at = NULL WHERE id = ?', sp.id); n++; }
+    }
+    if (n) this.addFeed('restock', 'The weekly reset: Orcas, Megalodons and Narwhals are back at full numbers.');
   }
 
   restockOne(species, amount) {
