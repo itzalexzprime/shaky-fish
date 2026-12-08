@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { settings } from '../systems/settings.js';
 import { audio } from '../systems/audio.js';
+import { openLab } from './lab.js';
 import { getServerUrl, setServerUrl, cleanUrl } from '../online/config.js';
 import * as net from '../online/net.js';
 import { toast } from './overlays.js';
@@ -24,6 +25,9 @@ export function settingsTab(_state, ctx) {
     slider('Shake intensity', 'Screen shake, lightning flashes and the Shaky Wand wobble. Zero turns them off.', 'shake', 0, 1.5, 0.1, (v) => `${Math.round(v * 100)}%`),
     h('h3', { class: 'section' }, 'Online'),
     serverRow(),
+    h('h3', { class: 'section' }, 'Practice'),
+    h('div', { class: 'setting' }, h('div', {}, h('strong', {}, 'Reel lab'), h('span', { class: 'muted small' }, 'Try the reel with any fish and your own numbers. Nothing is saved.')),
+      h('button', { class: 'btn small', onclick: () => { ctx.close(); setTimeout(openLab, 220); } }, 'Open lab'), h('span', {})),
     h('p', { class: 'muted pad' }, 'Shaky Fish saves in this browser. Sound is generated in your browser too, so there are no audio files.'));
 }
 
