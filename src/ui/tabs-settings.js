@@ -1,0 +1,48 @@
+import { h } from './dom.js';
+import { settings } from '../systems/settings.js';
+import { audio } from '../systems/audio.js';
+import { openLab } from './lab.js';
+import { getServerUrl, setServerUrl, cleanUrl } from '../online/config.js';
+import * as net from '../online/net.js';
+import { toast } from './overlays.js';
+
+const slider = (label, hint, key, min, max, step, fmt) => {
+  const out = h('output', {}, fmt(settings.get()[key]));
+  const input = h('input', { type: 'range', min, max, step, value: settings.get()[key], 'aria-label': label,
+    oninput: (e) => { settings.set({ [key]: +e.target.value }); out.textContent = fmt(+e.target.value); },
+    onchange: () => { if (key === 'sfx') audio.play('click'); } });
+  return h('label', { class: 'setting' }, h('div', {}, h('strong', {}, label), h('span', { class: 'muted small' }, hint)), input, out);
+};
+
+export function settingsTab(_state, ctx) {
+  const muted = h('input', { type: 'checkbox', checked: settings.get().muted, 'aria-label': 'Mute all sound', onchange: (e) => { settings.set({ muted: e.target.checked }); } });
+  return h('div', { class: 'settings' },
+    h('h3', { class: 'section first' }, 'Sound'),
+    h('label', { class: 'setting' }, h('div', {}, h('strong', {}, 'Mute everything'), h('span', { class: 'muted small' }, 'Music and sound effects')), muted, h('span', {})),
+    slider('Music', 'The loop for each place and time of day', 'music', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`),
+    slider('Sound effects', 'Casting, bites, catches and more', 'sfx', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`),
+    h('h3', { class: 'section' }, 'Effects'),
+    slider('Shake intensity', 'Screen shake, lightning flashes and the Shaky Wand wobble. Zero turns them off.', 'shake', 0, 1.5, 0.1, (v) => `${Math.round(v * 100)}%`),
+    h('h3', { class: 'section' }, 'Online'),
+    serverRow(),
+    h('h3', { class: 'section' }, 'Practice'),
+    h('div', { class: 'setting' }, h('div', {}, h('strong', {}, 'Reel lab'), h('span', { class: 'muted small' }, 'Try the reel with any fish and your own numbers. Nothing is saved.')),
+      h('button', { class: 'btn small', onclick: () => { ctx.close(); setTimeout(openLab, 220); } }, 'Open lab'), h('span', {})),
+    h('p', { class: 'muted pad' }, 'Shaky Fish saves in this browser. Sound is generated in your browser too, so there are no audio files.'));
+}
+
+// The address of the world server. Leave it empty to play single-player.
+function serverRow() {
+  const input = h('input', { type: 'url', class: 'text-input', placeholder: 'https://your-server.workers.dev', value: getServerUrl(), 'aria-label': 'World server address' });
+  const state = h('span', { class: 'muted small' }, net.statusLabel());
+  const save = h('button', { class: 'btn small', onclick: () => {
+    const raw = input.value.trim();
+    if (raw && !cleanUrl(raw)) { toast('That does not look like a web address'); return; }
+    setServerUrl(raw);
+    net.reconnect();
+    toast(raw ? 'Connecting to the world server' : 'World server removed. Single-player mode');
+  } }, 'Save');
+  return h('div', { class: 'setting server-row' },
+    h('div', {}, h('strong', {}, 'World server'), h('span', { class: 'muted small' }, 'Optional. Without one the game works fully offline.'), state),
+    input, save);
+}

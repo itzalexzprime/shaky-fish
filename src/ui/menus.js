@@ -1,0 +1,254 @@
+import { h, fmt, fmtKg } from './dom.js';
+import { tierLabel } from '../data/fish.js';
+import { magicTab } from './tabs-magic.js';
+import { buyElevatorToken, buyElevatorPass, ELEVATOR } from '../systems/magic.js';
+import { icon } from './svg.js';
+import { icons } from '../art/icons.js';
+import { fish, describeReq } from '../data/fish.js';
+import { rods } from '../data/rods.js';
+import { locations, locationById } from '../data/locations.js';
+import { balance } from '../data/balance.js';
+import { store } from '../systems/store.js';
+import { bus } from '../systems/bus.js';
+import { conditions, cap, formatLeft } from '../systems/world.js';
+import { sellOne, sellAll, buyRod, equipRod, rodAccess, travelTo, selectBait, shelfAdd, buyBoat, equipBoat, boatAccess, setZone, locationAccess, climbStairs, SHELF_SIZE } from '../systems/actions.js';
+import { boats } from '../data/boats.js';
+import { baits } from '../data/bait.js';
+import { junkById } from '../data/junk.js';
+import { bookTab } from './tabs-book.js';
+import { questsTab } from './tabs-quests.js';
+import { profileTab } from './tabs-profile.js';
+import { settingsTab } from './tabs-settings.js';
+import { audio } from '../systems/audio.js';
+import { worldTab } from './tabs-world.js';
+import './tabs-titan.js';
+import './tabs-tournament.js';
+import './tabs-friends.js';
+import { setMenuOpener } from './menus-bridge.js';
+import { displayName } from '../systems/roll.js';
+import { palette } from '../art/lakeArt.js';
+import { mutationTags, sizeTag, toast } from './overlays.js';
+
+let open = null; // { tab, el, veil, unsub, ... }
+const stagger = (els) => els.map((el, i) => { el.style.setProperty('--i', Math.min(i, 6)); return el; });
+const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
+
+// ---------- bag ----------
+function bagRow(i, state) {
+  if (i.kind === 'junk') {
+    const j = junkById[i.junkId];
+    const row = h('div', { class: 'catch-row tier-0 junk-row' },
+      h('div', { class: 'junk-ico' }, icon('bag', 20)),
+      h('div', { class: 'catch-info' }, h('strong', {}, j.name), h('span', { class: 'tier-chip' }, 'Junk'), h('span', { class: 'muted small' }, j.desc)),
+      h('button', { class: 'btn small', onclick: () => { row.classList.add('leaving'); audio.play('coin'); setTimeout(() => sellOne(i.uid), 200); } }, `Sell ${fmt(i.price)} D`));
+    return row;
+  }
+  const f = fish.find((x) => x.id === i.fishId);
+  const row = h('div', { class: `catch-row tier-${f.tier}` },
+    h('img', { src: icons[f.id], alt: '', width: 80, height: 48 }),
+    h('div', { class: 'catch-info' },
+      h('strong', {}, displayName(f, i.mutations)),
+      h('span', { class: 'tier-chip' }, `${tierLabel(f)} · ${fmtKg(i.kg)}`),
+      h('span', { class: 'tags' }, sizeTag(i.size), mutationTags(i.mutations))),
+    h('button', { class: 'btn ghost small round', title: 'Put on your trophy shelf', 'aria-label': 'Put on trophy shelf', onclick: () => { const r = shelfAdd(i.uid); toast(r.ok ? 'Added to your trophy shelf' : r.reason); } }, icon('trophy', 16)),
+    h('button', { class: 'btn small', onclick: () => { row.classList.add('leaving'); audio.play('coin'); setTimeout(() => sellOne(i.uid), 200); } }, `Sell ${fmt(i.price)} D`));
+  return row;
+}
+
+function baitStrip(state) {
+  return h('div', { class: 'bait-strip' }, h('span', { class: 'muted small' }, 'Bait (one is used per cast)'),
+    h('div', { class: 'chips' }, [
+      h('button', { class: `chip-btn ${!state.activeBait ? 'on' : ''}`, onclick: () => selectBait(null) }, 'None'),
+      ...baits.map((b) => {
+        const n = state.bait[b.id] ?? 0;
+        return h('button', { class: `chip-btn ${state.activeBait === b.id ? 'on' : ''} ${n ? '' : 'dim'}`, title: b.desc, onclick: () => { if (!selectBait(b.id)) toast(`You have no ${b.name}`); } }, `${b.name} x${n}`);
+      })]));
+}
+
+function bagTab(state) {
+  const items = [...state.bag].sort((a, b) => b.price - a.price);
+  const total = items.reduce((s, i) => s + i.price, 0);
+  const head = h('div', {}, baitStrip(state));
+  if (!items.length) return h('div', {}, head, h('div', { class: 'empty' }, h('h3', {}, 'Your bag is empty'), h('p', { class: 'muted' }, 'Cast a line and catch something to sell.')));
+  return h('div', {}, head,
+    h('div', { class: 'head-line' },
+      h('span', { class: 'muted' }, `${items.length} items worth ${fmt(total)} D · shelf ${state.shelf.length}/${SHELF_SIZE}`),
+      h('button', { class: 'btn', onclick: () => { const got = sellAll(); audio.play('coin'); toast(`Sold everything for ${fmt(got)} D`); } }, `Sell all for ${fmt(total)} D`)),
+    h('div', { class: 'list stagger' }, stagger(items.map((i) => bagRow(i, state)))));
+}
+
+// ---------- rods ----------
+const MAX = { luck: Math.max(...rods.map((r) => r.luck)), lure: Math.max(...rods.map((r) => r.lure)), control: Math.max(...rods.map((r) => r.control)), haste: Math.max(...rods.map((r) => r.haste)) };
+// square-root scale so early rods still show a visible bar next to the 520% wand
+const meter = (label, value, max, suffix = '') => h('div', { class: 'meter' },
+  h('span', { class: 'muted' }, label),
+  h('span', { class: 'bar' }, h('i', { style: { width: `${Math.max(3, Math.sqrt(value / max) * 100)}%` } })),
+  h('b', {}, `${value}${suffix}`));
+
+function rodsTab(state) {
+  return h('div', { class: 'list stagger' }, stagger(rods.map((r) => {
+    const access = rodAccess(r, state);
+    const equipped = state.rod === r.id;
+    const owned = access.kind === 'owned';
+    let action;
+    if (equipped) action = h('span', { class: 'badge new' }, 'In your hands');
+    else if (owned) action = h('button', { class: 'btn small', onclick: () => equipRod(r.id) }, 'Equip');
+    else if (access.kind === 'craft') action = h('button', { class: 'btn small', onclick: () => { const res = buyRod(r.id); toast(res.ok ? `${r.name} crafted` : res.reason); } }, 'Craft it');
+    else if (access.kind === 'unlock') action = h('button', { class: 'btn small', onclick: () => { buyRod(r.id); toast(`${r.name} unlocked`); } }, 'Take it');
+    else if (r.unlock) action = h('span', { class: 'badge' }, access.reason);
+    else if (access.kind === 'level') action = h('span', { class: 'badge' }, access.reason);
+    else action = h('button', { class: `btn small ${access.ok ? '' : 'busy'}`, onclick: () => { const res = buyRod(r.id); toast(res.ok ? `${r.name} bought and equipped` : res.reason); } }, `Buy for ${fmt(r.price)} D`);
+    const price = r.unlock ? 'Not for sale' : r.price ? `${fmt(r.price)} D` : 'Free';
+    return h('div', { class: `rod-card ${equipped ? 'equipped' : ''} ${!owned && !access.ok && access.kind !== 'money' ? 'locked' : ''}` },
+      h('div', { class: 'rod-head' }, h('strong', {}, r.name), h('span', { class: 'muted' }, r.unlock ? r.unlock.text : `Level ${r.level} · ${price}`)),
+      h('div', { class: 'meters' },
+        meter('Luck', r.luck, MAX.luck, '%'), meter('Lure', r.lure, MAX.lure),
+        meter('Control', r.control, MAX.control), meter('Haste', r.haste, MAX.haste, '%')),
+      r.passive ? h('p', { class: 'passive' }, `${r.passive.name}: ${r.passive.text}`) : null,
+      h('div', { class: 'rod-foot' }, h('span', { class: 'muted' }, `${r.slots} mutation ${r.slots === 1 ? 'slot' : 'slots'}`), action));
+  })));
+}
+
+// ---------- map ----------
+// A small picture of each place, painted in today's season and time of day.
+function placeArt(loc, c) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const p = palette(loc.id, c.season, c.nightness);
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 200 110');
+  svg.setAttribute('class', 'place-art');
+  svg.setAttribute('aria-hidden', 'true');
+  const add = (tag, attrs) => { const el = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); svg.append(el); };
+  add('rect', { width: 200, height: 110, fill: hex(p.sky) });
+  if (loc.id === 'frost') {
+    add('polygon', { points: '60,70 110,18 170,70', fill: hex(p.hill2) });
+    add('polygon', { points: '110,18 98,32 122,32', fill: '#fff' });
+    add('polygon', { points: '-10,70 40,36 100,70', fill: hex(p.hill1) });
+    [30, 52, 150].forEach((x) => add('polygon', { points: `${x},64 ${x - 7},78 ${x + 7},78`, fill: hex(p.leaf) }));
+  } else if (loc.id === 'murk') {
+    add('polygon', { points: '30,70 90,44 170,70', fill: hex(p.hill2) });
+    [[42, 70], [150, 70]].forEach(([x, y]) => { add('rect', { x: x - 2, y: y - 30, width: 4, height: 30, fill: "#2a2a1e" }); add('rect', { x: x + 2, y: y - 22, width: 2, height: 14, fill: hex(p.leaf) }); });
+  } else {
+    add('polygon', { points: '30,70 80,36 140,70', fill: hex(p.hill2) });
+    add('polygon', { points: '100,70 160,30 215,70', fill: hex(p.hill1) });
+  }
+  add('rect', { y: 68, width: 200, height: 42, fill: hex(p.lake1) });
+  add('rect', { y: 84, width: 200, height: 26, fill: hex(p.lake2) });
+  add('rect', { y: 92, width: 70, height: 5, fill: hex(p.pier) });
+  add('circle', { cx: loc.id === 'frost' ? 150 : 40, cy: 26, r: 10, fill: c.night ? '#ede9e0' : '#f2b84b' });
+  return svg;
+}
+
+function mapTab(state, ctx) {
+  const c = conditions();
+  const stairs = c.weather === 'rainbow' ? h('div', { class: 'stairs-card' },
+    h('span', { class: 'ico' }, icon('stairs', 24)),
+    h('div', {}, h('strong', {}, 'Rainbow Stairs'), h('span', { class: 'muted' }, `A rainbow staircase leads up to the Rainbow Islands. It folds away when the weather changes (in about ${formatLeft(c.weatherMsLeft)}), but the islands stay yours once you have climbed.`)),
+    h('button', { class: 'btn', onclick: () => { const r = climbStairs(); if (r.ok) { toast('You climb above the clouds'); closeMenu(); } else toast(r.reason); } }, state.unlocked.includes('rainbow') ? 'Climb again' : 'Climb')) : null;
+  const cards = locations.filter((loc) => !(loc.requires?.stairs && !state.unlocked.includes(loc.id) && c.weather === 'rainbow')).map((loc) => {
+    const here = state.location === loc.id;
+    const access = locationAccess(loc, state);
+    const pool = fish.filter((f) => f.loc.includes(loc.id));
+    const found = pool.filter((f) => state.book[f.id]).length;
+    return h('div', { class: `place ${here ? 'here' : ''} ${access.ok || access.kind === 'elevator' ? '' : 'locked'}` },
+      placeArt(loc, c),
+      h('div', { class: 'place-info' },
+        h('strong', {}, loc.name),
+        h('span', { class: 'muted' }, loc.tagline),
+        h('p', { class: 'desc' }, loc.blurb),
+        h('span', { class: 'muted' }, `${found} of ${pool.length} fish found here · ${cap(c.season)}, ${c.night ? 'night' : 'day'}, ${c.weather}`)),
+      here ? h('span', { class: 'badge new' }, 'You are here')
+        : access.ok ? h('button', { class: 'btn', onclick: () => { const r = travelTo(loc.id); if (r.ok) closeMenu(); else toast(r.reason ?? 'Cannot go there'); } }, loc.requires?.elevator && !state.elevator.pass ? 'Ride the elevator' : 'Travel')
+          : access.kind === 'elevator' ? h('div', { class: 'elevator-buy' },
+            h('button', { class: 'btn small', onclick: () => { const r = buyElevatorToken(); toast(r.ok ? 'Elevator token bought' : r.reason); } }, `Token ${fmt(ELEVATOR.token)} D`),
+            h('button', { class: 'btn small', onclick: () => { const r = buyElevatorPass(); toast(r.ok ? 'Unlimited pass bought' : r.reason); } }, `Pass ${fmt(ELEVATOR.pass)} D`))
+          : h('span', { class: 'badge locked-note' }, access.reason));
+  });
+  return h('div', { class: 'list stagger' }, stairs, stagger(cards));
+}
+
+// ---------- boats ----------
+function boatsTab(state, ctx) {
+  const loc = locationById(state.location);
+  const far = loc.far;
+  const out = state.zone === 'far';
+  return h('div', {},
+    h('div', { class: 'boat-intro' },
+      h('strong', {}, `${far.name}, ${loc.name}`),
+      h('p', { class: 'muted' }, 'Past the pier the water gets deep. Rarer fish live out there, and only a boat can reach them.'),
+      state.boat ? h('button', { class: 'btn', onclick: () => { const r = setZone(out ? 'near' : 'far'); if (!r.ok) toast(r.reason); else ctx.close(); } }, out ? 'Head back to the pier' : `Go out in the ${boats.find((b) => b.id === state.boat).name}`) : h('span', { class: 'badge' }, 'Buy a boat to go out')),
+    h('div', { class: 'list stagger' }, stagger(boats.map((b) => {
+      const access = boatAccess(b, state);
+      const owned = access.kind === 'owned';
+      const using = state.boat === b.id;
+      let action;
+      if (using) action = h('span', { class: 'badge new' }, 'In use');
+      else if (owned) action = h('button', { class: 'btn small', onclick: () => equipBoat(b.id) }, 'Use this one');
+      else if (access.kind === 'level') action = h('span', { class: 'badge' }, access.reason);
+      else action = h('button', { class: `btn small ${access.ok ? '' : 'busy'}`, onclick: () => { const r = buyBoat(b.id); toast(r.ok ? `${b.name} bought` : r.reason); } }, `Buy for ${fmt(b.price)} D`);
+      return h('div', { class: `rod-card ${using ? 'equipped' : ''} ${access.kind === 'level' ? 'locked' : ''}` },
+        h('div', { class: 'rod-head' }, h('strong', {}, b.name), h('span', { class: 'muted' }, `Level ${b.level} · ${fmt(b.price)} D`)),
+        h('p', { class: 'muted' }, b.text),
+        h('div', { class: 'meters' }, meter('Speed', Math.round(10 / b.travelSeconds * 10) / 10, 8), h('div', { class: 'meter' }, h('span', { class: 'muted' }, 'Storms'), h('span', {}), h('b', {}, b.stormSafe ? 'Safe' : 'Unsafe'))),
+        h('div', { class: 'rod-foot' }, h('span', { class: 'muted' }, `Trip: ${b.travelSeconds} seconds`), action));
+    }))));
+}
+
+const TABS = {
+  bag: ['Bag', bagTab], rods: ['Rods', rodsTab], boats: ['Boats', boatsTab], book: ['Book', bookTab],
+  map: ['Map', mapTab], magic: ['Magic', magicTab], quests: ['Quests', questsTab], world: ['World', worldTab], profile: ['Profile', profileTab], settings: ['Settings', settingsTab],
+};
+
+function movePill() {
+  if (!open) return;
+  const on = open.tabs.querySelector('.tab.on');
+  if (!on) return;
+  open.pill.style.width = `${on.offsetWidth}px`;
+  open.pill.style.transform = `translateX(${on.offsetLeft - 4}px)`;
+}
+
+const ctx = { close: () => closeMenu(), rerender: (reset = false) => render({ animate: reset }) };
+
+function render({ animate = true } = {}) {
+  if (!open) return;
+  const scroll = open.body.scrollTop;
+  const [, fn] = TABS[open.tab];
+  const content = fn(store.get(), ctx);
+  if (!animate) content.querySelectorAll('.stagger > *, .meter i, .progress i').forEach((n) => { n.style.animation = 'none'; });
+  open.body.replaceChildren(content);
+  open.body.scrollTop = animate ? 0 : scroll;
+  [...open.tabs.querySelectorAll('.tab')].forEach((b) => b.classList.toggle('on', b.dataset.tab === open.tab));
+  movePill();
+}
+
+export function closeMenu() {
+  if (!open) return;
+  const { el, veil, unsub } = open;
+  open = null;
+  unsub();
+  el.classList.add('out'); veil.classList.add('out');
+  setTimeout(() => { el.remove(); veil.remove(); }, 170);
+  bus.emit('menu', false);
+}
+
+export function openMenu(tab) {
+  if (open) { if (open.tab !== tab) { open.tab = tab; render(); } return; }
+  const veil = h('div', { class: 'veil', onclick: closeMenu });
+  const pill = h('span', { class: 'tab-pill' });
+  const tabs = h('div', { class: 'tabs', role: 'tablist' }, pill, Object.entries(TABS).map(([id, [label]]) =>
+    h('button', { class: 'tab', 'data-tab': id, role: 'tab', onclick: () => { open.tab = id; render(); } }, label)));
+  const body = h('div', { class: 'menu-body' });
+  const el = h('div', { class: 'modal menu', role: 'dialog' },
+    h('div', { class: 'menu-head' }, tabs, h('button', { class: 'btn ghost small round', onclick: closeMenu, 'aria-label': 'Close' }, icon('close', 18))),
+    body);
+  document.getElementById('ui').append(veil, el);
+  // a sale or purchase refreshes the list in place, without replaying the entrance
+  open = { tab, el, veil, tabs, pill, body, unsub: store.subscribe(() => render({ animate: false })) };
+  bus.emit('menu', true);
+  render();
+  requestAnimationFrame(movePill);
+  setTimeout(movePill, 400);
+}
+
+export const menuIsOpen = () => !!open;
+setMenuOpener((tab) => (tab ? openMenu(tab) : closeMenu()));

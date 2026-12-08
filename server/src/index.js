@@ -1,0 +1,245 @@
+import { readConfig } from '../../shared/config.js';
+import { validateName, formatCode, parseCode } from '../../shared/names.js';
+import { validateCatch, validateProfile } from '../../shared/validate.js';
+import { spotById } from '../../shared/world.js';
+import { HttpError, json, corsFor, withHeaders, readBody, keyFromRequest, Buckets, isId, isToken, isInt, safeEqual } from './util.js';
+
+export { WorldDO } from './world-do.js';
+export { TournamentDO } from './tournament-do.js';
+export { PlayersDO } from './players-do.js';
+
+// One Worker in front of three Durable Objects. It checks who is calling, validates every request,
+// slows down careless clients and forwards the work. Every route is listed in ROUTES below.
+
+const buckets = new Buckets();
+const nameCache = new Map(); // publicId -> { name, until }, so most requests skip a Durable Object call
+
+const world = (env) => env.WORLD.getByName('main');
+const cfg = (env) => readConfig(env);
+const players = (env) => env.PLAYERS.getByName('main');
+const tournament = (env) => env.TOURNAMENT.getByName('main');
+
+async function playerFrom(request, env) {
+  const { id } = await keyFromRequest(request);
+  const hit = nameCache.get(id);
+  if (hit && hit.until > Date.now()) return { id, name: hit.name };
+  const row = await players(env).getPlayer(id);
+  if (!row) throw new HttpError(401, 'not_registered');
+  nameCache.set(id, { name: row.name, until: Date.now() + 60000 });
+  return { id, name: row.name };
+}
+
+function limit(name, burst, perSecond) {
+  const wait = buckets.take(name, burst, perSecond);
+  if (wait) throw new HttpError(429, 'slow_down', { retryAfter: wait });
+}
+
+// Public world state is the same for everyone, so it can be cached for a few seconds at the edge.
+// That keeps most polling away from the Durable Object (free-plan limits count its requests).
+async function cachedPublic(request, env, ctx, produce) {
+  const seconds = Number(env.STATE_CACHE_SECONDS ?? 3);
+  if (!(seconds > 0) || typeof caches === 'undefined') return json(await produce());
+  const cache = caches.default;
+  const key = new Request(new URL(request.url).origin + new URL(request.url).pathname + new URL(request.url).search);
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const res = json(await produce(), 200, { 'cache-control': `public, max-age=${seconds}` });
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
+const ROUTES = [
+  { method: 'GET', path: '/api/health', auth: 'none', run: async () => json({ ok: true, time: Date.now() }) },
+
+  { method: 'POST', path: '/api/register', auth: 'key', run: async ({ env, key, body }) => {
+    const v = validateName(body.name);
+    if (!v.ok) throw new HttpError(400, 'bad_name', { reason: v.reason });
+    limit(`reg:${key.id}`, 3, 1 / 60);
+    const res = await players(env).register(key.id, v.name);
+    if (res.error) throw new HttpError(res.error === 'name_taken' ? 409 : 429, res.error, { retryMs: res.retryMs });
+    nameCache.set(key.id, { name: v.name, until: Date.now() + 60000 });
+    return json({ ok: true, publicId: key.id, code: formatCode(key.id), name: v.name });
+  } },
+
+  { method: 'GET', path: '/api/state', auth: 'none', run: async ({ env, ctx, request }) => cachedPublic(request, env, ctx, () => world(env).getState()) },
+
+  { method: 'GET', path: '/api/feed', auth: 'none', run: async ({ env, url }) => {
+    const before = url.searchParams.get('before');
+    const limitN = Number(url.searchParams.get('limit') ?? 30);
+    if (before !== null && !/^\d{1,12}$/.test(before)) throw new HttpError(400, 'bad_query');
+    if (!Number.isInteger(limitN) || limitN < 1 || limitN > 50) throw new HttpError(400, 'bad_query');
+    return json(await world(env).getFeed(before ? Number(before) : null, limitN));
+  } },
+
+  { method: 'POST', path: '/api/hook', auth: 'player', run: async ({ env, player, body }) => {
+    if (!isId(body.spot) || !spotById[body.spot]) throw new HttpError(400, 'bad_spot');
+    const res = await world(env).hookRoll(player.id, body.spot);
+    if (res.error) throw new HttpError(429, res.error, { retryMs: res.retryMs });
+    return json(res);
+  } },
+
+  { method: 'POST', path: '/api/hook/cancel', auth: 'player', run: async ({ env, player, body }) => {
+    if (!isToken(body.token)) throw new HttpError(400, 'bad_token');
+    return json(await world(env).cancelHook(player.id, body.token));
+  } },
+
+  { method: 'POST', path: '/api/catch', auth: 'player', run: async ({ env, player, body }) => {
+    if (!isToken(body.token)) throw new HttpError(400, 'bad_token');
+    const res = await world(env).claimCatch(player.id, player.name, body.token);
+    if (res.error) throw new HttpError(res.error === 'too_fast' ? 429 : 409, res.error, { retryMs: res.retryMs });
+    return json(res);
+  } },
+
+  { method: 'POST', path: '/api/report', auth: 'player', run: async ({ env, player, body }) => {
+    if (body.kind !== 'agonoic' || !isId(body.fishId)) throw new HttpError(400, 'bad_report');
+    const res = await world(env).reportRare(player.id, player.name, { kind: body.kind, fishId: body.fishId });
+    if (res.error) throw new HttpError(res.error === 'bad_fish' || res.error === 'bad_kind' ? 400 : 429, res.error);
+    return json(res);
+  } },
+
+  // ---- the wake meter and the Sea Titan ----
+  { method: 'POST', path: '/api/wake', auth: 'player', run: async ({ env, player, body }) => {
+    if (!isInt(body.n, 1, cfg(env).wakeMaxBatch)) throw new HttpError(400, 'bad_count');
+    const res = await world(env).addWake(player.id, body.n);
+    if (res.error) throw new HttpError(429, res.error, { retryMs: res.retryMs });
+    return json(res);
+  } },
+
+  { method: 'GET', path: '/api/boss', auth: 'none', run: async ({ env }) => json(await world(env).getBossPublic()) },
+
+  { method: 'POST', path: '/api/boss/hit', auth: 'player', run: async ({ env, player, body }) => {
+    if (!isInt(body.n, 1, cfg(env).bossMaxStrikesPerHit)) throw new HttpError(400, 'bad_count');
+    const res = await world(env).bossHit(player.id, player.name, body.n);
+    if (res.error) throw new HttpError(res.error === 'too_fast' ? 429 : 409, res.error, { retryMs: res.retryMs, status: res.status });
+    return json(res);
+  } },
+
+  { method: 'POST', path: '/api/boss/claim', auth: 'player', run: async ({ env, player, body }) => {
+    if (!isInt(body.cycle, 1, 1000000)) throw new HttpError(400, 'bad_cycle');
+    const res = await world(env).bossClaim(player.id, body.cycle);
+    if (res.error) throw new HttpError(409, res.error);
+    return json(res);
+  } },
+
+  // ---- the weekly tournament ----
+  { method: 'GET', path: '/api/tournament', auth: 'none', run: async ({ env, ctx, request }) => cachedPublic(request, env, ctx, () => tournament(env).board()) },
+
+  { method: 'POST', path: '/api/tournament/submit', auth: 'player', run: async ({ env, player, body }) => {
+    const v = validateCatch(body.catch);
+    if (!v.ok) throw new HttpError(400, 'bad_catch', { reason: v.reason });
+    const res = await tournament(env).submit(player.id, player.name, v.claim, v.price);
+    if (res.error) throw new HttpError(429, res.error, { retryMs: res.retryMs });
+    return json(res);
+  } },
+
+  { method: 'GET', path: '/api/tournament/me', auth: 'player', run: async ({ env, player }) => json(await tournament(env).me(player.id)) },
+
+  { method: 'POST', path: '/api/tournament/claim', auth: 'player', run: async ({ env, player, body }) => {
+    if (!isInt(body.week, 0, 100000)) throw new HttpError(400, 'bad_week');
+    const res = await tournament(env).claim(player.id, body.week);
+    if (res.error) throw new HttpError(res.error === 'claimed' ? 409 : 404, res.error);
+    return json(res);
+  } },
+
+  // ---- public profiles: what a player chooses to show other players ----
+  { method: 'POST', path: '/api/profile', auth: 'player', run: async ({ env, player, body }) => {
+    const v = validateProfile(body.profile);
+    if (!v.ok) throw new HttpError(400, 'bad_profile', { reason: v.reason });
+    limit(`prof:${player.id}`, 3, 1000 / Math.max(1000, cfg(env).profilePutMinMs));
+    const res = await players(env).putProfile(player.id, v.profile);
+    if (res.error) throw new HttpError(401, res.error);
+    return json({ ok: true });
+  } },
+
+  { method: 'GET', path: '/api/players/search', auth: 'none', run: async ({ env, url, request }) => {
+    const q = (url.searchParams.get('q') ?? '').trim();
+    if (q.length < 2 || q.length > 16 || !/^[A-Za-z0-9 _-]+$/.test(q)) throw new HttpError(400, 'bad_query');
+    limit(`search:${request.headers.get('cf-connecting-ip') ?? 'local'}`, 10, 0.5);
+    const rows = await players(env).search(q, 10);
+    return json({ players: rows.map((r) => ({ code: formatCode(r.id), name: r.name })) });
+  } },
+
+  { method: 'GET', path: '/api/profile', auth: 'none', run: async ({ env, url }) => {
+    const id = parseCode(url.searchParams.get('code') ?? '');
+    if (!id) throw new HttpError(400, 'bad_code');
+    const row = await players(env).getProfile(id);
+    if (!row) throw new HttpError(404, 'no_such_player');
+    return json({ id: row.id, code: formatCode(row.id), name: row.name, profile: row.profile, updatedAt: row.updatedAt });
+  } },
+
+  // everything about me that changes slowly: pending rewards and my part in the current fight
+  { method: 'GET', path: '/api/me', auth: 'player', run: async ({ env, player }) => json({ player: { id: player.id, name: player.name, code: formatCode(player.id) }, boss: await world(env).bossMe(player.id) }) },
+
+  // ---- admin: restock a species that has run out (needs the ADMIN_TOKEN secret) ----
+  { method: 'POST', path: '/api/admin/restock', auth: 'admin', run: async ({ env, body }) => {
+    const id = body.species ?? null;
+    if (id !== null && !isId(id)) throw new HttpError(400, 'bad_species');
+    const amount = body.amount == null ? null : body.amount;
+    if (amount !== null && !(Number.isInteger(amount) && amount >= 1 && amount <= 50)) throw new HttpError(400, 'bad_amount');
+    const res = await world(env).restock(id, amount);
+    if (res.error) throw new HttpError(400, res.error);
+    return json(res);
+  } },
+
+  // ---- test-only: only exist when ALLOW_TEST_HOOKS is "true" (never set it in production) ----
+  { method: 'POST', path: '/api/dev/species', auth: 'dev', run: async ({ env, body }) => json(await world(env).devSetSpecies(String(body.id), Number(body.left))) },
+  { method: 'POST', path: '/api/dev/time', auth: 'dev', run: async ({ env, body }) => {
+    const ms = Number(body.offsetMs) || 0;
+    return json({ world: await world(env).devOffset(ms), tournament: await tournament(env).devOffset(ms) });
+  } },
+  { method: 'POST', path: '/api/dev/boss-hp', auth: 'dev', run: async ({ env, body }) => json(await world(env).devBossHp(Number(body.hp))) },
+  { method: 'POST', path: '/api/dev/wake', auth: 'dev', run: async ({ env, body }) => json(await world(env).devWake(Number(body.value))) },
+  { method: 'POST', path: '/api/dev/reset', auth: 'dev', run: async ({ env }) => {
+    nameCache.clear();
+    buckets.clear();
+    return json({ world: await world(env).devReset(), players: await players(env).devReset(), tournament: await tournament(env).devReset() });
+  } },
+];
+
+const BY_ROUTE = new Map(ROUTES.map((r) => [`${r.method} ${r.path}`, r]));
+
+async function handle(request, env, ctx) {
+  const url = new URL(request.url);
+  const route = BY_ROUTE.get(`${request.method} ${url.pathname.replace(/\/$/, '')}`);
+  if (!route) throw new HttpError(404, 'not_found');
+  const cfg = readConfig(env);
+
+  limit(`ip:${request.headers.get('cf-connecting-ip') ?? 'local'}`, 120, 4);
+
+  let key = null, player = null;
+  if (route.auth === 'dev') {
+    if (env.ALLOW_TEST_HOOKS !== 'true') throw new HttpError(404, 'not_found');
+  } else if (route.auth === 'admin') {
+    const token = request.headers.get('x-admin-token') ?? '';
+    if (!env.ADMIN_TOKEN || token.length < 8 || !(await safeEqual(token, env.ADMIN_TOKEN))) throw new HttpError(403, 'forbidden');
+  } else if (route.auth === 'key') {
+    key = await keyFromRequest(request);
+  } else if (route.auth === 'player') {
+    player = await playerFrom(request, env);
+    limit(`p:${player.id}`, 40, 2);
+  }
+
+  const body = request.method === 'GET' ? {} : await readBody(request, cfg.maxBodyBytes);
+  return route.run({ env, ctx, request, url, body, key, player });
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const origin = request.headers.get('origin');
+    const cors = corsFor(origin, env);
+    if (cors === null) return json({ error: 'origin_not_allowed' }, 403);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    try {
+      return withHeaders(await handle(request, env, ctx), cors);
+    } catch (err) {
+      if (err instanceof HttpError) {
+        const headers = { ...cors };
+        if (err.extra?.retryAfter) headers['retry-after'] = String(err.extra.retryAfter);
+        return json({ error: err.code, ...err.extra }, err.status, headers);
+      }
+      console.error('unhandled', err?.message ?? err);
+      // Includes Durable Object errors such as running past the free daily limits.
+      return json({ error: 'unavailable' }, 503, cors);
+    }
+  },
+};

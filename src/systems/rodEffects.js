@@ -1,0 +1,23 @@
+import { locationById } from '../data/locations.js';
+
+// What a rod really does right now, given the time of day, the weather and where you are.
+// Effects on a rod are plain data (see src/data/rods.js); this turns them into numbers.
+//   dayLuck: Luck multiplier during the day (a night-only multiplier is dayLuck < 1 on a rod that wants night)
+//   rainbowLuck: Luck multiplier in Rainbow weather
+//   mutBoost / nightBoost: mutation chance multipliers (nightBoost only at night)
+//   seaKing: Rare+ fish weight multiplier in "water" locations (Olymp)
+export function rodContext(rod, c, location) {
+  const e = rod.effects ?? {};
+  let luck = rod.luck;
+  if (e.dayLuck && !c.night) luck *= e.dayLuck;
+  if (e.nightLuck && c.night) luck *= e.nightLuck;
+  if (e.rainbowLuck && c.weather === 'rainbow') luck *= e.rainbowLuck;
+  if (e.locLuck?.[location]) luck *= e.locLuck[location];
+  if (e.seasonLuck?.[c.season]) luck *= e.seasonLuck[c.season];
+  if (e.luckBonus) luck *= e.luckBonus;
+  const boosts = { ...(e.mutBoost ?? {}), ...(c.night ? e.nightBoost ?? {} : {}) };
+  if (c.event?.id === 'bloodmoon') boosts.cursed = (boosts.cursed ?? 0) + 12; // the Blood Moon brings out Cursed fish
+  const rareBoost = e.seaKing && locationById(location).water ? e.seaKing : 1;
+  const exoticBoost = e.exoticDeep && locationById(location).deep ? e.exoticDeep : 1;
+  return { luck: Math.round(luck), boosts, rareBoost, exoticBoost };
+}

@@ -1,0 +1,66 @@
+// The online world: which global fish exist, where they can be, and the schedule they follow.
+// Pure functions only, so the game, the server and the tests all get the same answers.
+
+export const GLOBAL_SPECIES = [
+  { id: 'orca', name: 'Orca', plural: 'Orcas', total: 50 },
+  { id: 'megalodon', name: 'Megalodon', plural: 'Megalodons', total: 50 },
+  { id: 'narwhal', name: 'Narwhal', plural: 'Narwhals', total: 50 },
+];
+export const speciesById = Object.fromEntries(GLOBAL_SPECIES.map((s) => [s.id, s]));
+
+// Far spots on the map. Each belongs to one place's far zone, so a boat is needed to reach it.
+// x and y are positions on the world map screen (0 to 100).
+export const SPOTS = [
+  { id: 'kelp-shoals', name: 'Kelp Shoals', loc: 'shore', x: 18, y: 62 },
+  { id: 'gull-rock', name: 'Gull Rock', loc: 'shore', x: 30, y: 78 },
+  { id: 'sunken-pier', name: 'Sunken Pier', loc: 'shore', x: 12, y: 84 },
+  { id: 'icebreaker-gap', name: 'Icebreaker Gap', loc: 'frost', x: 52, y: 18 },
+  { id: 'aurora-deep', name: 'Aurora Deep', loc: 'frost', x: 66, y: 28 },
+  { id: 'floe-edge', name: 'Floe Edge', loc: 'frost', x: 44, y: 34 },
+  { id: 'drowned-grove', name: 'Drowned Grove', loc: 'murk', x: 78, y: 66 },
+  { id: 'lantern-reach', name: 'Lantern Reach', loc: 'murk', x: 88, y: 52 },
+  { id: 'moss-maw', name: 'Moss Maw', loc: 'murk', x: 70, y: 84 },
+];
+export const spotById = Object.fromEntries(SPOTS.map((s) => [s.id, s]));
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Every moveMinutes the global fish pick new spots. The spots come from a seeded shuffle of the time block,
+// so everybody gets the same answer with no server call, and two species never share a spot.
+export function spotsAt(now, moveMinutes = 30) {
+  const blockMs = moveMinutes * 60000;
+  const block = Math.floor(now / blockMs);
+  const rnd = mulberry32(Math.imul(block ^ 0x5bd1e995, 2654435761));
+  const order = SPOTS.map((s) => s.id);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const out = {};
+  GLOBAL_SPECIES.forEach((s, i) => { out[s.id] = order[i]; });
+  return { spots: out, block, nextMoveAt: (block + 1) * blockMs };
+}
+
+const aOrAn = (word) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
+export const withArticle = (word) => `${aOrAn(word)} ${word}`;
+
+// The wording of announcements lives here so the server and the tests agree.
+export const announce = {
+  globalCatch: (player, species, left) => `${player} caught ${withArticle(species.name)}! ${left} ${species.plural.toLowerCase()} left.`,
+  lastOne: (player, species) => `${player} caught the last ${species.name}! The ${species.plural.toLowerCase()} are gone.`,
+  agonoic: (player, fishName) => `${player} caught an Agonoic ${fishName}!`,
+  secret: (player, fishName) => `${player} caught ${fishName}, a Secret fish!`,
+  restock: (species, n) => `${n} ${species.plural.toLowerCase()} have returned to the sea.`,
+  bossAwake: () => 'The Sea Titan has awoken! Join the fight.',
+  bossEscaped: () => 'The Sea Titan sank back into the deep.',
+  bossDefeated: (names) => `The Sea Titan was defeated! Final catch by ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}.`,
+};

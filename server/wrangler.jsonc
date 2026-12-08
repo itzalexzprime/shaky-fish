@@ -1,0 +1,28 @@
+{
+  // Shaky Fish world server: a Cloudflare Worker plus SQLite-backed Durable Objects (works on the free plan).
+  "name": "shaky-fish-world",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-08",
+
+  "durable_objects": {
+    "bindings": [
+      { "name": "WORLD", "class_name": "WorldDO" },
+      { "name": "TOURNAMENT", "class_name": "TournamentDO" },
+      { "name": "PLAYERS", "class_name": "PlayersDO" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["WorldDO", "TournamentDO", "PlayersDO"] }
+  ],
+
+  // Plain settings. Anything in shared/config.js can be overridden here with an UPPER_SNAKE name,
+  // for example "HOOK_CHANCE": "0.2" or "ZERO_BEHAVIOR": "restock".
+  "vars": {
+    // Browsers from these origins may call the API. Put your GitHub Pages address here (no trailing slash).
+    "ALLOWED_ORIGINS": "https://itzalexzprime.github.io",
+    "ZERO_BEHAVIOR": "gone",
+    "STATE_CACHE_SECONDS": "3"
+  }
+
+  // Secrets are NOT stored here. To enable the restock endpoint run:  npx wrangler secret put ADMIN_TOKEN
+}

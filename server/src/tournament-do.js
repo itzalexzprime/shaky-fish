@@ -1,0 +1,149 @@
+import { DurableObject } from 'cloudflare:workers';
+import { readConfig } from '../../shared/config.js';
+import { weekIdOf, weekStartOf, weekEndOf, rankScores, rewardFor } from '../../shared/tournament.js';
+
+// The weekly tournament (Monday 00:00 UTC to the next Monday). A player's score is the sell value of their
+// best single catch that week. When a week ends it is closed once: everyone who entered gets a result row
+// with their final rank and reward, to be claimed from the game. Closing is lazy (the next request does it)
+// and also scheduled with the object's one alarm.
+export class TournamentDO extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.cfg = readConfig(env);
+    this.sql = ctx.storage.sql;
+    this.offset = 0;
+    this.last = new Map(); // player -> time of the last entry (pacing, in memory)
+    ctx.blockConcurrencyWhile(async () => {
+      this.sql.exec('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS scores (
+        week INTEGER NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, score INTEGER NOT NULL, ts INTEGER NOT NULL, fish TEXT NOT NULL,
+        PRIMARY KEY (week, player))`);
+      this.sql.exec('CREATE INDEX IF NOT EXISTS scores_by_week ON scores (week, score DESC, ts)');
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS results (
+        week INTEGER NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, rank INTEGER NOT NULL, score INTEGER NOT NULL, fish TEXT NOT NULL,
+        reward TEXT NOT NULL, claimed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (week, player))`);
+      const o = this.sql.exec("SELECT v FROM kv WHERE k = 'dev_offset'").toArray()[0];
+      if (o) this.offset = Number(JSON.parse(o.v)) || 0;
+    });
+  }
+
+  now() { return Date.now() + this.offset; }
+
+  kvGet(k, fallback) {
+    const row = this.sql.exec('SELECT v FROM kv WHERE k = ?', k).toArray()[0];
+    return row ? JSON.parse(row.v) : fallback;
+  }
+
+  kvSet(k, v) { this.sql.exec('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v)); }
+
+  // Closes every finished week that still has entries and has not been closed yet.
+  settle() {
+    const current = weekIdOf(this.now());
+    let done = this.kvGet('settled', null); // weeks up to and including this one are closed
+    if (done === null) {
+      const oldest = this.sql.exec('SELECT MIN(week) AS w FROM scores').one().w;
+      done = oldest === null ? current - 1 : oldest - 1;
+    }
+    if (done >= current - 1) return;
+    const weeks = this.sql.exec('SELECT DISTINCT week FROM scores WHERE week > ? AND week < ? ORDER BY week', done, current).toArray().map((r) => r.week);
+    this.ctx.storage.transactionSync(() => {
+      for (const week of weeks) {
+        const rows = this.sql.exec('SELECT player, name, score, ts, fish FROM scores WHERE week = ?', week).toArray();
+        for (const r of rankScores(rows)) {
+          this.sql.exec('INSERT OR IGNORE INTO results (week, player, name, rank, score, fish, reward, claimed) VALUES (?, ?, ?, ?, ?, ?, ?, 0)',
+            week, r.player, r.name, r.rank, r.score, r.fish, JSON.stringify(rewardFor(r.rank, this.cfg)));
+        }
+      }
+      this.kvSet('settled', current - 1);
+    });
+  }
+
+  async armAlarm() {
+    const at = weekEndOf(weekIdOf(this.now())) - this.offset + 1000; // just after the week ends
+    const cur = await this.ctx.storage.getAlarm();
+    if (cur === null || cur < Date.now()) await this.ctx.storage.setAlarm(Math.max(at, Date.now() + 1000));
+  }
+
+  async alarm() {
+    this.settle();
+    await this.armAlarm();
+  }
+
+  async submit(player, name, claim, price) {
+    this.settle();
+    const now = this.now();
+    const before = this.last.get(player) ?? 0;
+    if (Date.now() - before < this.cfg.tournamentMinSubmitMs) return { error: 'too_fast', retryMs: this.cfg.tournamentMinSubmitMs - (Date.now() - before) };
+    this.last.set(player, Date.now());
+    if (this.last.size > 5000) for (const [k, t] of this.last) if (Date.now() - t > 600000) this.last.delete(k);
+    const week = weekIdOf(now);
+    const cur = this.sql.exec('SELECT score FROM scores WHERE week = ? AND player = ?', week, player).toArray()[0];
+    let improved = false;
+    if (!cur || price > cur.score) {
+      this.sql.exec('INSERT OR REPLACE INTO scores (week, player, name, score, ts, fish) VALUES (?, ?, ?, ?, ?, ?)', week, player, name, price, now, JSON.stringify(claim));
+      improved = true;
+      await this.armAlarm();
+    } else if (cur) {
+      this.sql.exec('UPDATE scores SET name = ? WHERE week = ? AND player = ?', name, week, player);
+    }
+    return { ok: true, improved, ...this.mine(player) };
+  }
+
+  rankOf(week, player) {
+    const me = this.sql.exec('SELECT score, ts FROM scores WHERE week = ? AND player = ?', week, player).toArray()[0];
+    if (!me) return null;
+    const ahead = this.sql.exec('SELECT COUNT(*) AS n FROM scores WHERE week = ? AND (score > ? OR (score = ? AND ts < ?))', week, me.score, me.score, me.ts).one().n;
+    return ahead + 1;
+  }
+
+  mine(player) {
+    const week = weekIdOf(this.now());
+    const me = this.sql.exec('SELECT score, fish FROM scores WHERE week = ? AND player = ?', week, player).toArray()[0];
+    return { week, score: me?.score ?? 0, rank: me ? this.rankOf(week, player) : null, fish: me ? JSON.parse(me.fish) : null };
+  }
+
+  board() {
+    this.settle();
+    const now = this.now();
+    const week = weekIdOf(now);
+    const rows = this.sql.exec('SELECT name, score, fish FROM scores WHERE week = ? ORDER BY score DESC, ts LIMIT ?', week, this.cfg.tournamentBoardSize).toArray();
+    const entries = this.sql.exec('SELECT COUNT(*) AS n FROM scores WHERE week = ?', week).one().n;
+    const prev = this.sql.exec('SELECT name, score, rank, fish FROM results WHERE week = ? AND rank <= 3 ORDER BY rank', week - 1).toArray();
+    return {
+      week, startsAt: weekStartOf(week) - this.offset, endsAt: weekEndOf(week) - this.offset, serverTime: Date.now(), entries,
+      top: rows.map((r, i) => ({ rank: i + 1, name: r.name, score: r.score, fish: JSON.parse(r.fish) })),
+      lastWeek: prev.length ? { week: week - 1, top: prev.map((r) => ({ rank: r.rank, name: r.name, score: r.score, fish: JSON.parse(r.fish) })) } : null,
+    };
+  }
+
+  // My place this week, plus the newest finished week I have not collected yet.
+  me(player) {
+    this.settle();
+    const pending = this.sql.exec('SELECT week, rank, score, reward FROM results WHERE player = ? AND claimed = 0 ORDER BY week DESC LIMIT 1', player).toArray()[0];
+    return { ...this.mine(player), reward: pending ? { week: pending.week, rank: pending.rank, score: pending.score, ...JSON.parse(pending.reward) } : null };
+  }
+
+  claim(player, week) {
+    this.settle();
+    const r = this.sql.exec('SELECT reward, claimed FROM results WHERE week = ? AND player = ?', week, player).toArray()[0];
+    if (!r) return { error: 'no_reward' };
+    if (r.claimed) return { error: 'claimed' };
+    this.sql.exec('UPDATE results SET claimed = 1 WHERE week = ? AND player = ?', week, player);
+    return { ok: true, week, reward: JSON.parse(r.reward) };
+  }
+
+  // ---- test-only helpers (only reachable when ALLOW_TEST_HOOKS is "true") ----
+  devOffset(ms) {
+    this.offset = ms;
+    this.kvSet('dev_offset', ms);
+    this.last.clear();
+    return { ok: true, offset: ms, week: weekIdOf(this.now()) };
+  }
+
+  devReset() {
+    this.sql.exec('DELETE FROM kv; DELETE FROM scores; DELETE FROM results;');
+    this.offset = 0;
+    this.last.clear();
+    return { ok: true };
+  }
+}

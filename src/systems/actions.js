@@ -1,0 +1,476 @@
+import { balance } from '../data/balance.js';
+import { rollMaterialDrops } from './materials.js';
+import { enchantedRod, rollRelicDrops } from './magic.js';
+import { materials as materialList } from '../data/crafting.js';
+const materialName = (id) => materialList.find((m) => m.id === id)?.name ?? id;
+import { fishById, fish } from '../data/fish.js';
+import { rods, rodById } from '../data/rods.js';
+import { boatById } from '../data/boats.js';
+import { baitById } from '../data/bait.js';
+import { questById, loreById } from '../data/quests.js';
+import { achievements, skinById } from '../data/achievements.js';
+import { dailyRewards, MUTATION_SURPRISE_CHANCE } from '../data/daily.js';
+import { store } from './store.js';
+import { bus } from './bus.js';
+import { priceOf, rollMutations, rollSize } from './roll.js';
+import { rodContext } from './rodEffects.js';
+import { conditions } from './world.js';
+import { locationById } from '../data/locations.js';
+import { spotById } from '../../shared/world.js';
+
+export { rodById };
+export const currentRod = () => { const s = store.get(); return enchantedRod(rodById(s.rod), s.enchants?.[s.rod]); };
+export const typesCaught = (state = store.get()) => Object.keys(state.book).length;
+export const fishOf = (id) => fishById[id];
+
+export function xpForNext(level) {
+  const { base, power } = balance.xp;
+  return Math.floor(base * Math.pow(level, power));
+}
+
+function addXp(state, amount) {
+  let { xp, level } = state;
+  const startLevel = level;
+  xp += amount;
+  while (level < balance.xp.maxLevel && xp >= xpForNext(level)) {
+    xp -= xpForNext(level);
+    level += 1;
+  }
+  if (level >= balance.xp.maxLevel) xp = 0;
+  return { xp, level, gained: level - startLevel };
+}
+
+// ---------------- achievements ----------------
+// Run after anything that could earn one. Returns the newly earned achievements.
+export function checkAchievements() {
+  const state = store.get();
+  const fresh = achievements.filter((a) => !state.achievements[a.id] && a.test(state));
+  if (!fresh.length) return [];
+  const now = Date.now();
+  const titles = [...state.titles];
+  const skins = [...state.skins];
+  const earned = { ...state.achievements };
+  for (const a of fresh) {
+    earned[a.id] = now;
+    if (a.title && !titles.includes(a.title)) titles.push(a.title);
+    if (a.skin && !skins.includes(a.skin)) skins.push(a.skin);
+  }
+  store.set({ achievements: earned, titles, skins, title: state.title ?? titles[0] ?? null });
+  bus.emit('achievement', fresh);
+  return fresh;
+}
+
+// ---------------- rods ----------------
+// Can the player take this rod right now? Returns { ok, reason, kind }.
+export function rodAccess(rod, state = store.get()) {
+  if (state.ownedRods.includes(rod.id)) return { ok: true, kind: 'owned' };
+  if (rod.unlock?.quest) return { ok: false, kind: 'locked', reason: rod.unlock.text };
+  if (rod.unlock?.craft) {
+    const needs = Object.entries(rod.unlock.craft);
+    const have = needs.map(([id, n]) => Math.min(n, state.materials?.[id] ?? 0));
+    const done = needs.every(([, n], i) => have[i] >= n);
+    const prog = needs.map(([id, n], i) => `${have[i]}/${n} ${materialName(id)}`).join(', ');
+    if (state.level < rod.level) return { ok: false, kind: 'level', reason: `Reach level ${rod.level} first` };
+    return done ? { ok: true, kind: 'craft' } : { ok: false, kind: 'locked', reason: `${rod.unlock.text} (${prog})` };
+  }
+  if (rod.unlock) {
+    const have = typesCaught(state);
+    return have >= rod.unlock.types
+      ? { ok: true, kind: 'unlock' }
+      : { ok: false, kind: 'locked', reason: `${rod.unlock.text} (${have}/${rod.unlock.types})` };
+  }
+  if (state.level < rod.level) return { ok: false, kind: 'level', reason: `Reach level ${rod.level} first` };
+  if (state.money < rod.price) return { ok: false, kind: 'money', reason: 'Not enough D' };
+  return { ok: true, kind: 'buy' };
+}
+
+export function buyRod(id) {
+  const state = store.get();
+  const rod = rodById(id);
+  const access = rodAccess(rod, state);
+  if (access.kind === 'owned') return { ok: false, reason: 'You already own this rod' };
+  if (!access.ok) return { ok: false, reason: access.reason };
+  const cost = access.kind === 'buy' ? rod.price : 0;
+  const materials = { ...state.materials };
+  if (access.kind === 'craft') for (const [m, n] of Object.entries(rod.unlock.craft)) materials[m] = (materials[m] ?? 0) - n;
+  store.set({ money: state.money - cost, ownedRods: [...state.ownedRods, id], rod: id, materials });
+  checkAchievements();
+  return { ok: true };
+}
+
+export function equipRod(id) {
+  const state = store.get();
+  if (!state.ownedRods.includes(id)) return false;
+  store.set({ rod: id });
+  return true;
+}
+
+// ---------------- catching ----------------
+// Builds a catch from a hooked fish and stores it. Returns what the player gets to see.
+// Teeth and tusks from the three global fish, used to craft the online rods. Only a server-confirmed catch gives one.
+const GLOBAL_DROPS = { orca: 'orcaTooth', megalodon: 'megalodonTooth', narwhal: 'narwhalTusk' };
+
+export function recordCatch(f, rod, opts = {}) {
+  const { bonus = false } = opts;
+  const state = store.get();
+  const c = conditions();
+  const rolled = rollSize(f);
+  const kg = rolled.kg, size = f.secret ? null : rolled.size;
+  const mutationIds = f.secret ? [] : rollMutations(rod.slots, { tier: f.tier, location: state.location, boosts: rodContext(rod, c, state.location).boosts });
+  const price = priceOf(f, mutationIds, size, kg);
+  const drops = { ...rollMaterialDrops({ location: state.location, tier: f.tier, size }), ...(GLOBAL_DROPS[f.id] && opts.fromGlobal ? { [GLOBAL_DROPS[f.id]]: 1 } : {}) };
+  const relicDrops = bonus ? {} : rollRelicDrops({ tier: f.tier, c });
+  const item = { uid: state.nextUid, fishId: f.id, kg, size, mutations: mutationIds, price };
+
+  const prev = state.book[f.id];
+  const firstCatch = !prev;
+  const entry = {
+    caught: (prev?.caught ?? 0) + 1,
+    bestKg: Math.max(prev?.bestKg ?? 0, kg),
+    mutations: [...new Set([...(prev?.mutations ?? []), ...mutationIds])],
+  };
+
+  const xpGain = bonus ? 0 : balance.xp.perTier[f.tier];
+  const leveled = addXp(state, xpGain);
+  const book = { ...state.book, [f.id]: entry };
+
+  // Rods that open when you have caught enough different fish are handed over automatically.
+  const grants = rods.filter((r) => r.unlock && !state.ownedRods.includes(r.id) && Object.keys(book).length >= r.unlock.types).map((r) => r.id);
+
+  const s = state.stats;
+  const stats = {
+    ...s,
+    caught: s.caught + 1,
+    byLoc: { ...s.byLoc, [state.location]: (s.byLoc[state.location] ?? 0) + 1 },
+    byZone: { ...s.byZone, [state.zone]: (s.byZone[state.zone] ?? 0) + 1 },
+    mutated: s.mutated + (mutationIds.length ? 1 : 0),
+    maxStack: Math.max(s.maxStack, mutationIds.length),
+    agonoic: s.agonoic + (mutationIds.includes('agonoic') ? 1 : 0),
+    cosmic: s.cosmic + (mutationIds.includes('cosmic') ? 1 : 0),
+    giants: s.giants + (size === 'giant' || size === 'colossal' ? 1 : 0),
+    colossal: (s.colossal ?? 0) + (size === 'colossal' ? 1 : 0),
+    tiny: s.tiny + (size === 'tiny' ? 1 : 0),
+  };
+
+  store.set({
+    bag: [...state.bag, item],
+    nextUid: state.nextUid + 1,
+    book,
+    stats,
+    xp: leveled.xp,
+    level: leveled.level,
+    ownedRods: grants.length ? [...state.ownedRods, ...grants] : state.ownedRods,
+    materials: Object.entries(drops).reduce((m, [k, n]) => ({ ...m, [k]: (m[k] ?? 0) + n }), state.materials ?? {}),
+    relics: Object.entries(relicDrops).reduce((m, [k, n]) => ({ ...m, [k]: (m[k] ?? 0) + n }), state.relics ?? {}),
+  });
+  const achievementsEarned = checkAchievements();
+
+  return {
+    item, firstCatch, newBest: !firstCatch && kg > (prev?.bestKg ?? 0), xpGain,
+    leveledUp: leveled.gained > 0, level: leveled.level, unlockedRods: grants.map((id) => rodById(id)),
+    achievements: achievementsEarned, drops, relicDrops,
+  };
+}
+
+// Junk goes in the bag to sell. Treasure pays out straight away.
+export function recordJunk(result) {
+  const state = store.get();
+  const id = result.item.id;
+  const junkBook = { ...state.junkBook, [id]: (state.junkBook[id] ?? 0) + 1 };
+  if (result.kind === 'junk') {
+    const item = { uid: state.nextUid, kind: 'junk', junkId: id, price: result.item.price };
+    store.set({ bag: [...state.bag, item], nextUid: state.nextUid + 1, junkBook, stats: { ...state.stats, junk: state.stats.junk + 1 } });
+  } else {
+    const bait = { ...state.bait };
+    for (const [b, n] of Object.entries(result.bait)) bait[b] = (bait[b] ?? 0) + n;
+    store.set({ money: state.money + result.money, bait, junkBook, stats: { ...state.stats, treasure: state.stats.treasure + 1 } });
+  }
+  return { ...result, achievements: checkAchievements() };
+}
+
+// ---------------- selling ----------------
+export function sellOne(uid) {
+  const state = store.get();
+  const item = state.bag.find((i) => i.uid === uid);
+  if (!item) return 0;
+  store.set({ bag: state.bag.filter((i) => i.uid !== uid), money: state.money + item.price, stats: { ...state.stats, sold: state.stats.sold + item.price } });
+  checkAchievements();
+  return item.price;
+}
+
+export function sellAll() {
+  const state = store.get();
+  const total = state.bag.reduce((sum, i) => sum + i.price, 0);
+  if (!state.bag.length) return 0;
+  store.set({ bag: [], money: state.money + total, stats: { ...state.stats, sold: state.stats.sold + total } });
+  checkAchievements();
+  return total;
+}
+
+// ---------------- places and boats ----------------
+// Can the player go to this place? Some places open by weather (the stairs), some by level and quests.
+export function locationAccess(loc, state = store.get()) {
+  const r = loc.requires;
+  if (!r) return { ok: true };
+  if (r.stairs) {
+    if (state.unlocked.includes(loc.id)) return { ok: true };
+    if (conditions().weather === 'rainbow') return { ok: false, kind: 'stairs', stairs: true, reason: 'The Rainbow Stairs are up right now' };
+    return { ok: false, kind: 'weather', reason: 'Climb the Rainbow Stairs when they appear: spring, right after rain' };
+  }
+  if (r.area && !locationAccess(locationById(r.area), state).ok) return { ok: false, kind: 'area', reason: r.text };
+  if (r.level && state.level < r.level) return { ok: false, kind: 'level', reason: r.text ?? `Reach level ${r.level}` };
+  if (r.night && !conditions().night) return { ok: false, kind: 'night', reason: `${loc.name} is only open at night` };
+  if (r.elevator && !state.elevator.pass && state.elevator.tokens < 1) return { ok: false, kind: 'elevator', reason: 'You need an elevator token (4,000 D) or the unlimited pass (100,000 D)' };
+  const missing = (r.quests ?? []).filter((id) => !state.quests[id]?.claimed);
+  if (missing.length) return { ok: false, kind: 'quests', reason: r.text };
+  return { ok: true };
+}
+
+// Climbing the Rainbow Stairs: the islands are yours for good, even after the rainbow fades.
+export function climbStairs() {
+  const state = store.get();
+  if (conditions().weather !== 'rainbow') return { ok: false, reason: 'The rainbow is gone' };
+  if (!state.unlocked.includes('rainbow')) store.set({ unlocked: [...state.unlocked, 'rainbow'] });
+  travelTo('rainbow');
+  return { ok: true };
+}
+
+export function travelTo(locationId) {
+  const state = store.get();
+  const access = locationAccess(locationById(locationId), state);
+  if (!access.ok) return { ok: false, reason: access.reason };
+  const loc = locationById(locationId);
+  const elevator = loc.requires?.elevator && !state.elevator.pass && state.location !== locationId ? { ...state.elevator, tokens: state.elevator.tokens - 1 } : state.elevator;
+  store.set({
+    elevator,
+    location: locationId,
+    zone: 'near',
+    spot: null,
+    visited: state.visited.includes(locationId) ? state.visited : [...state.visited, locationId],
+  });
+  checkAchievements();
+  return { ok: true };
+}
+
+export function boatAccess(boat, state = store.get()) {
+  if (state.boats.includes(boat.id)) return { ok: true, kind: 'owned' };
+  if (state.level < boat.level) return { ok: false, kind: 'level', reason: `Reach level ${boat.level} first` };
+  if (state.money < boat.price) return { ok: false, kind: 'money', reason: 'Not enough D' };
+  return { ok: true, kind: 'buy' };
+}
+
+export function buyBoat(id) {
+  const state = store.get();
+  const boat = boatById(id);
+  if (!boat) return { ok: false, reason: 'No such boat' };
+  const access = boatAccess(boat, state);
+  if (access.kind === 'owned') return { ok: false, reason: 'You already own this boat' };
+  if (!access.ok) return { ok: false, reason: access.reason };
+  store.set({ money: state.money - boat.price, boats: [...state.boats, id], boat: id });
+  checkAchievements();
+  return { ok: true };
+}
+
+export function equipBoat(id) {
+  const state = store.get();
+  if (!state.boats.includes(id)) return false;
+  store.set({ boat: id });
+  return true;
+}
+
+export const currentBoat = (state = store.get()) => (state.boat ? boatById(state.boat) : null);
+
+// Can the player go out to the far zone, or come back, right now?
+export function zoneChange(to, state = store.get()) {
+  if (to === state.zone) return { ok: false, reason: 'You are already there' };
+  if (to === 'near') return { ok: true, travelSeconds: currentBoat(state)?.travelSeconds ?? 1.5 };
+  const boat = currentBoat(state);
+  if (!boat) return { ok: false, reason: 'You need a boat to go out there' };
+  if (conditions().weather === 'storm' && !boat.stormSafe) return { ok: false, reason: 'Too stormy for the rowboat' };
+  return { ok: true, travelSeconds: boat.travelSeconds };
+}
+
+export function setZone(to) {
+  const check = zoneChange(to);
+  if (!check.ok) return check;
+  store.set({ zone: to, ...(to === 'near' ? { spot: null } : {}) });
+  return check;
+}
+
+// ---------------- bait ----------------
+export function selectBait(id) {
+  const state = store.get();
+  if (id && (state.bait[id] ?? 0) <= 0) return false;
+  store.set({ activeBait: id });
+  return true;
+}
+
+// Uses up one of the selected bait. Returns the bait (for its bonuses) or null.
+export function consumeBait() {
+  const state = store.get();
+  const id = state.activeBait;
+  if (!id || (state.bait[id] ?? 0) <= 0) return null;
+  const left = state.bait[id] - 1;
+  store.set({ bait: { ...state.bait, [id]: left }, activeBait: left > 0 ? id : null });
+  return baitById[id];
+}
+
+// ---------------- quests and lore ----------------
+export function questProgress(q, state = store.get()) {
+  switch (q.type) {
+    case 'catch': {
+      const value = q.loc ? state.stats.byLoc[q.loc] ?? 0 : state.stats.caught;
+      return { value: Math.min(value, q.n), target: q.n, done: value >= q.n };
+    }
+    case 'catchFish': {
+      const done = (state.book[q.fishId]?.caught ?? 0) > 0;
+      return { value: done ? 1 : 0, target: 1, done };
+    }
+    case 'sell':
+      return { value: Math.min(state.stats.sold, q.n), target: q.n, done: state.stats.sold >= q.n };
+    case 'level':
+      return { value: Math.min(state.level, q.n), target: q.n, done: state.level >= q.n };
+    default:
+      return { value: 0, target: 1, done: false };
+  }
+}
+
+export function claimQuest(id) {
+  const state = store.get();
+  const q = questById[id];
+  if (!q) return { ok: false, reason: 'No such quest' };
+  if (state.quests[id]?.claimed) return { ok: false, reason: 'Already claimed' };
+  if (!questProgress(q, state).done) return { ok: false, reason: 'Not finished yet' };
+  const r = q.reward;
+  const bait = { ...state.bait };
+  for (const [b, n] of Object.entries(r.bait ?? {})) bait[b] = (bait[b] ?? 0) + n;
+  const titles = r.title && !state.titles.includes(r.title) ? [...state.titles, r.title] : state.titles;
+  const lore = q.lore && !state.lore.includes(q.lore) ? [...state.lore, q.lore] : state.lore;
+  const ownedRods = r.rod && !state.ownedRods.includes(r.rod) ? [...state.ownedRods, r.rod] : state.ownedRods;
+  store.set({
+    ownedRods,
+    money: state.money + (r.money ?? 0), bait, titles, lore, title: state.title ?? r.title ?? null,
+    quests: { ...state.quests, [id]: { claimed: true } },
+  });
+  return { ok: true, reward: r, lore: q.lore ? loreById[q.lore] : null, achievements: checkAchievements() };
+}
+
+// ---------------- profile: titles, skins, trophy shelf ----------------
+export function setTitle(title) {
+  const state = store.get();
+  if (title !== null && !state.titles.includes(title)) return false;
+  store.set({ title });
+  return true;
+}
+
+export function setSkin(id) {
+  const state = store.get();
+  if (id !== null && !state.skins.includes(id)) return false;
+  store.set({ skin: id });
+  return true;
+}
+
+export const activeSkin = (state = store.get()) => (state.skin ? skinById[state.skin] ?? null : null);
+
+export const SHELF_SIZE = 5;
+
+// Copies a fish from the bag onto the shelf, so it stays even after you sell it.
+export function shelfAdd(uid) {
+  const state = store.get();
+  const item = state.bag.find((i) => i.uid === uid);
+  if (!item || item.kind === 'junk') return { ok: false, reason: 'Only fish go on the shelf' };
+  if (state.shelf.length >= SHELF_SIZE) return { ok: false, reason: 'The shelf is full' };
+  const shelved = { fishId: item.fishId, kg: item.kg, size: item.size ?? null, mutations: item.mutations, price: item.price };
+  store.set({ shelf: [...state.shelf, shelved] });
+  return { ok: true };
+}
+
+export function shelfRemove(index) {
+  const state = store.get();
+  store.set({ shelf: state.shelf.filter((_, i) => i !== index) });
+}
+
+// ---------------- daily login streak (uses the local date) ----------------
+const pad = (n) => String(n).padStart(2, '0');
+export const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+// ?today=2030-01-02 (or __debug) can pretend it is another day for testing.
+export const todayStr = () => globalThis.__today ?? dateKey(new Date());
+const addDays = (key, n) => { const [y, m, d] = key.split('-').map(Number); return dateKey(new Date(y, m - 1, d + n)); };
+
+export function dailyStatus(today = todayStr(), state = store.get()) {
+  const { last, streak } = state.daily;
+  if (last === today) return { available: false, streak, day: ((streak - 1) % 7) + 1 };
+  const nextStreak = last === addDays(today, -1) ? streak + 1 : 1;
+  const day = ((nextStreak - 1) % 7) + 1;
+  return { available: true, streak: nextStreak, day, reward: dailyRewards[day - 1] };
+}
+
+export function claimDaily(today = todayStr(), rng = Math.random) {
+  const state = store.get();
+  const status = dailyStatus(today, state);
+  if (!status.available) return { ok: false, reason: 'Already claimed today' };
+  const r = status.reward;
+  const bait = { ...state.bait };
+  for (const [b, n] of Object.entries(r.bait ?? {})) bait[b] = (bait[b] ?? 0) + n;
+  let bag = state.bag;
+  let nextUid = state.nextUid;
+  let surprise = null;
+  if (r.mutation || rng() < MUTATION_SURPRISE_CHANCE) {
+    const f = fish.filter((x) => x.tier === 0 && !x.req && !x.hidden)[Math.floor(rng() * 8)] ?? fishById.cod;
+    const mut = ['golden', 'greedy', 'shaky'][Math.floor(rng() * 3)];
+    const [min, max] = f.kg;
+    const kg = Math.round((min + (max - min) * rng() * 0.5) * 100) / 100;
+    surprise = { uid: nextUid, fishId: f.id, kg, size: null, mutations: [mut], price: priceOf(f, [mut]) };
+    bag = [...bag, surprise];
+    nextUid += 1;
+  }
+  store.set({ money: state.money + r.money, bait, bag, nextUid, daily: { last: today, streak: status.streak } });
+  return { ok: true, day: status.day, streak: status.streak, reward: r, surprise };
+}
+
+
+
+// ---------------- the world map: sail to a named far spot ----------------
+export function sailToSpot(spotId) {
+  const spot = spotById[spotId];
+  if (!spot) return { ok: false, reason: 'Unknown spot' };
+  const state = store.get();
+  const boat = currentBoat(state);
+  if (!boat) return { ok: false, reason: 'You need a boat to go out there' };
+  if (conditions().weather === 'storm' && !boat.stormSafe) return { ok: false, reason: 'Too stormy for the rowboat' };
+  store.set({
+    location: spot.loc, zone: 'far', spot: spotId,
+    visited: state.visited.includes(spot.loc) ? state.visited : [...state.visited, spot.loc],
+  });
+  checkAchievements();
+  return { ok: true, travelSeconds: boat.travelSeconds, spot };
+}
+
+// ---------------- rewards handed out by the server (Sea Titan, tournament) ----------------
+export function applyReward(r = {}) {
+  const s = store.get();
+  const bait = { ...s.bait };
+  for (const [id, n] of Object.entries(r.bait ?? {})) bait[id] = (bait[id] ?? 0) + n;
+  const titles = [...s.titles];
+  for (const t of r.titles ?? (r.title ? [r.title] : [])) if (typeof t === 'string' && !titles.includes(t)) titles.push(t);
+  const skins = [...s.skins];
+  for (const k of r.skins ?? (r.skin ? [r.skin] : [])) if (skinById[k] && !skins.includes(k)) skins.push(k);
+  const materials = { ...s.materials };
+  for (const [k, n] of Object.entries(r.materials ?? {})) materials[k] = (materials[k] ?? 0) + n;
+  store.set({ money: s.money + (r.money ?? 0), bait, titles, skins, materials, title: s.title ?? titles[0] ?? null });
+  return checkAchievements();
+}
+
+// ---------------- friends (kept in your save; the code is public, never your secret key) ----------------
+export function addFriend(friend) {
+  const s = store.get();
+  if (s.friends.some((f) => f.id === friend.id)) return false;
+  if (s.friends.length >= 50) return false;
+  store.set({ friends: [...s.friends, { id: friend.id, name: friend.name }] });
+  return true;
+}
+
+export function removeFriend(id) {
+  const s = store.get();
+  store.set({ friends: s.friends.filter((f) => f.id !== id) });
+}

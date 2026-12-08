@@ -1,0 +1,223 @@
+import Phaser from 'phaser';
+import { tierLabel } from '../data/fish.js';
+import { fitCamera } from '../art/scale.js';
+import { PAL, FONT_HEAD } from '../art/theme.js';
+import { W, H } from '../art/lakeArt.js';
+import { balance } from '../data/balance.js';
+import { confetti } from '../art/fx.js';
+import { settings } from '../systems/settings.js';
+import { audio } from '../systems/audio.js';
+import { makeReelParams, makeReelState, stepReel, barNow } from '../systems/reelSim.js';
+
+const TX = W / 2 - 50; // track left edge
+const TW = 100;
+const TY = 56;
+const TH = 430;
+const toY = (n) => TY + n * TH;
+
+export class Reel extends Phaser.Scene {
+  constructor() {
+    super('Reel');
+  }
+
+  init(data) {
+    this.fishDef = data.fish;
+    this.stats = data.stats ?? {};
+    this.overrides = data.overrides ?? {};
+    this.onDone = data.onDone;
+  }
+
+  create() {
+    fitCamera(this);
+    this.p = makeReelParams(this.fishDef, this.stats, this.overrides);
+    this.s = makeReelState(this.p);
+    this.ended = false;
+    this.bubbles = [];
+    this.bubbleClock = 0;
+    this.lastStruck = null;
+    this.lastBlocked = 0;
+    this.lastFreeze = 'idle';
+    this.lastFlip = 'idle';
+
+    this.add.rectangle(W / 2, H / 2, W, H, PAL.pond, 0.62);
+    this.gfx = this.add.graphics();
+    this.fishImg = this.add.image(TX + TW / 2, toY(0.5), `fish_${this.fishDef.id}`).setDisplaySize(86, 52);
+    this.over = this.add.graphics().setDepth(5);
+    this.boltGfx = this.add.graphics().setDepth(6);
+
+    const tierName = tierLabel(this.fishDef);
+    // one column of text, each line placed under the one before it
+    let y = 64;
+    const line = (t, size, color, gap = 12, extra = {}) => {
+      const o = this.add.text(56, y, t, { fontFamily: FONT_HEAD, fontSize: `${size}px`, color, wordWrap: { width: 340 }, lineSpacing: 4, ...extra });
+      y += o.height + gap;
+      return o;
+    };
+    line(`${tierName} fish on the line`, 26, '#ede9e0', 20, { fontStyle: '500' });
+    line('Hold to lift the bar. Let go to drop it.', 18, '#9bb86b');
+    line('Keep the fish inside the white bar.', 18, '#ede9e0', 20);
+    const warnings = {
+      lightning: ['Dodge the lightning!', '#f2e06a'],
+      freeze: ['Watch for the freeze!', '#9fe4ff'],
+      flip: ['Controls can flip!', '#d9a8ff'],
+    };
+    const w = warnings[this.p.behavior];
+    if (w) line(w[0], 22, w[1], 12, { fontStyle: '500' });
+    if (this.p.wobble) line('The bar wobbles.', 18, '#d9a8ff');
+    if (this.p.deepFreeze) line('Deep Freeze: the fish starts frozen.', 18, '#9fe4ff');
+    if (this.p.immuneLightning) line('Conduction: lightning cannot hurt you.', 18, '#f2e06a');
+
+    this.note = this.add.text(TX + TW / 2, TY - 22, '', { fontFamily: FONT_HEAD, fontSize: '24px', color: '#ffffff', stroke: '#1f3b4d', strokeThickness: 5 }).setOrigin(0.5).setDepth(8);
+    this.banner = this.add.text(W / 2, H / 2, '', { fontFamily: FONT_HEAD, fontSize: '64px', color: '#f2b84b', fontStyle: '500', stroke: '#1f3b4d', strokeThickness: 8 }).setOrigin(0.5).setDepth(10);
+
+    this.keys = this.input.keyboard.addKeys({ space: 'SPACE', up: 'UP', w: 'W' });
+    this.cameras.main.fadeIn(150, 0, 0, 0);
+    this.events.once('shutdown', () => this.input.keyboard.removeAllKeys?.());
+    window.__reel = this;
+  }
+
+  shakeCam(ms, amount) {
+    const k = settings.get().shake;
+    if (k > 0) this.cameras.main.shake(ms, amount * k);
+  }
+
+  holding() {
+    return this.input.activePointer.isDown || this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown;
+  }
+
+  update(_, delta) {
+    if (this.ended) return;
+    const dt = Math.min(delta / 1000, 0.05);
+    stepReel(this.s, this.p, this.holding(), dt);
+    this.render();
+    if (this.s.result) this.finish(this.s.result === 'caught');
+  }
+
+  render() {
+    const { s, p } = this;
+    const g = this.gfx;
+    g.clear();
+    const o = this.over;
+    o.clear();
+
+    if (s.freeze.phase === 'warn' && this.lastFreeze !== 'warn') audio.play('freeze');
+    if (s.flip.phase === 'warn' && this.lastFlip !== 'warn') audio.play('flip');
+    this.lastFreeze = s.freeze.phase; this.lastFlip = s.flip.phase;
+    const flipOn = s.flip.phase === 'on', flipWarn = s.flip.phase === 'warn';
+    const frzOn = s.freeze.phase === 'on', frzWarn = s.freeze.phase === 'warn';
+
+    // track
+    g.fillStyle(0x000000, 0.3); g.fillRoundedRect(TX + 5, TY + 6, TW, TH, 10);
+    g.fillStyle(flipOn ? 0x6a4fa0 : PAL.lake, 1); g.fillRoundedRect(TX, TY, TW, TH, 10);
+    g.fillStyle(PAL.pond, 0.35);
+    for (let i = 1; i < 8; i++) g.fillRect(TX + 8, TY + (TH / 8) * i, TW - 16, 2);
+
+    // bar
+    const bh = barNow(s, p) * TH;
+    const by = toY(s.bar) - bh / 2;
+    g.fillStyle(0x000000, 0.28); g.fillRoundedRect(TX + 6, by + 5, TW - 8, bh, 8);
+    g.fillStyle(frzOn ? 0xcdeffc : 0xffffff, s.inBar ? 0.95 : 0.8); g.fillRoundedRect(TX + 4, by, TW - 8, bh, 8);
+    if (s.inBar) { const pulse = 0.65 + 0.35 * Math.sin(s.time * 10); g.lineStyle(4, PAL.reed, 1); g.strokeRoundedRect(TX + 4, by, TW - 8, bh, 8); g.lineStyle(8, PAL.reed, 0.25 * pulse); g.strokeRoundedRect(TX, by - 4, TW, bh + 8, 11); }
+    if (s.hitFlash > 0) { g.lineStyle(6, PAL.rust, s.hitFlash * 2); g.strokeRoundedRect(TX + 2, by - 2, TW - 4, bh + 4, 8); }
+
+    // freeze: crystals on the bar while it is about to freeze and while frozen
+    if (frzWarn || frzOn) {
+      const a = frzOn ? 0.95 : 0.4 + 0.4 * Math.abs(Math.sin(s.time * 14));
+      o.fillStyle(0xe4f8ff, a);
+      for (let i = 0; i < 6; i++) {
+        const x = TX + 12 + i * 15;
+        o.fillTriangle(x - 6, by, x + 6, by, x, by - (frzOn ? 16 : 9));
+        o.fillTriangle(x - 6, by + bh, x + 6, by + bh, x, by + bh + (frzOn ? 16 : 9));
+      }
+      if (frzOn) { o.lineStyle(4, 0x9fe4ff, 1); o.strokeRoundedRect(TX + 4, by, TW - 8, bh, 8); }
+    }
+
+    // progress meter
+    const mx = TX + TW + 28;
+    g.fillStyle(0x000000, 0.3); g.fillRoundedRect(mx + 4, TY + 5, 24, TH, 8);
+    g.fillStyle(PAL.pond, 1); g.fillRoundedRect(mx, TY, 24, TH, 8);
+    const fillH = Math.max(0, s.progress) * (TH - 8);
+    g.fillStyle(s.progress < 0.2 ? PAL.rust : s.progress < 0.6 ? PAL.lantern : PAL.reed, 1);
+    g.fillRoundedRect(mx + 4, TY + TH - 4 - fillH, 16, fillH, 5);
+    if (p.lightning) { g.fillStyle(PAL.bone, 0.8); g.fillRect(mx - 3, TY + TH - 4 - 0.1 * (TH - 8), 30, 2); }
+
+    // bubble trail behind the fish
+    this.bubbleClock += 1;
+    if (this.bubbleClock % 4 === 0 && s.fade > 0.5) this.bubbles.push({ x: TX + TW / 2 + (Math.random() - 0.5) * 30, y: toY(s.fish) + 8, r: 2 + Math.random() * 3, life: 1 });
+    this.bubbles = this.bubbles.filter((b) => b.life > 0);
+    this.bubbles.forEach((b) => {
+      b.life -= 0.025; b.y -= 0.9; b.x += Math.sin(b.life * 14) * 0.5;
+      g.lineStyle(1.5, 0xffffff, b.life * 0.6); g.strokeCircle(b.x, b.y, b.r);
+    });
+
+    // fish
+    const fy = toY(s.fish);
+    this.fishImg.setPosition(TX + TW / 2, fy);
+    this.fishImg.setAlpha(s.fade);
+    this.fishImg.setAngle(s.fishFrozen > 0 ? 0 : Math.sin(s.time * 9) * 6 + s.fishV * 14);
+    if (s.fishFrozen > 0) {
+      o.fillStyle(0xcdeffc, 0.55); o.fillRoundedRect(TX + TW / 2 - 52, fy - 34, 104, 68, 10);
+      o.lineStyle(3, 0xffffff, 0.9); o.strokeRoundedRect(TX + TW / 2 - 52, fy - 34, 104, 68, 10);
+    }
+
+    // flipped controls: tinted track, arrows that swap direction
+    if (flipOn || flipWarn) {
+      const a = flipOn ? 0.9 : 0.35 + 0.4 * Math.abs(Math.sin(s.time * 14));
+      o.fillStyle(0xd9a8ff, a);
+      [[-34, -1], [TW + 34, 1]].forEach(([dx]) => {
+        const x = TX + dx; const y = TY + TH / 2;
+        o.fillTriangle(x, y - 40, x - 12, y - 18, x + 12, y - 18);
+        o.fillTriangle(x, y + 40, x - 12, y + 18, x + 12, y + 18);
+        o.fillRect(x - 3, y - 18, 6, 36);
+      });
+    }
+    this.note.setText(frzOn ? 'Frozen!' : frzWarn ? 'Freezing…' : flipOn ? 'Flipped!' : flipWarn ? 'Flipping…' : s.fishFrozen > 0 && p.deepFreeze ? 'Fish frozen' : '');
+    this.note.setColor(frzOn || frzWarn ? '#bfefff' : flipOn || flipWarn ? '#e6c8ff' : '#ffffff');
+
+    // lightning
+    if (s.bolt?.struck && this.lastStruck !== s.bolt) {
+      this.lastStruck = s.bolt;
+      audio.play('lightning');
+      if (!p.immuneLightning) { this.shakeCam(260, 0.012); this.cameras.main.flash(180, 255, 250, 200); }
+    }
+    if (s.blocked > 0) {
+      const k = s.blocked / 0.5;
+      o.lineStyle(6, 0xf2e06a, k); o.strokeRoundedRect(TX - 6, by - 6, TW + 4, bh + 12, 12);
+      o.fillStyle(0xf2e06a, k * 0.25); o.fillRoundedRect(TX - 6, by - 6, TW + 4, bh + 12, 12);
+    }
+    const b = this.boltGfx;
+    b.clear();
+    if (s.bolt) {
+      const y = toY(s.bolt.y);
+      const z = p.bolt;
+      if (s.bolt.age < z.warn) {
+        const k = s.bolt.age / z.warn;
+        b.fillStyle(0xf2e06a, 0.15 + 0.3 * Math.abs(Math.sin(k * 14)));
+        b.fillRect(TX - 150, y - z.boltHalfHeight * TH, TW + 300, z.boltHalfHeight * TH * 2);
+        b.fillStyle(0xf2e06a, 1);
+        b.fillTriangle(TX - 150, y - 12, TX - 120, y, TX - 150, y + 12);
+        b.fillTriangle(TX + TW + 150, y - 12, TX + TW + 120, y, TX + TW + 150, y + 12);
+      } else {
+        b.lineStyle(9, 0xffffff, 1);
+        b.beginPath(); b.moveTo(TX - 160, y);
+        for (let x = TX - 160; x < TX + TW + 160; x += 26) b.lineTo(x + 13, y + (((x / 26) | 0) % 2 ? -22 : 22));
+        b.strokePath();
+        b.lineStyle(4, 0xf2e06a, 1); b.strokePath();
+      }
+    }
+  }
+
+  finish(success) {
+    this.ended = true;
+    this.banner.setText(success ? 'Caught!' : 'It got away');
+    this.banner.setColor(success ? '#f2b84b' : '#e9806a');
+    if (success) confetti(this, W / 2, H / 2 - 40, [0xf2b84b, 0x9bb86b, 0xede9e0, 0x3f7f8c, 0xe9806a]);
+    else this.shakeCam(220, 0.006);
+    this.tweens.add({ targets: this.banner, scale: { from: 0.6, to: 1 }, duration: 220, ease: 'Back.Out' });
+    this.time.delayedCall(success ? 650 : 900, () => {
+      const done = this.onDone;
+      this.scene.stop();
+      done?.(success);
+    });
+  }
+}

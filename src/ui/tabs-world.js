@@ -1,0 +1,177 @@
+import { h, fmt } from './dom.js';
+import { icons } from '../art/icons.js';
+import { bus } from '../systems/bus.js';
+import { sailToSpot } from '../systems/actions.js';
+import { SPOTS, spotById } from '../../shared/world.js';
+import { validateName } from '../../shared/names.js';
+import { request } from '../online/api.js';
+import { getIdentity, hasName } from '../online/identity.js';
+import * as net from '../online/net.js';
+import { formatLeft } from '../systems/world.js';
+import { toast } from './overlays.js';
+import { openMenu } from './menus-bridge.js';
+
+// The World tab: everything that needs the server. Other stages add their own views with registerWorldView.
+const views = [];
+let current = 'population';
+let rerender = () => {};
+
+export function registerWorldView(id, label, render) {
+  if (!views.some((v) => v.id === id)) views.push({ id, label, render });
+}
+
+// ---- keeps countdowns ticking without re-drawing the screen ----
+setInterval(() => {
+  const now = Date.now();
+  document.querySelectorAll('[data-until]').forEach((el) => { el.textContent = formatLeft(Number(el.dataset.until) - now); });
+}, 1000);
+
+const refresh = () => { if (document.querySelector('.world-root')) rerender(false); };
+bus.on('world', refresh);
+bus.on('net', refresh);
+bus.on('titan', refresh);
+bus.on('tournament', refresh);
+bus.on('friends', refresh);
+
+// Server time and this computer's clock can differ a little; this turns a server timestamp into local time.
+export const toLocal = (serverMs, serverNow = net.getWorld()?.serverTime) => serverMs - (serverNow ?? Date.now()) + Date.now();
+
+function nameForm() {
+  const input = h('input', { type: 'text', maxlength: 16, placeholder: 'Pick a display name', 'aria-label': 'Display name', class: 'text-input' });
+  const msg = h('span', { class: 'muted small' }, '3 to 16 letters, numbers, spaces, dashes or underscores.');
+  const save = h('button', { class: 'btn', onclick: async () => {
+    const v = validateName(input.value);
+    if (!v.ok) { msg.textContent = v.reason; return; }
+    save.disabled = true;
+    const r = await net.setName(v.name);
+    save.disabled = false;
+    if (r.ok) { toast(`Welcome, ${r.name}`); rerender(false); } else msg.textContent = r.reason;
+  } }, 'Save name');
+  return h('div', { class: 'name-form' }, h('div', { class: 'row gap' }, input, save), msg);
+}
+
+function connectionBar() {
+  const st = net.getStatus();
+  const id = getIdentity();
+  const note = st === 'online' ? (hasName() ? `Playing as ${id.name}` : 'Choose a name to join in')
+    : st === 'off' ? 'No world server is set up, so the game is single-player.'
+      : st === 'connecting' ? 'Looking for the world server…'
+        : 'Cannot reach the world server right now. Everything else still works.';
+  return h('div', { class: 'online-bar' },
+    h('span', { class: `status-dot ${st}` }),
+    h('div', { class: 'online-text' }, h('strong', {}, net.statusLabel()), h('span', { class: 'muted small' }, note)),
+    st === 'offline' || st === 'off'
+      ? h('div', { class: 'row gap' },
+        st === 'offline' ? h('button', { class: 'btn small', onclick: () => net.reconnect() }, 'Retry') : null,
+        h('button', { class: 'btn small ghost', onclick: () => openMenu('settings') }, 'Server settings'))
+      : null);
+}
+
+// ---- population: how many of each global fish are left ----
+function populationView(state) {
+  const world = net.getWorld();
+  const cards = world.species.map((s) => {
+    const pct = (s.left / s.total) * 100;
+    const there = s.spot && spotById[s.spot];
+    return h('div', { class: `pop-card tier-6 ${s.gone ? 'gone' : ''}` },
+      h('img', { src: icons[s.id], alt: '', width: 120, height: 72 }),
+      h('div', { class: 'pop-info' },
+        h('strong', {}, `${s.plural}: ${fmt(s.left)} / ${fmt(s.total)}`),
+        h('span', { class: 'progress wide' }, h('i', { style: { width: `${pct}%` } })),
+        s.gone
+          ? h('span', { class: 'muted' }, world.zeroBehavior === 'restock' ? 'Gone for now. They return on their own.' : 'Gone until the keeper restocks.')
+          : h('span', { class: 'muted' }, `Near ${there.name} · moves in `, h('b', { class: 'tick', 'data-until': toLocal(s.nextMoveAt) }, formatLeft(toLocal(s.nextMoveAt) - Date.now())))),
+      s.gone ? h('span', { class: 'badge' }, 'Gone')
+        : h('button', { class: 'btn small', onclick: () => { const r = sailToSpot(s.spot); if (r.ok) { toast(`Sailing to ${there.name}`); openMenu(null); } else toast(r.reason); } }, 'Sail there'));
+  });
+  return h('div', {},
+    h('p', { class: 'muted pad' }, 'Only 50 of each live in the whole world, shared by every player. Cast near one with a boat and the server may hook it for you. The count only goes down when someone lands one.'),
+    h('div', { class: 'list stagger' }, cards));
+}
+
+// ---- sea map: spots, where the fish are, where you are ----
+function seaMapView(state) {
+  const world = net.getWorld();
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('class', 'sea-map');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Map of the far spots and where the global fish are');
+  const add = (tag, attrs, text) => { const el = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); if (text) el.textContent = text; svg.append(el); return el; };
+  add('rect', { x: 0, y: 0, width: 100, height: 100, fill: '#cfe0e0' });
+  add('ellipse', { cx: 20, cy: 80, rx: 26, ry: 20, fill: '#bfd5c0' });
+  add('ellipse', { cx: 55, cy: 22, rx: 30, ry: 18, fill: '#dfe9ee' });
+  add('ellipse', { cx: 82, cy: 72, rx: 24, ry: 22, fill: '#c9d3b8' });
+  add('text', { x: 5, y: 95, 'font-size': 3.6, fill: '#4f5f6a' }, 'Shaky Shore');
+  add('text', { x: 40, y: 8, 'font-size': 3.6, fill: '#4f5f6a' }, 'Frostmere Lake');
+  add('text', { x: 70, y: 97, 'font-size': 3.6, fill: '#4f5f6a' }, 'Murkwater Swamp');
+  for (const sp of SPOTS) {
+    const fishHere = world.species.filter((s) => s.spot === sp.id && !s.gone);
+    const mine = state.spot === sp.id;
+    const g = document.createElementNS(ns, 'g');
+    g.setAttribute('class', `spot ${mine ? 'mine' : ''}`);
+    g.setAttribute('tabindex', '0');
+    g.setAttribute('role', 'button');
+    g.setAttribute('aria-label', `${sp.name}${fishHere.length ? `, ${fishHere.map((f) => f.name).join(' and ')} here` : ''}`);
+    const go = () => { const r = sailToSpot(sp.id); if (r.ok) { toast(`Sailing to ${sp.name}`); openMenu(null); } else toast(r.reason); };
+    g.addEventListener('click', go);
+    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('cx', sp.x); c.setAttribute('cy', sp.y); c.setAttribute('r', fishHere.length ? 4.2 : 2.6);
+    c.setAttribute('fill', fishHere.length ? '#f2b84b' : '#ffffff'); c.setAttribute('stroke', mine ? '#1b2b36' : '#76838c'); c.setAttribute('stroke-width', mine ? 1.2 : 0.6);
+    g.append(c);
+    if (fishHere.length) {
+      const t = document.createElementNS(ns, 'text');
+      t.setAttribute('x', sp.x); t.setAttribute('y', sp.y + 1.4); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', 4); t.setAttribute('fill', '#1b2b36');
+      t.textContent = fishHere.map((f) => f.name[0]).join('');
+      g.append(t);
+    }
+    const label = document.createElementNS(ns, 'text');
+    label.setAttribute('x', sp.x); label.setAttribute('y', sp.y + 7); label.setAttribute('text-anchor', 'middle'); label.setAttribute('font-size', 2.8); label.setAttribute('fill', '#1b2b36');
+    label.textContent = sp.name;
+    g.append(label);
+    svg.append(g);
+  }
+  return h('div', {},
+    h('p', { class: 'muted pad' }, 'Yellow spots have a global fish right now (O Orca, M Megalodon, N Narwhal). Choose a spot to sail there. You need a boat.'),
+    svg,
+    state.spot ? h('p', { class: 'muted pad' }, `You are at ${spotById[state.spot].name}.`) : null);
+}
+
+// ---- announcement history ----
+let feedCache = { at: 0, items: null };
+async function loadFeed() {
+  if (Date.now() - feedCache.at < 4000) return;
+  const r = await request('GET', '/api/feed?limit=50', { auth: false });
+  if (r.ok) { feedCache = { at: Date.now(), items: r.data.feed }; refresh(); }
+}
+
+function feedView() {
+  loadFeed();
+  const items = feedCache.items ?? net.getWorld()?.feed ?? [];
+  if (!items.length) return h('div', { class: 'empty' }, h('h3', {}, 'Nothing yet'), h('p', { class: 'muted' }, 'Rare catches and big events show up here for everyone.'));
+  return h('div', { class: 'list' }, items.map((f) => h('div', { class: `feed-row kind-${f.kind}` },
+    h('span', {}, f.text),
+    h('span', { class: 'muted small' }, new Date(toLocal(f.ts)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })))));
+}
+
+registerWorldView('population', 'Population', populationView);
+registerWorldView('map', 'Sea map', seaMapView);
+registerWorldView('feed', 'Feed', feedView);
+
+export function worldTab(state, ctx) {
+  rerender = ctx.rerender;
+  const root = h('div', { class: 'world-root' }, connectionBar());
+  if (net.online() && !hasName()) root.append(h('div', { class: 'name-card' }, h('strong', {}, 'Choose a display name'), h('p', { class: 'muted' }, 'Other players see it in announcements, leaderboards and on your profile.'), nameForm()));
+  if (!net.online()) {
+    root.append(h('div', { class: 'empty' }, h('h3', {}, net.getStatus() === 'off' ? 'Single-player mode' : 'Offline'),
+      h('p', { class: 'muted' }, 'The world features need the server. Fishing, selling, quests, boats and everything else work without it.')));
+    return root;
+  }
+  const chips = h('div', { class: 'chips sub-tabs' }, views.map((v) => h('button', { class: `chip-btn strong ${current === v.id ? 'on' : ''}`, onclick: () => { current = v.id; ctx.rerender(true); } }, v.label)));
+  const view = views.find((v) => v.id === current) ?? views[0];
+  root.append(chips, view.render(state, ctx, net.getWorld()));
+  return root;
+}
+

@@ -1,0 +1,64 @@
+// Numbers the server and the game both need. Every value can be overridden on the server with a
+// variable of the same name in wrangler.jsonc (for example HOOK_CHANCE) without touching code.
+export const DEFAULTS = {
+  // ---- global rare fish ----
+  zeroBehavior: 'gone', // when a species hits 0: 'gone' (until a manual restock) or 'restock' (comes back on its own)
+  restockAmount: 50, // used by manual restocks and by zeroBehavior 'restock'
+  restockAfterHours: 24, // only for zeroBehavior 'restock'
+  moveMinutes: 30, // how often every global fish moves to a new spot
+  hookChance: 0.12, // chance that a cast in the right zone hooks the fish (decided by the server)
+  minCatchMs: 8000, // fastest believable time from hook to landed fish
+  hookExpireMs: 180000,
+  castMinIntervalMs: 3000, // a normal cast cycle is never faster than this
+  maxPerPlayerPerSpecies: 3, // stops one player from emptying the sea
+  feedKeep: 200,
+  agonoicPerDay: 3,
+  agonoicMinIntervalMs: 60000,
+
+  // ---- sea titan ----
+  wakeCapacity: 3000, // catches by everyone until the Titan wakes
+  wakeMaxBatch: 40,
+  wakeMinCatchMs: 2500,
+  bossHp: 60000,
+  bossDamagePerStrike: 100,
+  bossMinStrikeMs: 6000, // one strike needs at least this long, so the server can spot fake bursts
+  bossMaxStrikesPerHit: 3,
+  bossDurationMinutes: 45,
+  bossCooldownMinutes: 60,
+  bossFinalWindowMs: 1500, // strikes within this long of the last blow (before or after) count as "at the same time"
+  bossRewardMoney: 50000, // for joining
+  bossRewardMoneyPerDamage: 10,
+  bossRewardScales: 2,
+  bossTopDamageScales: 3,
+  bossSlayerScales: 5,
+
+  // ---- tournament ----
+  tournamentRewardTop: [{ money: 250000, bait: { golden: 3 } }, { money: 150000, bait: { golden: 2 } }, { money: 100000, bait: { golden: 1 } }],
+  tournamentRewardEntry: { money: 5000, bait: { shiny: 2 } },
+  tournamentMinSubmitMs: 3000, // one entry per player this often at most
+  tournamentBoardSize: 25, // how many rows the leaderboard shows
+  profilePutMinMs: 20000, // how often a player may update their public profile
+
+  // ---- player pacing ----
+  nameChangeCooldownMs: 10 * 60 * 1000,
+  maxBodyBytes: 4096,
+};
+
+const NUMBER_KEYS = new Set(Object.keys(DEFAULTS).filter((k) => typeof DEFAULTS[k] === 'number'));
+
+// Reads overrides from the Worker's env. VAR_NAME style (HOOK_CHANCE) maps to hookChance.
+export function readConfig(env = {}) {
+  const out = { ...DEFAULTS };
+  for (const key of Object.keys(DEFAULTS)) {
+    const envName = key.replace(/[A-Z]/g, (c) => `_${c}`).toUpperCase();
+    const raw = env[envName];
+    if (raw == null || raw === '') continue;
+    if (NUMBER_KEYS.has(key)) {
+      const n = Number(raw);
+      if (Number.isFinite(n)) out[key] = n;
+    } else if (key === 'zeroBehavior') {
+      out[key] = raw === 'restock' ? 'restock' : 'gone';
+    }
+  }
+  return out;
+}

@@ -1,0 +1,185 @@
+import { h, fmt } from './dom.js';
+import { icon } from './svg.js';
+import { store } from '../systems/store.js';
+import { bus } from '../systems/bus.js';
+import { xpForNext, currentRod } from '../systems/actions.js';
+import { balance } from '../data/balance.js';
+import { formatLeft, cap } from '../systems/world.js';
+import { openMenu, closeMenu, menuIsOpen } from './menus.js';
+import { toast, showDaily } from './overlays.js';
+import { setZone, currentBoat } from '../systems/actions.js';
+import { audio } from '../systems/audio.js';
+import * as net from '../online/net.js';
+import { getIdentity } from '../online/identity.js';
+import * as titan from '../online/titan.js';
+import * as tournament from '../online/tournament.js';
+
+const SEASON_ICON = { spring: 'sprout', summer: 'sun', autumn: 'leaf', winter: 'snowflake' };
+const WEATHER_ICON = { clear: 'sun', rain: 'rain', storm: 'storm', fog: 'fog', snow: 'snowflake', rainbow: 'rainbow' };
+
+const dockBtn = (name, label, onclick) =>
+  h('button', { class: 'dock-btn', onclick, 'aria-label': label }, icon(name, 20), h('span', {}, label));
+
+// One piece of the conditions panel: an icon, a name and a countdown.
+function segment(tip) {
+  const ico = h('span', { class: 'ico' });
+  const name = h('span', { class: 'seg-name' });
+  const left = h('span', { class: 'seg-left' });
+  const el = h('div', { class: 'seg', title: tip }, ico, h('div', { class: 'seg-text' }, name, left));
+  return { el, ico, name, left, kind: null };
+}
+
+export function initHud() {
+  const ui = document.getElementById('ui');
+
+  const levelBadge = h('div', { class: 'lvl-badge' });
+  const rodName = h('strong', {});
+  const xpFill = h('span', { class: 'xp-fill' });
+  const money = h('span', { class: 'money' });
+  const moneyWrap = h('div', { class: 'pill paper money-wrap' }, h('span', { class: 'coin', 'aria-hidden': 'true' }, 'D'), money);
+  const castBtn = h('button', { class: 'btn big cast ready', onclick: () => bus.emit('cast') }, 'Cast');
+
+  const seasonSeg = segment('Season. Changes every 5 hours 15 minutes.');
+  const dnSeg = segment('Day and night each last 20 minutes.');
+  const wxSeg = segment('Weather changes about every 15 minutes.');
+  const eventName = h('span', { class: 'seg-name' }, 'Event');
+  const eventLeft = h('span', { class: 'seg-left' }, 'None soon');
+  const eventSlot = h('div', { class: 'seg event-slot', id: 'event-slot', title: 'Special events will show up here' }, h('span', { class: 'ico' }, icon('calendar', 18)), h('div', { class: 'seg-text' }, eventName, eventLeft));
+  const conditionsEl = h('div', { class: 'conditions paper', 'aria-label': 'World conditions' }, seasonSeg.el, dnSeg.el, wxSeg.el, eventSlot);
+
+  const top = h('div', { class: 'hud-top' },
+    h('div', { class: 'player paper' }, levelBadge, h('div', { class: 'player-info' }, rodName, h('div', { class: 'xp-bar' }, xpFill))),
+    conditionsEl,
+    h('div', { class: 'row gap' }, moneyWrap, h('button', { class: 'btn ghost round gear', 'aria-label': 'Settings', onclick: () => openMenu('settings') }, icon('gear', 20))));
+
+  const boatLabel = h('span', {}, 'Boats');
+  const boatBtn = h('button', { class: 'dock-btn', 'aria-label': 'Boat', onclick: () => {
+    const s = store.get();
+    if (!s.boat) return openMenu('boats');
+    const r = setZone(s.zone === 'far' ? 'near' : 'far');
+    if (!r.ok) toast(r.reason);
+  } }, icon('boat', 20), boatLabel);
+
+  const worldBtn = dockBtn('globe', 'World', () => openMenu('world'));
+  const bottom = h('div', { class: 'hud-bottom' },
+    h('div', { class: 'dock paper' },
+      dockBtn('bag', 'Bag', () => openMenu('bag')),
+      dockBtn('rod', 'Rods', () => openMenu('rods')),
+      dockBtn('book', 'Book', () => openMenu('book')),
+      dockBtn('scroll', 'Quests', () => openMenu('quests'))),
+    castBtn,
+    h('div', { class: 'dock paper end' },
+      dockBtn('map', 'Map', () => openMenu('map')),
+      worldBtn,
+      boatBtn,
+      dockBtn('trophy', 'Profile', () => openMenu('profile'))));
+
+  ui.append(top, bottom);
+
+  // A small dot on World while the Titan is awake or a reward is waiting.
+  const flagWorld = () => {
+    const b = net.getWorld()?.boss;
+    const rw = titan.getMe()?.reward;
+    const reward = rw && !store.get().online.claimedBoss.includes(rw.cycle);
+    const tw = tournament.getMe()?.reward;
+    const prize = tw && !store.get().online.claimedWeeks.includes(tw.week);
+    worldBtn.classList.toggle('alert', !!(b && b.status === 'active') || !!reward || !!prize);
+  };
+  bus.on('world', flagWorld); bus.on('titan', flagWorld); bus.on('net', flagWorld); bus.on('tournament', flagWorld);
+
+  // Announcements from the world server scroll past here. History is in the World tab.
+  const ticker = h('div', { class: 'ticker paper', hidden: true, 'aria-live': 'polite' });
+  ui.append(ticker);
+  const queue = [];
+  let showing = false;
+  const showNext = () => {
+    const next = queue.shift();
+    if (!next) { showing = false; ticker.classList.remove('show'); setTimeout(() => { if (!showing) ticker.hidden = true; }, 300); return; }
+    showing = true;
+    ticker.textContent = next.text;
+    ticker.hidden = false;
+    requestAnimationFrame(() => ticker.classList.add('show'));
+    setTimeout(showNext, 6500);
+  };
+  bus.on('announce', (items) => { queue.push(...items.slice(-5)); if (!showing) showNext(); });
+
+  // money counts up and shows the gain
+  let shown = store.get().money;
+  let raf = 0;
+  const countTo = (target) => {
+    cancelAnimationFrame(raf);
+    const from = shown;
+    const start = performance.now();
+    const dur = Math.min(900, 300 + Math.abs(target - from) * 0.02);
+    const tick = (now) => {
+      const k = Math.min(1, (now - start) / dur);
+      shown = from + (target - from) * (1 - Math.pow(1 - k, 3));
+      money.textContent = fmt(shown);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  };
+  money.textContent = fmt(shown);
+
+  let lastLevel = store.get().level;
+  let lastMoney = store.get().money;
+  const paint = (s) => {
+    levelBadge.textContent = s.level;
+    boatLabel.textContent = !s.boat ? 'Boats' : s.zone === 'far' ? 'Shore' : 'Row out';
+    rodName.textContent = getIdentity()?.name ? `${getIdentity().name} · ${currentRod().name}` : currentRod().name;
+    const need = xpForNext(s.level);
+    xpFill.style.width = `${s.level >= balance.xp.maxLevel ? 100 : Math.min(100, (s.xp / need) * 100)}%`;
+    if (s.money !== lastMoney) {
+      if (s.money > lastMoney) {
+        const gain = h('span', { class: 'float-gain' }, `+${fmt(s.money - lastMoney)} D`);
+        moneyWrap.append(gain);
+        setTimeout(() => gain.remove(), 1300);
+        money.classList.remove('bump'); void money.offsetWidth; money.classList.add('bump');
+      }
+      countTo(s.money);
+      lastMoney = s.money;
+    }
+    if (s.level > lastLevel) {
+      levelBadge.classList.remove('pop'); void levelBadge.offsetWidth; levelBadge.classList.add('pop');
+      toast(`Level ${s.level}`);
+    }
+    lastLevel = s.level;
+  };
+  store.subscribe(paint);
+  paint(store.get());
+
+  // conditions: icons swap only when the value changes, countdowns tick every second
+  const setSeg = (seg, kind, iconName, label, ms, cls) => {
+    if (seg.kind !== kind) {
+      seg.kind = kind;
+      seg.ico.replaceChildren(icon(iconName, 18));
+      seg.el.dataset.kind = cls;
+      seg.name.textContent = label;
+      seg.el.classList.remove('swap'); void seg.el.offsetWidth; seg.el.classList.add('swap');
+    }
+    seg.left.textContent = formatLeft(ms);
+  };
+  bus.on('clock', (c) => {
+    setSeg(seasonSeg, c.season, SEASON_ICON[c.season], cap(c.season), c.seasonMsLeft, c.season);
+    setSeg(dnSeg, c.night ? 'night' : 'day', c.night ? 'moon' : 'sun', c.night ? 'Night' : 'Day', c.dayNightMsLeft, c.night ? 'night' : 'day');
+    setSeg(wxSeg, c.weather, WEATHER_ICON[c.weather], cap(c.weather), c.weatherMsLeft, c.weather);
+    eventName.textContent = c.event ? c.event.name : 'Event';
+    eventLeft.textContent = c.event ? formatLeft(c.event.msLeft) : 'None soon';
+  });
+
+  bus.on('minigame', (on) => ui.classList.toggle('minigame', on));
+  bus.on('state', (st) => {
+    castBtn.textContent = st === 'waiting' ? 'Pull in' : st === 'idle' ? 'Cast' : 'Fishing…';
+    castBtn.classList.toggle('busy', st !== 'idle' && st !== 'waiting');
+    castBtn.classList.toggle('ready', st === 'idle');
+  });
+
+  bus.on('achievement', (list) => list.forEach((a, i) => setTimeout(() => { toast(`Achievement: ${a.name}${a.title ? ` (title: ${a.title})` : ''}`); audio.play('achievement'); }, 400 + i * 900)));
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menuIsOpen()) closeMenu();
+  });
+
+  // the daily login reward shows up shortly after the game loads
+  setTimeout(() => { if (!menuIsOpen()) showDaily(); }, 1400);
+}
