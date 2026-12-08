@@ -20,7 +20,7 @@
   "vars": {
     // Browsers from these origins may call the API. Put your GitHub Pages address here (no trailing slash).
     "ALLOWED_ORIGINS": "https://itzalexzprime.github.io",
-    "ZERO_BEHAVIOR": "gone",
+    "ZERO_BEHAVIOR": "restock",
     "STATE_CACHE_SECONDS": "3"
   }
 
