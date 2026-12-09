@@ -1,3 +1,5 @@
+import { scaleCap } from '../systems/power.js';
+
 // The game is designed on a 960x540 canvas. To stay sharp on big and high-density screens we draw
 // it S times larger and zoom every camera by S, so all the drawing code keeps its 960x540 numbers.
 export const LOGICAL_W = 960;
@@ -7,7 +9,7 @@ function pickScale() {
   if (typeof window === 'undefined') return 1;
   const dpr = window.devicePixelRatio || 1;
   const fit = Math.min(window.innerWidth / LOGICAL_W, window.innerHeight / LOGICAL_H) * dpr;
-  return Math.min(3, Math.max(1, Math.ceil(fit - 0.05)));
+  return Math.min(scaleCap(), Math.max(1, Math.ceil(fit - 0.05))); // capped (2x by default, 1x in Battery Saver): a 3x canvas is 2.25x the pixels for almost no visible gain
 }
 
 export const S = pickScale();

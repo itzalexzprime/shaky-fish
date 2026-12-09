@@ -2,6 +2,7 @@ import { h } from './dom.js';
 import { store } from '../systems/store.js';
 import { bus } from '../systems/bus.js';
 import { toast } from './overlays.js';
+import { visibleInterval } from '../systems/lifecycle.js';
 
 // What the player sees when a save fails its checks: a plain explanation, a way back to the last good save, and the choice to keep playing offline.
 const AUDIT_EVERY_MS = 3 * 60 * 1000;
@@ -45,5 +46,5 @@ export function initIntegrity() {
   bus.on('integrity', (flags) => { if (flags?.modified) showModifiedNotice(); });
   if (store.isModified()) setTimeout(showModifiedNotice, 1500);
   // Re-check every few minutes (not while the tab is hidden).
-  setInterval(() => { if (!document.hidden) store.audit(); }, AUDIT_EVERY_MS);
+  visibleInterval(() => store.audit(), AUDIT_EVERY_MS);
 }

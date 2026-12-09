@@ -1,3 +1,4 @@
+import { visibleInterval } from '../systems/lifecycle.js';
 import { h, fmt } from './dom.js';
 import { icons } from '../art/icons.js';
 import { bus } from '../systems/bus.js';
@@ -21,7 +22,7 @@ export function registerWorldView(id, label, render) {
 }
 
 // ---- keeps countdowns ticking without re-drawing the screen ----
-setInterval(() => {
+visibleInterval(() => {
   const now = Date.now();
   document.querySelectorAll('[data-until]').forEach((el) => { el.textContent = formatLeft(Number(el.dataset.until) - now); });
 }, 1000);

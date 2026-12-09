@@ -1,8 +1,40 @@
 import Phaser from 'phaser';
+import { quality } from '../systems/power.js';
 
-// Small flat-paper effects shared by scenes. Everything cleans itself up.
+// Small flat-paper effects shared by scenes. Objects are pooled (reused instead of created and destroyed for every splash
+// and burst), the number alive at once is capped, and Battery Saver halves the particle counts.
+const MAX_LIVE = 160;
+const pools = new WeakMap();
+
+function poolOf(scene) {
+  let p = pools.get(scene);
+  if (!p) {
+    p = { circles: [], rects: [], rings: [], live: 0 };
+    pools.set(scene, p);
+    scene.events.once('shutdown', () => pools.delete(scene));
+  }
+  return p;
+}
+
+const take = (scene, kind, make) => {
+  const p = poolOf(scene);
+  const o = p[kind].pop() ?? make();
+  p.live += 1;
+  return o.setActive(true).setVisible(true).setAlpha(1).setScale(1).setAngle(0);
+};
+const give = (scene, kind, o) => {
+  const p = poolOf(scene);
+  o.setActive(false).setVisible(false);
+  p[kind].push(o);
+  p.live = Math.max(0, p.live - 1);
+};
+const room = (scene, n) => poolOf(scene).live + n <= MAX_LIVE;
+const circle = (scene, x, y, r, color, alpha, depth) => take(scene, 'circles', () => scene.add.circle(0, 0, 1, 0xffffff)).setPosition(x, y).setRadius(r).setFillStyle(color, alpha).setDepth(depth);
+const rect = (scene, x, y, w, h, color, depth) => take(scene, 'rects', () => scene.add.rectangle(0, 0, 1, 1, 0xffffff)).setPosition(x, y).setSize(w, h).setFillStyle(color).setDepth(depth);
+
 export function splash(scene, x, y, { size = 1, depth = 7 } = {}) {
-  const ring = scene.add.graphics().setDepth(depth);
+  const ring = take(scene, 'rings', () => scene.add.graphics()).setDepth(depth);
+  ring.clear();
   const t = { v: 0 };
   scene.tweens.add({
     targets: t, v: 1, duration: 650, ease: 'Cubic.Out',
@@ -13,42 +45,44 @@ export function splash(scene, x, y, { size = 1, depth = 7 } = {}) {
       ring.lineStyle(2, 0xffffff, (1 - t.v) * 0.5);
       ring.strokeEllipse(x, y + 4, (10 + t.v * 46) * size, (4 + t.v * 14) * size);
     },
-    onComplete: () => ring.destroy(),
+    onComplete: () => { ring.clear(); give(scene, 'rings', ring); },
   });
-  for (let i = 0; i < 7; i++) {
-    const d = scene.add.circle(x, y, Phaser.Math.Between(2, 4) * size, 0xffffff, 0.9).setDepth(depth);
+  const drops = Math.max(2, Math.round(7 * quality()));
+  if (!room(scene, drops)) return;
+  for (let i = 0; i < drops; i++) {
+    const d = circle(scene, x, y, Phaser.Math.Between(2, 4) * size, 0xffffff, 0.9, depth);
     const dx = Phaser.Math.Between(-46, 46) * size;
-    scene.tweens.add({
-      targets: d, x: x + dx, duration: 520, ease: 'Linear',
-    });
+    scene.tweens.add({ targets: d, x: x + dx, duration: 520, ease: 'Linear' });
     scene.tweens.add({
       targets: d, y: [y - Phaser.Math.Between(30, 70) * size, y + 6], alpha: { from: 0.95, to: 0 }, duration: 520, ease: 'Quad.Out',
-      onComplete: () => d.destroy(),
+      onComplete: () => give(scene, 'circles', d),
     });
   }
 }
 
 export function confetti(scene, x, y, colors, count = 34) {
-  for (let i = 0; i < count; i++) {
+  const n = Math.min(Math.round(count * quality()), Math.max(0, MAX_LIVE - poolOf(scene).live));
+  for (let i = 0; i < n; i++) {
     const w = Phaser.Math.Between(6, 12);
-    const p = scene.add.rectangle(x, y, w, w * 0.6, Phaser.Utils.Array.GetRandom(colors)).setDepth(20);
+    const p = rect(scene, x, y, w, w * 0.6, Phaser.Utils.Array.GetRandom(colors), 20);
     p.setAngle(Phaser.Math.Between(0, 360));
     const vx = Phaser.Math.Between(-260, 260);
     const up = Phaser.Math.Between(120, 320);
     const life = Phaser.Math.Between(900, 1500);
     scene.tweens.add({ targets: p, x: x + vx, duration: life, ease: 'Sine.Out' });
-    scene.tweens.add({ targets: p, y: [y - up, y + 260], duration: life, ease: 'Quad.InOut', onComplete: () => p.destroy() });
+    scene.tweens.add({ targets: p, y: [y - up, y + 260], duration: life, ease: 'Quad.InOut', onComplete: () => give(scene, 'rects', p) });
     scene.tweens.add({ targets: p, angle: p.angle + Phaser.Math.Between(-420, 420), alpha: { from: 1, to: 0 }, duration: life, ease: 'Quad.In' });
   }
 }
 
 export function burst(scene, x, y, color, count = 10) {
-  for (let i = 0; i < count; i++) {
-    const a = (i / count) * Math.PI * 2 + Math.random() * 0.4;
-    const d = scene.add.circle(x, y, Phaser.Math.Between(3, 6), color).setDepth(20);
+  const n = Math.min(Math.max(2, Math.round(count * quality())), Math.max(0, MAX_LIVE - poolOf(scene).live));
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+    const d = circle(scene, x, y, Phaser.Math.Between(3, 6), color, 1, 20);
     scene.tweens.add({
       targets: d, x: x + Math.cos(a) * Phaser.Math.Between(40, 90), y: y + Math.sin(a) * Phaser.Math.Between(40, 90),
-      alpha: 0, scale: 0.2, duration: 420, ease: 'Cubic.Out', onComplete: () => d.destroy(),
+      alpha: 0, scale: 0.2, duration: 420, ease: 'Cubic.Out', onComplete: () => give(scene, 'circles', d),
     });
   }
 }

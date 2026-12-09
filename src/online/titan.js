@@ -1,3 +1,4 @@
+import { visibleInterval } from '../systems/lifecycle.js';
 import { bus } from '../systems/bus.js';
 import { store } from '../systems/store.js';
 import { applyReward } from '../systems/actions.js';
@@ -29,7 +30,7 @@ export async function flushWake() {
     net.pending.wake = 0; // the server will never accept these; do not retry forever
   } // too_fast, 429 and network errors keep the count for the next try
 }
-setInterval(() => { flushWake(); }, WAKE_FLUSH_MS);
+visibleInterval(() => { flushWake(); }, WAKE_FLUSH_MS);
 
 // ---- what the server knows about me ----
 export const getMe = () => me;

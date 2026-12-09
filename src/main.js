@@ -15,6 +15,8 @@ import { initGifts } from './ui/gifts.js';
 import './online/gifts.js';
 import { start as startOnline } from './online/net.js';
 import { S, LOGICAL_W, LOGICAL_H, sharpText } from './art/scale.js';
+import { fpsLimit } from './systems/power.js';
+import { initBatterySuggest } from './ui/battery.js';
 
 sharpText(Phaser);
 
@@ -26,13 +28,18 @@ const game = new Phaser.Game({
   backgroundColor: '#1F3B4D',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { activePointers: 3 },
+  fps: { limit: fpsLimit() }, // 0 = no limit, so the game runs at the screen's rate (60 FPS stays 60 FPS); 30 only when Battery Saver is on
   disableContextMenu: true,
   scene: [Boot, Lake, Shake, Reel, Titan],
 });
+
+// dev server and profile builds only: the performance overlay (absent from the production build)
+if (import.meta.env.DEV || import.meta.env.MODE === 'profile') import('./dev/perf.js').then((m) => m.installPerfOverlay(game));
 
 initHud();
 initIntegrity();
 initEvents();
 initGifts();
+initBatterySuggest();
 startOnline();
 

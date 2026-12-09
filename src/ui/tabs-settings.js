@@ -6,6 +6,7 @@ import { getServerUrl, setServerUrl, cleanUrl } from '../online/config.js';
 import * as net from '../online/net.js';
 import { toast } from './overlays.js';
 import { saveStatusRow } from './integrity.js';
+import { batterySaver, setBatterySaver } from '../systems/power.js';
 
 const slider = (label, hint, key, min, max, step, fmt) => {
   const out = h('output', {}, fmt(settings.get()[key]));
@@ -22,6 +23,9 @@ export function settingsTab(_state, ctx) {
     h('label', { class: 'setting' }, h('div', {}, h('strong', {}, 'Mute everything'), h('span', { class: 'muted small' }, 'Music and sound effects')), muted, h('span', {})),
     slider('Music', 'The loop for each place and time of day', 'music', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`),
     slider('Sound effects', 'Casting, bites, catches and more', 'sfx', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`),
+    h('h3', { class: 'section' }, 'Battery'),
+    h('label', { class: 'setting' }, h('div', {}, h('strong', {}, 'Battery Saver'), h('span', { class: 'muted small' }, 'Lower resolution, fewer particles, lighter weather and 30 FPS. Off by default. The game restarts to apply it.')),
+      h('input', { type: 'checkbox', checked: batterySaver(), 'aria-label': 'Battery Saver', onchange: (e) => { toast(e.target.checked ? 'Battery Saver on. Restarting…' : 'Battery Saver off. Restarting…'); setBatterySaver(e.target.checked); } }), h('span', {})),
     h('h3', { class: 'section' }, 'Effects'),
     slider('Shake intensity', 'Screen shake, lightning flashes and the Shaky Wand wobble. Zero turns them off.', 'shake', 0, 1.5, 0.1, (v) => `${Math.round(v * 100)}%`),
     h('h3', { class: 'section' }, 'Online'),

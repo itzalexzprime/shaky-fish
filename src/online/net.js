@@ -1,6 +1,7 @@
 import { bus } from '../systems/bus.js';
 import { store } from '../systems/store.js';
 import { applyAdminState } from '../systems/adminState.js';
+import { whenHidden } from '../systems/lifecycle.js';
 import { getServerUrl } from './config.js';
 import { request } from './api.js';
 import { ensureIdentity, getIdentity, isRegistered, setLocalName, markUnregistered, validateName } from './identity.js';
@@ -65,7 +66,7 @@ export async function poll() {
     }
   } finally {
     polling = false;
-    schedule(store.isModified() ? POLL_MS * 3 : getServerUrl() ? (failures ? BACKOFF_MS[Math.min(failures - 1, BACKOFF_MS.length - 1)] : POLL_MS) : POLL_MS * 3);
+    if (typeof document === 'undefined' || !document.hidden) schedule(store.isModified() ? POLL_MS * 3 : getServerUrl() ? (failures ? BACKOFF_MS[Math.min(failures - 1, BACKOFF_MS.length - 1)] : POLL_MS) : POLL_MS * 3);
   }
 }
 
@@ -77,6 +78,8 @@ async function afterPoll() {
     try { await task(); } catch { /* an optional extra must never break the poll */ }
   }
 }
+
+whenHidden(() => clearTimeout(timer)); // no polling while the tab is hidden; coming back polls straight away (see start)
 
 export function start() {
   if (started) return;

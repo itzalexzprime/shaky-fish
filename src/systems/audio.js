@@ -204,7 +204,18 @@ function updateRain() {
   rainGain.gain.setTargetAtTime(wet ? (mood.weather === 'storm' ? 0.12 : 0.06) * s.sfx * (s.muted ? 0 : 1) : 0, ctx.currentTime, 0.6);
 }
 
+import { whenHidden, whenVisible } from './lifecycle.js';
+
 export const audio = {
+  // Background: stop the music scheduler and suspend the audio context, so a locked phone is not kept awake by sound.
+  suspend() {
+    if (timer) { clearInterval(timer); timer = null; }
+    ctx?.suspend?.();
+  },
+  resume() {
+    if (!ctx || !unlocked) return;
+    ctx.resume?.().then(() => { if (current && !timer) timer = setInterval(tick, 120); startTrack(); updateRain(); });
+  },
   // Browsers only allow sound after a click or key press. Called on the first one.
   unlock() {
     if (unlocked) return;
@@ -239,3 +250,6 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', once);
   window.addEventListener('touchstart', once, { passive: true });
 }
+
+whenHidden(() => audio.suspend());
+whenVisible(() => audio.resume());

@@ -2,7 +2,7 @@
 import { storageKey } from './storageKey.js';
 
 const KEY = storageKey('shakyfish.settings.v1');
-const defaults = { shake: 1, muted: false, music: 0.6, sfx: 0.8 };
+const defaults = { shake: 1, muted: false, music: 0.6, sfx: 0.8, batterySaver: false }; // Battery Saver is off unless the player turns it on
 
 let data = { ...defaults };
 try {

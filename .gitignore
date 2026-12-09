@@ -9,3 +9,4 @@ tools/sim/out/*
 !tools/sim/out/prices-before.json
 # the local admin panel is never committed, built or deployed
 admin/
+dist-profile

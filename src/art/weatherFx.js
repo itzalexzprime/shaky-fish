@@ -1,4 +1,5 @@
 import { W, H } from './lakeArt.js';
+import { quality } from '../systems/power.js';
 
 // Weather and season particles drawn over the whole scene. Flat shapes only.
 // intensity (0..1) is the player's "shake intensity" setting; it scales lightning flashes.
@@ -8,9 +9,12 @@ export class WeatherFx {
   constructor(scene) {
     this.scene = scene;
     this.g = scene.add.graphics().setDepth(8);
-    this.rain = Array.from({ length: 220 }, () => ({ x: rand(0, W), y: rand(0, H), v: rand(0.8, 1.2) }));
-    this.snow = Array.from({ length: 150 }, () => ({ x: rand(0, W), y: rand(0, H), v: rand(0.5, 1.2), r: rand(1.5, 3.6), p: rand(0, 6) }));
-    this.leaves = Array.from({ length: 26 }, () => ({ x: rand(0, W), y: rand(-H, H), v: rand(0.5, 1.1), p: rand(0, 6), s: rand(4, 8) }));
+    // Battery Saver halves every particle count (quality() is 1 normally)
+    const q = quality();
+    this.q = q;
+    this.rain = Array.from({ length: Math.round(220 * q) }, () => ({ x: rand(0, W), y: rand(0, H), v: rand(0.8, 1.2) }));
+    this.snow = Array.from({ length: Math.round(150 * q) }, () => ({ x: rand(0, W), y: rand(0, H), v: rand(0.5, 1.2), r: rand(1.5, 3.6), p: rand(0, 6) }));
+    this.leaves = Array.from({ length: Math.round(26 * q) }, () => ({ x: rand(0, W), y: rand(-H, H), v: rand(0.5, 1.1), p: rand(0, 6), s: rand(4, 8) }));
     this.ripples = [];
     this.flash = 0;
     this.bolt = null;
@@ -42,7 +46,7 @@ export class WeatherFx {
   }
 
   drawRain(g, dt, storm) {
-    const n = storm ? 220 : 130;
+    const n = Math.round((storm ? 220 : 130) * this.q);
     const slant = storm ? 0.45 : 0.18;
     g.lineStyle(2, 0xdfeaf2, storm ? 0.55 : 0.45);
     g.beginPath();
@@ -79,7 +83,7 @@ export class WeatherFx {
 
   drawFog(g, time, amount, night) {
     const col = night > 0.5 ? 0x8fa0b0 : 0xe6ecee;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < Math.round(4 * this.q); i++) { // fewer fog layers in Battery Saver
       const y = 262 + i * 62;
       const x = Math.sin(time / (5200 + i * 900) + i * 2) * 60;
       g.fillStyle(col, (0.1 + i * 0.03) * amount * 1.6);

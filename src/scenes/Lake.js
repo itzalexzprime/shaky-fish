@@ -23,6 +23,7 @@ import * as net from '../online/net.js';
 import * as titan from '../online/titan.js';
 import { rodContext } from '../systems/rodEffects.js';
 import { fx } from '../systems/adminState.js';
+import { pStart, pEnd } from '../systems/profile.js';
 
 const BASE_TIP = { x: LAKE.rodTip.x, y: LAKE.rodTip.y };
 
@@ -384,11 +385,17 @@ export class Lake extends Phaser.Scene {
   update(time, delta) {
     const dt = delta / 1000;
     const saved = store.get();
+    let tp = pStart();
     this.env = { ...conditions(), location: this.loc, zone: this.zone, boat: saved.boat };
+    pEnd('lake.conditions', tp);
     if (locationById(this.loc).deep) this.env = { ...this.env, weather: 'clear', night: false, nightness: 0, season: 'summer' };
     const c = this.env;
+    tp = pStart();
     drawLake(this.bg, time, c);
+    pEnd('lake.drawLake', tp);
+    tp = pStart();
     this.drawDarkness(time);
+    pEnd('lake.darkness', tp);
 
     const sec = Math.floor(c.ms / 1000);
     if (sec !== this.lastClockSecond) {
@@ -399,6 +406,7 @@ export class Lake extends Phaser.Scene {
       this.checkDaybreak();
     }
 
+    tp = pStart();
     // swimming fish shadows under the water
     this.bg.fillStyle(0x0b1a24, 0.22);
     this.shadows.forEach((s) => {
@@ -423,12 +431,19 @@ export class Lake extends Phaser.Scene {
       });
     }
 
+    pEnd('lake.shadows+flies', tp);
+    tp = pStart();
     // where the rod tip is right now (it whips during a cast and shudders on a bite)
     const bend = this.state === 'bite' ? Math.sin(time / 35) * 5 : 0;
     const tip = { x: BASE_TIP.x - this.swing * 26, y: BASE_TIP.y + bend + this.swing * 34 };
     const { grip } = drawFisher(this.fisher, time, c, { ...this.poseFor(time), tip });
+    pEnd('lake.fisher', tp);
+    tp = pStart();
     this.drawRodAndLine(time, dt, tip, grip);
+    pEnd('lake.rod+line', tp);
+    tp = pStart();
     this.weatherFx.update(time, dt, c, settings.get().shake);
+    pEnd('lake.weatherFx', tp);
   }
 
   // How the angler holds themselves: leaning into the cast, bracing on a bite, reeling.
