@@ -96,7 +96,7 @@ function rodsTab(state) {
     else if (access.kind === 'craft') action = h('button', { class: 'btn small', onclick: () => { const res = buyRod(r.id); toast(res.ok ? `${r.name} crafted` : res.reason); } }, 'Craft it');
     else if (access.kind === 'unlock') action = h('button', { class: 'btn small', onclick: () => { buyRod(r.id); toast(`${r.name} unlocked`); } }, 'Take it');
     else if (r.unlock) action = h('span', { class: 'badge' }, access.reason);
-    else if (access.kind === 'level') action = h('span', { class: 'badge' }, access.reason);
+    else if (access.kind === 'level' || access.kind === 'locked') action = h('span', { class: 'badge' }, access.reason);
     else action = h('button', { class: `btn small ${access.ok ? '' : 'busy'}`, onclick: () => { const res = buyRod(r.id); toast(res.ok ? `${r.name} bought and equipped` : res.reason); } }, `Buy for ${fmt(r.price)} D`);
     const price = r.unlock ? 'Not for sale' : r.price ? `${fmt(r.price)} D` : 'Free';
     return h('div', { class: `rod-card ${equipped ? 'equipped' : ''} ${!owned && !access.ok && access.kind !== 'money' ? 'locked' : ''}` },

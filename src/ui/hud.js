@@ -174,7 +174,7 @@ export function initHud() {
     castBtn.classList.toggle('ready', st === 'idle');
   });
 
-  bus.on('achievement', (list) => list.forEach((a, i) => setTimeout(() => { toast(`Achievement: ${a.name}${a.title ? ` (title: ${a.title})` : ''}`); audio.play('achievement'); }, 400 + i * 900)));
+  bus.on('achievement', (list) => list.forEach((a, i) => setTimeout(() => { toast(`Achievement: ${a.name}${a.title ? ` (title: ${a.title})` : ''} · +${fmt(a.xpGain ?? 0)} XP`); audio.play('achievement'); }, 400 + i * 900)));
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && menuIsOpen()) closeMenu();

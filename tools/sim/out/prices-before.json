@@ -1,0 +1,334 @@
+{
+ "rate": [
+  {
+   "level": 2.23606797749979,
+   "rate": 304.27859865417923
+  },
+  {
+   "level": 7.0710678118654755,
+   "rate": 704.0956430693246
+  },
+  {
+   "level": 14.142135623730951,
+   "rate": 2859.25956553458
+  },
+  {
+   "level": 26.457513110645905,
+   "rate": 7830.871499144775
+  },
+  {
+   "level": 41.83300132670378,
+   "rate": 8875.913666517014
+  },
+  {
+   "level": 61.237243569579455,
+   "rate": 12709.510031740896
+  },
+  {
+   "level": 86.60254037844386,
+   "rate": 8951.954857054041
+  },
+  {
+   "level": 122.47448713915891,
+   "rate": 9897.19009897434
+  },
+  {
+   "level": 173.20508075688772,
+   "rate": 11534.473166769943
+  },
+  {
+   "level": 223.60679774997897,
+   "rate": 14110.891033504164
+  },
+  {
+   "level": 273.8612787525831,
+   "rate": 614159.0588902596
+  },
+  {
+   "level": 346.41016151377545,
+   "rate": 1103587.096737418
+  },
+  {
+   "level": 447.21359549995793,
+   "rate": 1027381.2566618271
+  },
+  {
+   "level": 547.7225575051662,
+   "rate": 2044999.946791503
+  },
+  {
+   "level": 692.8203230275509,
+   "rate": 7034816.467501097
+  },
+  {
+   "level": 894.4271909999159,
+   "rate": 9325041.01443746
+  }
+ ],
+ "rows": [
+  {
+   "kind": "rod",
+   "name": "Rusty Stick",
+   "level": 1,
+   "price": 0,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Bamboo Rod",
+   "level": 3,
+   "price": 150,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Driftwood Rod",
+   "level": 6,
+   "price": 600,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Coral Rod",
+   "level": 10,
+   "price": 2500,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Reef Runner",
+   "level": 15,
+   "price": 8000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Stormcaller",
+   "level": 50,
+   "price": 40000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Frostbite Rod",
+   "level": 60,
+   "price": 90000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Greedy Hook",
+   "level": 80,
+   "price": 200000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Shaky Wand",
+   "level": 150,
+   "price": 1500000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Void Lantern",
+   "level": 200,
+   "price": 6000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Ghostline",
+   "level": 240,
+   "price": 0,
+   "special": "types"
+  },
+  {
+   "kind": "rod",
+   "name": "Zeus Fork",
+   "level": 280,
+   "price": 25000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Cloud Dancer",
+   "level": 170,
+   "price": 12000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Prism Rod",
+   "level": 200,
+   "price": 0,
+   "special": "quest"
+  },
+  {
+   "kind": "rod",
+   "name": "Zeus Rod",
+   "level": 300,
+   "price": 60000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Magma Rod",
+   "level": 320,
+   "price": 90000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Helios Rod",
+   "level": 450,
+   "price": 400000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Hades Hook",
+   "level": 450,
+   "price": 400000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Poseidon's Trident",
+   "level": 550,
+   "price": 1500000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Abyssal Angler",
+   "level": 560,
+   "price": 0,
+   "special": "craft"
+  },
+  {
+   "kind": "rod",
+   "name": "Kraken Arm",
+   "level": 650,
+   "price": 0,
+   "special": "craft"
+  },
+  {
+   "kind": "rod",
+   "name": "Starlight",
+   "level": 700,
+   "price": 4000000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Chronos",
+   "level": 750,
+   "price": 6000000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "King Greed",
+   "level": 800,
+   "price": 10000000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Touch Grass",
+   "level": 50,
+   "price": 1000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Blossom",
+   "level": 600,
+   "price": 2000000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Sunburn",
+   "level": 600,
+   "price": 2000000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Harvest",
+   "level": 600,
+   "price": 2000000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Slot Machine",
+   "level": 400,
+   "price": 500000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Overflow",
+   "level": 120,
+   "price": 5000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Wet Noodle",
+   "level": 20,
+   "price": 100000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Mr. Fish",
+   "level": 900,
+   "price": 50000000000,
+   "special": null
+  },
+  {
+   "kind": "rod",
+   "name": "Orca Fang",
+   "level": 600,
+   "price": 0,
+   "special": "craft"
+  },
+  {
+   "kind": "rod",
+   "name": "Megalodon Jaw",
+   "level": 650,
+   "price": 0,
+   "special": "craft"
+  },
+  {
+   "kind": "rod",
+   "name": "Titan's Spine",
+   "level": 800,
+   "price": 0,
+   "special": "craft"
+  },
+  {
+   "kind": "rod",
+   "name": "Leviathan Fang",
+   "level": 950,
+   "price": 0,
+   "special": "craft"
+  },
+  {
+   "kind": "boat",
+   "name": "Rowboat",
+   "level": 20,
+   "price": 5000
+  },
+  {
+   "kind": "boat",
+   "name": "Stormrunner",
+   "level": 70,
+   "price": 60000
+  }
+ ]
+}

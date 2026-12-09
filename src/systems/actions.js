@@ -13,6 +13,7 @@ import { dailyRewards, MUTATION_SURPRISE_CHANCE } from '../data/daily.js';
 import { store } from './store.js';
 import { bus } from './bus.js';
 import { priceOf, rollMutations, rollSize } from './roll.js';
+import { xpForNext as modelXpForNext, catchXp, questXp, achievementXp, advance } from './xp.js';
 import { rodContext } from './rodEffects.js';
 import { conditions } from './world.js';
 import { locationById } from '../data/locations.js';
@@ -23,41 +24,35 @@ export const currentRod = () => { const s = store.get(); return enchantedRod(rod
 export const typesCaught = (state = store.get()) => Object.keys(state.book).length;
 export const fishOf = (id) => fishById[id];
 
-export function xpForNext(level) {
-  const { base, power } = balance.xp;
-  return Math.floor(base * Math.pow(level, power));
-}
-
-function addXp(state, amount) {
-  let { xp, level } = state;
-  const startLevel = level;
-  xp += amount;
-  while (level < balance.xp.maxLevel && xp >= xpForNext(level)) {
-    xp -= xpForNext(level);
-    level += 1;
-  }
-  if (level >= balance.xp.maxLevel) xp = 0;
-  return { xp, level, gained: level - startLevel };
-}
+export const xpForNext = modelXpForNext; // the HUD bar still reads it from here
 
 // ---------------- achievements ----------------
 // Run after anything that could earn one. Returns the newly earned achievements.
 export function checkAchievements() {
-  const state = store.get();
-  const fresh = achievements.filter((a) => !state.achievements[a.id] && a.test(state));
-  if (!fresh.length) return [];
-  const now = Date.now();
-  const titles = [...state.titles];
-  const skins = [...state.skins];
-  const earned = { ...state.achievements };
-  for (const a of fresh) {
-    earned[a.id] = now;
-    if (a.title && !titles.includes(a.title)) titles.push(a.title);
-    if (a.skin && !skins.includes(a.skin)) skins.push(a.skin);
+  const all = [];
+  for (let pass = 0; pass < 5; pass++) { // XP from one achievement can open a level achievement, so look again
+    const state = store.get();
+    const fresh = achievements.filter((a) => !state.achievements[a.id] && a.test(state));
+    if (!fresh.length) break;
+    const now = Date.now();
+    const titles = [...state.titles];
+    const skins = [...state.skins];
+    const earned = { ...state.achievements };
+    let progress = { xp: state.xp, level: state.level };
+    const paid = [];
+    for (const a of fresh) {
+      earned[a.id] = now;
+      if (a.title && !titles.includes(a.title)) titles.push(a.title);
+      if (a.skin && !skins.includes(a.skin)) skins.push(a.skin);
+      const gain = achievementXp(a, progress.level);
+      progress = advance(progress, gain);
+      paid.push({ ...a, xpGain: gain });
+    }
+    store.set({ achievements: earned, titles, skins, title: state.title ?? titles[0] ?? null, xp: progress.xp, level: progress.level });
+    bus.emit('achievement', paid);
+    all.push(...paid);
   }
-  store.set({ achievements: earned, titles, skins, title: state.title ?? titles[0] ?? null });
-  bus.emit('achievement', fresh);
-  return fresh;
+  return all;
 }
 
 // ---------------- rods ----------------
@@ -80,6 +75,7 @@ export function rodAccess(rod, state = store.get()) {
       : { ok: false, kind: 'locked', reason: `${rod.unlock.text} (${have}/${rod.unlock.types})` };
   }
   if (state.level < rod.level) return { ok: false, kind: 'level', reason: `Reach level ${rod.level} first` };
+  if (rod.requires?.achievement && !state.achievements[rod.requires.achievement]) return { ok: false, kind: 'locked', reason: rod.requires.text };
   if (state.money < rod.price) return { ok: false, kind: 'money', reason: 'Not enough D' };
   return { ok: true, kind: 'buy' };
 }
@@ -130,8 +126,8 @@ export function recordCatch(f, rod, opts = {}) {
     mutations: [...new Set([...(prev?.mutations ?? []), ...mutationIds])],
   };
 
-  const xpGain = bonus ? 0 : balance.xp.perTier[f.tier];
-  const leveled = addXp(state, xpGain);
+  const xpGain = bonus ? 0 : catchXp({ tier: f.tier, secret: !!f.secret, mutations: mutationIds, size, firstCatch, level: state.level, xpMult: opts.xpMult ?? 1 });
+  const leveled = advance(state, xpGain);
   const book = { ...state.book, [f.id]: entry };
 
   // Rods that open when you have caught enough different fish are handed over automatically.
@@ -347,12 +343,15 @@ export function claimQuest(id) {
   const titles = r.title && !state.titles.includes(r.title) ? [...state.titles, r.title] : state.titles;
   const lore = q.lore && !state.lore.includes(q.lore) ? [...state.lore, q.lore] : state.lore;
   const ownedRods = r.rod && !state.ownedRods.includes(r.rod) ? [...state.ownedRods, r.rod] : state.ownedRods;
+  const xpGain = questXp(q, state.level);
+  const leveled = advance(state, xpGain);
   store.set({
     ownedRods,
     money: state.money + (r.money ?? 0), bait, titles, lore, title: state.title ?? r.title ?? null,
     quests: { ...state.quests, [id]: { claimed: true } },
+    xp: leveled.xp, level: leveled.level,
   });
-  return { ok: true, reward: r, lore: q.lore ? loreById[q.lore] : null, achievements: checkAchievements() };
+  return { ok: true, reward: r, xpGain, leveledUp: leveled.gained > 0, level: leveled.level, lore: q.lore ? loreById[q.lore] : null, achievements: checkAchievements() };
 }
 
 // ---------------- profile: titles, skins, trophy shelf ----------------

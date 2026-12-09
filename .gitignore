@@ -3,3 +3,7 @@ dist
 shaky-fish/
 .claude/
 *.log
+# simulation scratch output (the two baseline files stay in git)
+tools/sim/out/*
+!tools/sim/out/before.json
+!tools/sim/out/prices-before.json

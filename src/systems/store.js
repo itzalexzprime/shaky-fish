@@ -1,9 +1,10 @@
 // One versioned save in localStorage. State is replaced, never edited in place.
-// Old saves are upgraded step by step (v1 -> v2 -> v3 -> v4) every time they load.
+// Old saves are upgraded step by step (v1 -> v2 -> ... -> v7) every time they load.
 import { storageKey } from './storageKey.js';
+import { advance, maxLevel } from './xp.js';
 
 const KEY = storageKey('shakyfish.save.v1'); // key stays the same so old saves are found and migrated
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 const defaultStats = () => ({
   caught: 0, byLoc: {}, byZone: { near: 0, far: 0 }, sold: 0,
@@ -66,6 +67,14 @@ export function migrate(raw) {
     const book = asObject(d.book);
     const caught = Object.values(book).reduce((sum, e) => sum + (Number(e?.caught) || 0), 0);
     d = { ...d, stats: { ...defaultStats(), caught }, visited: [d.location ?? 'shore'] };
+  }
+
+  // v7 (game v4.1): XP was retuned. A level is never lowered: if stored XP is now enough for more levels, they are granted.
+  // Money, rods, fish, quests and everything else are copied across untouched.
+  if (from < 7 || !Number.isFinite(d.xp) || !Number.isInteger(d.level)) {
+    const level = Math.min(maxLevel, Math.max(1, Math.floor(Number(d.level) || 1)));
+    const grown = advance({ xp: Math.max(0, Number(d.xp) || 0), level }, 0);
+    d = { ...d, xp: grown.xp, level: Math.max(level, grown.level) };
   }
 
   const base = defaults();

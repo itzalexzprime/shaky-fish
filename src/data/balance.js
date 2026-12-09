@@ -61,11 +61,28 @@ export const balance = {
 
   weight: { skew: 2.2 },
 
+  // XP (v4.1). A level costs floor(base * level^power). Every XP source is worth a PERCENT of the cost of the
+  // player's CURRENT level, so a Mythic is always the same share of a level whether you are level 20 or 700.
+  // `pace` then scales everything by level so the whole game lands on the target times (see tools/sim).
   xp: {
-    perTier: [10, 25, 60, 150, 400, 1500, 5000],
     base: 6.5,
-    power: 1.28, // retuned in v4a for the 600 cap (about 5.3 million XP in total)
-    maxLevel: 1000, // 600 in v4a, 800 in v4b, 1000 in v4c
+    power: 1.28,
+    maxLevel: 1000,
+    // Percent of the current level per catch, by tier (Common is a range, the rest are fixed).
+    catchPct: [[1, 2], [4, 4], [10, 10], [25, 25], [60, 60], [150, 150], [400, 400]],
+    secretPct: 1000, // Sasha and Masha
+    // Extra percent for the first catch of each species, by tier.
+    firstCatchPct: [10, 15, 25, 50, 100, 200, 500],
+    // XP is multiplied by each good mutation (bad ones count as 1). The Agonoic is 1 in 10,000,000, so it pays like it.
+    mutationMult: { golden: 1.5, greedy: 1.4, shaky: 1.4, electric: 2, ghost: 2.5, prismatic: 3, cosmic: 4, shocked: 1.8, cursed: 3, agonoic: 25 },
+    maxMutationMult: 30,
+    sizeMult: { tiny: 1, giant: 1.5, colossal: 3 },
+    // Quests and achievements pay a percent of the current level too.
+    questPct: { catch: 40, catchFish: 70, sell: 40, level: 80 },
+    achievementPct: 50,
+    achievementSkinMult: 2, // achievements that also unlock a rod skin
+    // [level, multiplier] anchors, smooth in between (straight lines on a log scale). Written by tools/sim/calibrate.mjs.
+    pace: [[1,1], [5,1.055], [10,1.109], [20,0.953], [35,0.755], [50,0.703], [75,0.719], [100,0.792], [150,0.845], [200,0.721], [250,0.406], [300,0.196], [400,0.158], [500,0.172], [600,0.177], [800,0.197], [1000,0.213]],
   },
 
   economy: { minPrice: 1, bonusFishChance: 0.1 },

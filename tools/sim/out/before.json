@@ -1,0 +1,387 @@
+{
+ "model": "before",
+ "seeds": 5,
+ "milestones": {
+  "10": 4.1,
+  "20": 22.5,
+  "50": 76.1,
+  "100": 303.2,
+  "300": 2336.7,
+  "600": 3655.7,
+  "1000": 6180.2
+ },
+ "xpPerMin": {
+  "1": 122,
+  "10": 106,
+  "20": 344,
+  "50": 381,
+  "100": 567,
+  "300": 3691,
+  "600": 5342,
+  "1000": null
+ },
+ "rods": [
+  {
+   "id": "rusty",
+   "name": "Rusty Stick",
+   "price": 0,
+   "level": 1,
+   "special": null,
+   "minLevel": 0,
+   "minAfford": null,
+   "minBought": 0
+  },
+  {
+   "id": "bamboo",
+   "name": "Bamboo Rod",
+   "price": 150,
+   "level": 3,
+   "special": null,
+   "minLevel": 0.9,
+   "minAfford": 0.6,
+   "minBought": 0.9
+  },
+  {
+   "id": "driftwood",
+   "name": "Driftwood Rod",
+   "price": 600,
+   "level": 6,
+   "special": null,
+   "minLevel": 2.1,
+   "minAfford": 1.9,
+   "minBought": 2.1
+  },
+  {
+   "id": "coral",
+   "name": "Coral Rod",
+   "price": 2500,
+   "level": 10,
+   "special": null,
+   "minLevel": 4.1,
+   "minAfford": 3.3,
+   "minBought": 4.1
+  },
+  {
+   "id": "reef",
+   "name": "Reef Runner",
+   "price": 8000,
+   "level": 15,
+   "special": null,
+   "minLevel": 13.3,
+   "minAfford": 11.4,
+   "minBought": 13.3
+  },
+  {
+   "id": "stormcaller",
+   "name": "Stormcaller",
+   "price": 40000,
+   "level": 50,
+   "special": null,
+   "minLevel": 76.1,
+   "minAfford": 26.7,
+   "minBought": 76.1
+  },
+  {
+   "id": "frostbite",
+   "name": "Frostbite Rod",
+   "price": 90000,
+   "level": 60,
+   "special": null,
+   "minLevel": 108,
+   "minAfford": 35.3,
+   "minBought": 108
+  },
+  {
+   "id": "greedyhook",
+   "name": "Greedy Hook",
+   "price": 200000,
+   "level": 80,
+   "special": null,
+   "minLevel": 183.1,
+   "minAfford": 38,
+   "minBought": null
+  },
+  {
+   "id": "shakywand",
+   "name": "Shaky Wand",
+   "price": 1500000,
+   "level": 150,
+   "special": null,
+   "minLevel": 733.6,
+   "minAfford": 134.9,
+   "minBought": 733.6
+  },
+  {
+   "id": "voidlantern",
+   "name": "Void Lantern",
+   "price": 6000000,
+   "level": 200,
+   "special": null,
+   "minLevel": 1345.3,
+   "minAfford": 382.3,
+   "minBought": null
+  },
+  {
+   "id": "ghostline",
+   "name": "Ghostline",
+   "price": 0,
+   "level": 240,
+   "special": "types",
+   "minLevel": 2014.4,
+   "minAfford": null,
+   "minBought": null
+  },
+  {
+   "id": "zeusfork",
+   "name": "Zeus Fork",
+   "price": 25000000,
+   "level": 280,
+   "special": null,
+   "minLevel": 2277.7,
+   "minAfford": 924.7,
+   "minBought": null
+  },
+  {
+   "id": "clouddancer",
+   "name": "Cloud Dancer",
+   "price": 12000000,
+   "level": 170,
+   "special": null,
+   "minLevel": 952.4,
+   "minAfford": 382.3,
+   "minBought": null
+  },
+  {
+   "id": "prism",
+   "name": "Prism Rod",
+   "price": 0,
+   "level": 200,
+   "special": "quest",
+   "minLevel": 1345.3,
+   "minAfford": null,
+   "minBought": null
+  },
+  {
+   "id": "zeusrod",
+   "name": "Zeus Rod",
+   "price": 60000000,
+   "level": 300,
+   "special": null,
+   "minLevel": 2336.7,
+   "minAfford": 2192.9,
+   "minBought": 2336.7
+  },
+  {
+   "id": "magmarod",
+   "name": "Magma Rod",
+   "price": 90000000,
+   "level": 320,
+   "special": null,
+   "minLevel": 2398,
+   "minAfford": 2198.2,
+   "minBought": null
+  },
+  {
+   "id": "heliosrod",
+   "name": "Helios Rod",
+   "price": 400000000,
+   "level": 450,
+   "special": null,
+   "minLevel": 2910.8,
+   "minAfford": 2437.6,
+   "minBought": 2910.8
+  },
+  {
+   "id": "hadeshook",
+   "name": "Hades Hook",
+   "price": 400000000,
+   "level": 450,
+   "special": null,
+   "minLevel": 2910.8,
+   "minAfford": 2437.6,
+   "minBought": null
+  },
+  {
+   "id": "trident",
+   "name": "Poseidon's Trident",
+   "price": 1500000000,
+   "level": 550,
+   "special": null,
+   "minLevel": 3444.4,
+   "minAfford": 2896.6,
+   "minBought": 3444.4
+  },
+  {
+   "id": "abyssalangler",
+   "name": "Abyssal Angler",
+   "price": 0,
+   "level": 560,
+   "special": "craft",
+   "minLevel": 3487.9,
+   "minAfford": null,
+   "minBought": null
+  },
+  {
+   "id": "krakenarm",
+   "name": "Kraken Arm",
+   "price": 0,
+   "level": 650,
+   "special": "craft",
+   "minLevel": 3909.6,
+   "minAfford": null,
+   "minBought": null
+  },
+  {
+   "id": "starlight",
+   "name": "Starlight",
+   "price": 4000000000,
+   "level": 700,
+   "special": null,
+   "minLevel": 4164,
+   "minAfford": 3805,
+   "minBought": 4164
+  },
+  {
+   "id": "chronos",
+   "name": "Chronos",
+   "price": 6000000000,
+   "level": 750,
+   "special": null,
+   "minLevel": 4436.2,
+   "minAfford": 4074.6,
+   "minBought": 4551.8
+  },
+  {
+   "id": "kinggreed",
+   "name": "King Greed",
+   "price": 10000000000,
+   "level": 800,
+   "special": null,
+   "minLevel": 4737.6,
+   "minAfford": 4438.3,
+   "minBought": null
+  },
+  {
+   "id": "touchgrass",
+   "name": "Touch Grass",
+   "price": 1000000,
+   "level": 50,
+   "special": null,
+   "minLevel": 76.1,
+   "minAfford": 105.3,
+   "minBought": null
+  },
+  {
+   "id": "blossom",
+   "name": "Blossom",
+   "price": 2000000000,
+   "level": 600,
+   "special": null,
+   "minLevel": 3655.7,
+   "minAfford": 3197.7,
+   "minBought": null
+  },
+  {
+   "id": "sunburn",
+   "name": "Sunburn",
+   "price": 2000000000,
+   "level": 600,
+   "special": null,
+   "minLevel": 3655.7,
+   "minAfford": 3197.7,
+   "minBought": null
+  },
+  {
+   "id": "harvest",
+   "name": "Harvest",
+   "price": 2000000000,
+   "level": 600,
+   "special": null,
+   "minLevel": 3655.7,
+   "minAfford": 3197.7,
+   "minBought": null
+  },
+  {
+   "id": "slotmachine",
+   "name": "Slot Machine",
+   "price": 500000000,
+   "level": 400,
+   "special": null,
+   "minLevel": 2688.3,
+   "minAfford": 2521,
+   "minBought": null
+  },
+  {
+   "id": "overflow",
+   "name": "Overflow",
+   "price": 5000000,
+   "level": 120,
+   "special": null,
+   "minLevel": 440.4,
+   "minAfford": 382.3,
+   "minBought": 440.4
+  },
+  {
+   "id": "wetnoodle",
+   "name": "Wet Noodle",
+   "price": 100000,
+   "level": 20,
+   "special": null,
+   "minLevel": 22.5,
+   "minAfford": 35.3,
+   "minBought": null
+  },
+  {
+   "id": "mrfish",
+   "name": "Mr. Fish",
+   "price": 50000000000,
+   "level": 900,
+   "special": null,
+   "minLevel": 5397.6,
+   "minAfford": null,
+   "minBought": null
+  },
+  {
+   "id": "orcafang",
+   "name": "Orca Fang",
+   "price": 0,
+   "level": 600,
+   "special": "craft",
+   "minLevel": 3655.7,
+   "minAfford": null,
+   "minBought": null
+  },
+  {
+   "id": "megalodonjaw",
+   "name": "Megalodon Jaw",
+   "price": 0,
+   "level": 650,
+   "special": "craft",
+   "minLevel": 3909.6,
+   "minAfford": null,
+   "minBought": null
+  },
+  {
+   "id": "titanspine",
+   "name": "Titan's Spine",
+   "price": 0,
+   "level": 800,
+   "special": "craft",
+   "minLevel": 4737.6,
+   "minAfford": null,
+   "minBought": null
+  },
+  {
+   "id": "leviathanfang",
+   "name": "Leviathan Fang",
+   "price": 0,
+   "level": 950,
+   "special": "craft",
+   "minLevel": 5779.7,
+   "minAfford": null,
+   "minBought": null
+  }
+ ],
+ "speciesAtEnd": 82,
+ "finalLevel": 1000
+}

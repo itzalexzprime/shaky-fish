@@ -23,7 +23,7 @@ export function questsTab(state, ctx) {
       const p = questProgress(q, state);
       const claimed = !!state.quests[q.id]?.claimed;
       const action = claimed ? h('span', { class: 'badge new' }, 'Done')
-        : p.done ? h('button', { class: 'btn small', onclick: () => { const r = claimQuest(q.id); if (r.ok) { audio.play('coin'); toast(r.lore ? `Lore unlocked: ${r.lore.title}` : 'Reward claimed'); } else toast(r.reason); } }, 'Claim reward')
+        : p.done ? h('button', { class: 'btn small', onclick: () => { const r = claimQuest(q.id); if (r.ok) { audio.play('coin'); toast(`${r.lore ? `Lore unlocked: ${r.lore.title}` : 'Reward claimed'} · +${fmt(r.xpGain)} XP${r.leveledUp ? ` · Level ${r.level}` : ''}`); if (r.leveledUp) audio.play('level'); } else toast(r.reason); } }, 'Claim reward')
           : h('span', { class: 'badge' }, 'In progress');
       return h('div', { class: `quest ${claimed ? 'claimed' : p.done ? 'ready' : ''}` },
         h('div', { class: 'quest-head' }, h('strong', {}, q.name), action),
