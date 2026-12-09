@@ -2,6 +2,7 @@ import { bus } from '../systems/bus.js';
 import { store } from '../systems/store.js';
 import { applyGift } from '../systems/actions.js';
 import * as net from './net.js';
+import * as friendship from './friendship.js';
 
 // Gifts from the admin panel. A heartbeat tells the server the player is here (so "all online players" works) and brings back any gifts
 // waiting. It runs about every two minutes, and straight away when the server says a new gift exists.
@@ -14,7 +15,7 @@ async function claim(gift) {
   const r = await net.authed('POST', '/api/gifts/claim', { body: { id: gift.id } });
   if (!r.ok) return;
   const shown = applyGift(r.data.gift); // the one place a gift enters the save
-  bus.emit('gift', { ...shown, note: gift.note });
+  bus.emit('gift', { ...shown, note: gift.note, from: r.data.gift.from ?? null }); // a friend's name for a Friendship Rod copy, nothing for Itz's gifts
 }
 
 net.onAfterPoll(async () => {
@@ -29,5 +30,6 @@ net.onAfterPoll(async () => {
     const r = await net.authed('POST', '/api/ping', { body: { level: store.get().level } });
     if (!r.ok) return;
     for (const gift of r.data.gifts ?? []) await claim(gift);
+    if (r.data.invite?.counted) friendship.refresh(true); // an invite just started to count: the rod and the quest may have opened
   } finally { busy = false; }
 });

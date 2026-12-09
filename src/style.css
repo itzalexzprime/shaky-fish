@@ -132,7 +132,7 @@ svg { display: block; }
 /* ---------- modals ---------- */
 .veil { position: absolute; inset: 0; background: rgba(11, 26, 36, 0.5); z-index: 10; animation: fade 200ms var(--ease) both; }
 .veil.out, .modal.out { animation: fade-out 160ms var(--ease) forwards; }
-.modal { position: absolute; z-index: 11; left: 50%; top: 50%; translate: -50% -50%; width: min(740px, 94vw); max-height: 88vh; display: flex; flex-direction: column; padding: 16px; overflow: hidden; background: var(--page); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow-m); animation: modal-in 240ms var(--ease) both; }
+.modal { position: absolute; z-index: 11; left: 50%; top: 50%; translate: -50% -50%; width: min(740px, 94vw); max-height: calc(100% - 16px); display: flex; flex-direction: column; padding: 16px; overflow: hidden; background: var(--page); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow-m); animation: modal-in 240ms var(--ease) both; }
 .menu-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .menu-head h2 { margin: 0; font: 500 20px/24px var(--head); }
 .tabs { position: relative; display: flex; background: var(--raised); border-radius: 12px; padding: 4px; }
@@ -384,7 +384,7 @@ h3.section.first { margin-top: 0; }
 }
 @media (max-height: 460px) {
   .btn.big { height: 44px; padding: 0 24px; font-size: 16px; }
-  .modal { max-height: 94vh; padding: 12px; }
+  .modal { max-height: calc(100% - 12px); padding: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
@@ -454,3 +454,20 @@ h3.section.first { margin-top: 0; }
 .event-chip .event-left { font-variant-numeric: tabular-nums; color: var(--muted); }
 .event-chip.tier-op { border-color: #c8553d; }
 .event-chip.tier-ultra { border-color: #8a5ad0; }
+
+/* Phones: modals are sized from the visible page (their container), never from vh. On phone browsers vh is the tall size with the address bar
+   hidden, so an 88vh card is taller than what you can see and its button ends up below the screen. The card also scrolls if it still does not fit. */
+.modal { overflow-y: auto; }
+@media (max-height: 640px) {
+  .catch-card { padding: 14px 16px; }
+  .hero-wrap { height: 84px; }
+  .hero-wrap .hero-fish { width: auto; height: 80px; max-width: 100%; } /* the picture shrinks with its box, so it never covers the name below it */
+  .catch-card h3 { font-size: 22px; line-height: 26px; }
+  .daily-pips { margin: 4px 0; gap: 6px; }
+  .catch-card .btn { margin-top: 8px; }
+}
+@media (max-height: 520px) {
+  .hero-wrap { height: 56px; }
+  .hero-wrap .hero-fish { height: 52px; }
+  .catch-card p.muted { display: none; }
+}

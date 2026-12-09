@@ -53,6 +53,7 @@ export const defaults = () => ({
   enchants: {}, // rod id -> enchant id (one per rod)
   elevator: { pass: false, tokens: 0 }, // the Owl's Land elevator
   online: { bestWeek: null, rarest: null, claimedBoss: [], claimedWeeks: [], titanFights: 0 }, // bestWeek: { week, score, claim, sent }; rarest: your priciest catch ever
+  friendship: null, // v4.2: what the server has recorded about my invites (who invited me, who I invited, my linked friend); see online/friendship.js
   // v8 (game v4.1): fair play. See systems/integrity.js.
   ledger: defaultLedger(), // everything ever earned (D, XP), so a save cannot hold more than was possible
   flags: defaultFlags(), // modified: the save failed a check. Online features stay off until a backup is restored

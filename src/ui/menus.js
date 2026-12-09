@@ -11,6 +11,7 @@ import { balance } from '../data/balance.js';
 import { store } from '../systems/store.js';
 import { bus } from '../systems/bus.js';
 import { conditions, cap, formatLeft } from '../systems/world.js';
+import { friendPicker } from './tabs-invite.js';
 import { sellOne, sellAll, buyRod, equipRod, rodAccess, travelTo, selectBait, shelfAdd, buyBoat, equipBoat, boatAccess, setZone, locationAccess, climbStairs, SHELF_SIZE } from '../systems/actions.js';
 import { boats } from '../data/boats.js';
 import { baits } from '../data/bait.js';
@@ -100,11 +101,12 @@ function rodsTab(state) {
     else action = h('button', { class: `btn small ${access.ok ? '' : 'busy'}`, onclick: () => { const res = buyRod(r.id); toast(res.ok ? `${r.name} bought and equipped` : res.reason); } }, `Buy for ${fmt(r.price)} D`);
     const price = r.unlock ? 'Not for sale' : r.price ? `${fmt(r.price)} D` : 'Free';
     return h('div', { class: `rod-card ${equipped ? 'equipped' : ''} ${!owned && !access.ok && access.kind !== 'money' ? 'locked' : ''}` },
-      h('div', { class: 'rod-head' }, h('strong', {}, r.name), h('span', { class: 'muted' }, r.unlock ? r.unlock.text : `Level ${r.level} · ${price}`)),
+      h('div', { class: 'rod-head' }, h('strong', {}, r.name), h('span', { class: 'muted' }, r.unlock ? r.unlock.text : r.friendship ? `Level ${r.friendship.invitedLevel} if invited, ${r.friendship.inviterLevel} if you invited · ${price}` : `Level ${r.level} · ${price}`)),
       h('div', { class: 'meters' },
         meter('Luck', r.luck, MAX.luck, '%'), meter('Lure', r.lure, MAX.lure),
         meter('Control', r.control, MAX.control), meter('Haste', r.haste, MAX.haste, '%')),
       r.passive ? h('p', { class: 'passive' }, `${r.passive.name}: ${r.passive.text}`) : null,
+      r.friendship && owned ? friendPicker(state) : null,
       h('div', { class: 'rod-foot' }, h('span', { class: 'muted' }, `${r.slots} mutation ${r.slots === 1 ? 'slot' : 'slots'}`), action));
   })));
 }

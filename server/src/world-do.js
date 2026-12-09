@@ -401,7 +401,7 @@ export class WorldDO extends DurableObject {
   }
 
   devReset() {
-    this.sql.exec('DELETE FROM hooks; DELETE FROM catches; DELETE FROM feed; DELETE FROM agonoic; DELETE FROM kv; DELETE FROM boss_damage; DELETE FROM boss_rewards; DELETE FROM gifts; DELETE FROM gift_claims; DELETE FROM audit;');
+    this.sql.exec('DELETE FROM hooks; DELETE FROM catches; DELETE FROM feed; DELETE FROM agonoic; DELETE FROM kv; DELETE FROM boss_damage; DELETE FROM boss_rewards; DELETE FROM gifts; DELETE FROM gift_claims; DELETE FROM audit; DELETE FROM friend_gifts;');
     this.presence.clear();
     this.credits.clear();
     for (const s of GLOBAL_SPECIES) this.sql.exec('UPDATE species SET left = total, depleted_at = NULL WHERE id = ?', s.id);

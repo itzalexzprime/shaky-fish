@@ -93,3 +93,12 @@ rods.push(
     passive: { id: 'leviathan', name: 'Leviathan', text: 'More Exotic fish in deep water, Rare and better fish in sea places, and a bigger bar for 3 seconds' }, effects: { exoticDeep: 3, seaKing: 1.4, gust: 3 },
     unlock: { craft: { orcaTooth: 1, megalodonTooth: 1, narwhalTusk: 1, titanScale: 15 }, text: 'Craft it from an Orca Tooth, a Megalodon Tooth, a Narwhal Tusk and 15 Titan Scales' } }),
 );
+
+// ---------------- v4.2: the Friendship Rod ----------------
+// Two ways in, both end at 2,000 D: the player who was INVITED needs level 25; the INVITER needs level 40 and at least one counted invite
+// (a friend who reached level 25 and played about an hour). The server keeps the invite records; see shared/friends.js and shared/config.js.
+rods.push(
+  rod({ id: 'friendshiprod', name: 'Friendship Rod', luck: 140, lure: 50, control: 5, haste: 10, slots: 2, price: 2000, level: 25, look: { shaft: 0xe8809c, tip: 0xffe08a },
+    passive: { id: 'friendship', name: 'Power of Friendship', text: 'Sometimes a copy of your catch goes to your linked friend. You keep yours.' }, effects: { friendship: true },
+    friendship: { invitedLevel: 25, inviterLevel: 40 } }),
+);

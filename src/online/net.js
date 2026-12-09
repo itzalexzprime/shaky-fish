@@ -2,6 +2,7 @@ import { bus } from '../systems/bus.js';
 import { store } from '../systems/store.js';
 import { applyAdminState } from '../systems/adminState.js';
 import { whenHidden } from '../systems/lifecycle.js';
+import { pendingRef, clearRef } from './referral.js';
 import { getServerUrl } from './config.js';
 import { request } from './api.js';
 import { ensureIdentity, getIdentity, isRegistered, setLocalName, markUnregistered, validateName } from './identity.js';
@@ -121,8 +122,9 @@ export async function setName(rawName) {
   const v = validateName(rawName);
   if (!v.ok) return { ok: false, reason: v.reason };
   if (!online()) return { ok: false, reason: 'The server is offline right now. Try again in a moment.' };
-  const r = await request('POST', '/api/register', { body: { name: v.name } });
-  if (r.ok) { setLocalName(v.name, true); bus.emit('net', { status }); return { ok: true, name: v.name }; }
+  const ref = pendingRef(); // from an invite link; the server decides whether it counts
+  const r = await request('POST', '/api/register', { body: { name: v.name, ...(ref ? { ref } : {}) } });
+  if (r.ok) { clearRef(); setLocalName(v.name, true); bus.emit('net', { status }); return { ok: true, name: v.name }; }
   const e = r.data?.error;
   if (e === 'name_taken') return { ok: false, reason: 'That name is taken. Try another.' };
   if (e === 'name_cooldown') return { ok: false, reason: 'You changed your name recently. Try again in a few minutes.' };

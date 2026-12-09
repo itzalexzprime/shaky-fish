@@ -13,6 +13,9 @@ import { dailyRewards } from '../data/daily.js';
 import { audio } from '../systems/audio.js';
 import { icon } from './svg.js';
 import { bus } from '../systems/bus.js';
+import { inviteLink } from '../online/referral.js';
+import { hasName } from '../online/identity.js';
+import { copyText } from './tabs-invite.js';
 
 const root = () => document.getElementById('ui');
 
@@ -102,6 +105,11 @@ export function showCatch(main, bonuses = []) {
       setTimeout(() => { card.remove(); veil.remove(); document.querySelector('.confetti')?.remove(); resolve(); }, 170);
     };
     const close = h('button', { class: 'btn big', onclick: dismiss }, 'Keep fishing');
+    const share = h('button', { class: 'btn small ghost', onclick: async () => {
+      const link = inviteLink();
+      const text = `I just caught ${displayName(main.f, main.item.mutations)} (${fmtKg(main.item.kg)}) worth ${fmt(main.item.price)} D in Shaky Fish! Come fish with me: ${link}`;
+      toast((await copyText(text)) ? (hasName() ? 'Copied. Paste it to a friend' : 'Copied. Choose a display name in World so your invites count') : 'Could not copy');
+    } }, 'Share your catch');
     const card = h('div', { class: `modal catch-card tier-${main.f.tier}`, role: 'dialog', 'aria-label': 'You caught a fish' },
       rays(tierColor),
       h('h2', {}, 'You caught'),
@@ -115,6 +123,7 @@ export function showCatch(main, bonuses = []) {
       h('div', { class: 'row center gap' }, notes),
       ...bonuses.map((b) => h('div', { class: 'bonus' }, h('p', { class: 'muted center' }, 'Your rod found a bonus fish'), catchRow(b))),
       h('p', { class: 'sub muted' }, main.f.desc),
+      share,
       close);
     const veil = h('div', { class: 'veil' });
     ui.append(veil, card);
@@ -192,10 +201,10 @@ export function showDaily() {
       const res = claimDaily();
       audio.play('coin');
       if (!res.ok) return close();
-      body.replaceChildren(
+      body.replaceChildren(...[
         h('p', { class: 'price big' }, `+${rewardText(res.reward)}`),
         res.surprise ? h('div', { class: `catch-row tier-${fishById[res.surprise.fishId].tier}` }, h('img', { src: icons[res.surprise.fishId], alt: '', width: 80, height: 48 }), h('div', { class: 'catch-info' }, h('strong', {}, displayName(fishById[res.surprise.fishId], res.surprise.mutations)), h('span', { class: 'tags' }, mutationTags(res.surprise.mutations))), h('div', { class: 'price' }, `${fmt(res.surprise.price)} D`)) : null,
-        res.surprise ? h('p', { class: 'muted center' }, 'A mutation surprise was added to your bag.') : null);
+        res.surprise ? h('p', { class: 'muted center' }, 'A mutation surprise was added to your bag.') : null].filter(Boolean)); // null placeholders would be shown as the word "null"
       claimBtn.textContent = 'Nice';
       claimBtn.onclick = close;
     }

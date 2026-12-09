@@ -1,5 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { readConfig } from '../../shared/config.js';
+import { formatCode } from '../../shared/names.js';
+import { maxPlausibleLevel } from '../../shared/friends.js';
+import { rods } from '../../src/data/rods.js';
+
+const FRIEND_ROD = rods.find((r) => r.friendship);
 
 // Who the players are: a display name per public ID, plus the public profile they choose to share.
 export class PlayersDO extends DurableObject {
@@ -19,23 +24,120 @@ export class PlayersDO extends DurableObject {
       add('flag_ts', 'INTEGER');
       add('strikes', 'INTEGER NOT NULL DEFAULT 0');
       add('strike_ts', 'INTEGER');
+      // invites (v4.2)
+      add('invited_by', 'TEXT');
+      add('invite_at', 'INTEGER');
+      add('invite_counted_at', 'INTEGER');
+      add('play_ms', 'INTEGER NOT NULL DEFAULT 0');
+      add('last_ping', 'INTEGER');
+      add('level_seen', 'INTEGER NOT NULL DEFAULT 1');
+      add('ip_hash', 'TEXT');
+      add('rod_friend', 'TEXT');
+      this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+      this.sql.exec('CREATE INDEX IF NOT EXISTS players_invited_by ON players (invited_by)');
     });
   }
 
-  register(id, name, now = Date.now()) {
+  // Network addresses are only ever stored as a salted hash, used to spot alt accounts and to cap invites per address.
+  async hashIp(ip) {
+    let salt = this.sql.exec("SELECT v FROM meta WHERE k = 'ip_salt'").toArray()[0]?.v;
+    if (!salt) { salt = crypto.randomUUID(); this.sql.exec("INSERT INTO meta (k, v) VALUES ('ip_salt', ?)", salt); }
+    const buf = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}|${ip}`)));
+    return [...buf.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  // ref: the inviter's id (or null). Only a brand-new player can be invited, once, and only if every check passes.
+  async register(id, name, { ip = 'local', ref = null, now = Date.now() } = {}) {
     const lc = name.toLowerCase();
     const me = this.sql.exec('SELECT * FROM players WHERE id = ?', id).toArray()[0];
     const clash = this.sql.exec('SELECT id FROM players WHERE name_lc = ? AND id != ?', lc, id).toArray()[0];
     if (clash) return { error: 'name_taken' };
     if (!me) {
-      this.sql.exec('INSERT INTO players (id, name, name_lc, created, name_changed) VALUES (?, ?, ?, ?, ?)', id, name, lc, now, now);
-      return { ok: true, name, created: true };
+      const ipHash = await this.hashIp(ip);
+      this.sql.exec('INSERT INTO players (id, name, name_lc, created, name_changed, ip_hash) VALUES (?, ?, ?, ?, ?, ?)', id, name, lc, now, now, ipHash);
+      return { ok: true, name, created: true, invite: ref ? this.recordInvite(id, ref, ipHash, now) : 'none' };
     }
     if (me.name === name) return { ok: true, name, created: false };
     const wait = this.cfg.nameChangeCooldownMs - (now - me.name_changed);
     if (wait > 0) return { error: 'name_cooldown', retryMs: wait };
     this.sql.exec('UPDATE players SET name = ?, name_lc = ?, name_changed = ? WHERE id = ?', name, lc, now, id);
     return { ok: true, name, created: false };
+  }
+
+  // Records who invited a new player, or says why not. One inviter per player, never yourself, never a flagged player,
+  // never the same address as the inviter, and limited per inviter and per address per day.
+  recordInvite(id, ref, ipHash, now) {
+    if (ref === id) return 'self';
+    const inviter = this.sql.exec('SELECT id, flagged, ip_hash FROM players WHERE id = ?', ref).toArray()[0];
+    if (!inviter) return 'unknown_inviter';
+    if (inviter.flagged) return 'inviter_flagged';
+    if (this.cfg.rejectSameIpInvites && inviter.ip_hash && inviter.ip_hash === ipHash) return 'same_address';
+    const since = now - 86400000;
+    if (this.sql.exec('SELECT COUNT(*) AS n FROM players WHERE invited_by = ? AND invite_at > ?', ref, since).one().n >= this.cfg.invitesPerPlayerPerDay) return 'inviter_limit';
+    if (this.sql.exec('SELECT COUNT(*) AS n FROM players WHERE invited_by IS NOT NULL AND ip_hash = ? AND invite_at > ?', ipHash, since).one().n >= this.cfg.invitesPerIpPerDay) return 'address_limit';
+    this.sql.exec('UPDATE players SET invited_by = ?, invite_at = ? WHERE id = ?', ref, now, id);
+    return 'recorded';
+  }
+
+  // A heartbeat from the game: credits real playtime, remembers the level and address, and counts the invite once it qualifies.
+  async touch(id, level, ip = 'local', now = Date.now()) {
+    const me = this.sql.exec('SELECT * FROM players WHERE id = ?', id).toArray()[0];
+    if (!me) return { error: 'not_registered' };
+    const credit = me.last_ping ? Math.max(0, Math.min(now - me.last_ping, this.cfg.playCreditMaxMs)) : 0;
+    const playMs = me.play_ms + credit;
+    const lvl = Number.isInteger(level) && level >= 1 && level <= 1000 ? level : me.level_seen;
+    this.sql.exec('UPDATE players SET play_ms = ?, last_ping = ?, level_seen = ?, ip_hash = ? WHERE id = ?', playMs, now, lvl, await this.hashIp(ip), id);
+    let counted = false;
+    if (me.invited_by && !me.invite_counted_at && lvl >= this.cfg.inviteMinLevel && playMs >= this.cfg.inviteMinPlayMinutes * 60000 && lvl <= maxPlausibleLevel(playMs / 60000)) {
+      this.sql.exec('UPDATE players SET invite_counted_at = ? WHERE id = ?', now, id);
+      counted = true;
+    }
+    return { ok: true, counted, playMinutes: Math.floor(playMs / 60000) };
+  }
+
+  // My invites and links, for the World tab and the rod menu. Only COUNTED links can receive gifts.
+  friendship(id) {
+    const me = this.sql.exec('SELECT * FROM players WHERE id = ?', id).toArray()[0];
+    if (!me) return { error: 'not_registered' };
+    const person = (r) => ({ code: formatCode(r.id), name: r.name });
+    const invitees = this.sql.exec('SELECT id, name, invite_counted_at, level_seen, play_ms FROM players WHERE invited_by = ? AND flagged = 0 ORDER BY invite_at DESC LIMIT 50', id).toArray()
+      .map((r) => ({ ...person(r), counted: !!r.invite_counted_at, level: r.level_seen, minutes: Math.floor(r.play_ms / 60000) }));
+    const inviter = me.invited_by ? this.sql.exec('SELECT id, name FROM players WHERE id = ? AND flagged = 0', me.invited_by).toArray()[0] : null;
+    const linked = [
+      ...(inviter && me.invite_counted_at ? [{ ...person(inviter), role: 'inviter' }] : []),
+      ...invitees.filter((i) => i.counted).map((i) => ({ code: i.code, name: i.name, role: 'invitee' })),
+    ];
+    const chosen = me.rod_friend ? linked.find((l) => l.code === formatCode(me.rod_friend)) ?? null : null;
+    return {
+      invitedBy: inviter ? { ...person(inviter), counted: !!me.invite_counted_at, level: me.level_seen, minutes: Math.floor(me.play_ms / 60000) } : null,
+      invitees, counted: invitees.filter((i) => i.counted).length, linked, friend: chosen,
+      rules: { minLevel: this.cfg.inviteMinLevel, minMinutes: this.cfg.inviteMinPlayMinutes, perDay: this.cfg.invitesPerPlayerPerDay, giftsPerFriendPerDay: this.cfg.friendGiftsPerFriendPerDay, mythicPerDay: this.cfg.friendMythicPerDay },
+    };
+  }
+
+  chooseFriend(id, code) {
+    const f = this.friendship(id);
+    if (f.error) return f;
+    if (code == null) { this.sql.exec('UPDATE players SET rod_friend = NULL WHERE id = ?', id); return { ok: true, friend: null }; }
+    const target = f.linked.find((l) => l.code === code);
+    if (!target) return { error: 'not_linked' };
+    this.sql.exec('UPDATE players SET rod_friend = ? WHERE id = ?', target.code.replace(/-/g, ''), id);
+    return { ok: true, friend: target };
+  }
+
+  // Who would get a gift from this player, if the sender is allowed to send one at all (a counted link, the right level for their side, not flagged).
+  friendTarget(id) {
+    const me = this.sql.exec('SELECT * FROM players WHERE id = ?', id).toArray()[0];
+    if (!me || me.flagged) return { error: 'not_allowed' };
+    if (!me.rod_friend) return { error: 'no_friend' };
+    const friend = this.sql.exec('SELECT * FROM players WHERE id = ? AND flagged = 0', me.rod_friend).toArray()[0];
+    if (!friend) return { error: 'not_linked' };
+    const iAmInviter = friend.invited_by === id && !!friend.invite_counted_at;
+    const iAmInvited = me.invited_by === friend.id && !!me.invite_counted_at;
+    if (!iAmInviter && !iAmInvited) return { error: 'not_linked' };
+    const needed = iAmInviter ? FRIEND_ROD.friendship.inviterLevel : FRIEND_ROD.friendship.invitedLevel;
+    if (me.level_seen < needed) return { error: 'level_low', needed };
+    return { ok: true, sender: { id, name: me.name }, receiver: { id: friend.id, name: friend.name } };
   }
 
   getPlayer(id) {
@@ -101,6 +203,12 @@ export class PlayersDO extends DurableObject {
     const row = this.sql.exec('SELECT id, name, profile, profile_ts FROM players WHERE id = ? AND flagged = 0', id).toArray()[0];
     if (!row) return null;
     return { id: row.id, name: row.name, profile: row.profile ? JSON.parse(row.profile) : null, updatedAt: row.profile_ts };
+  }
+
+  // test-only (ALLOW_TEST_HOOKS): add playtime so a test does not have to wait an hour
+  devPlay(id, ms) {
+    this.sql.exec('UPDATE players SET play_ms = play_ms + ? WHERE id = ?', ms, id);
+    return { ok: true };
   }
 
   devReset() {

@@ -23,6 +23,7 @@ import * as net from '../online/net.js';
 import * as titan from '../online/titan.js';
 import { rodContext } from '../systems/rodEffects.js';
 import { fx } from '../systems/adminState.js';
+import * as friendship from '../online/friendship.js';
 import { pStart, pEnd } from '../systems/profile.js';
 
 const BASE_TIP = { x: LAKE.rodTip.x, y: LAKE.rodTip.y };
@@ -289,6 +290,7 @@ export class Lake extends Phaser.Scene {
       globalLeft = { left: claim.left, plural: f.name + 's' };
     }
     const main = recordCatch(f, rod, { fromGlobal: !!hook });
+    if (!hook) friendship.maybeSendCopy(main.item, f, rod); // Friendship Rod: sometimes a copy goes to the linked friend
     if (main.item.mutations.includes('agonoic')) net.reportAgonoic(f.id);
     if (f.secret) net.reportSecret(f.id);
     const bonuses = [];

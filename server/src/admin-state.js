@@ -7,6 +7,7 @@ import { balance } from '../../src/data/balance.js';
 import { rods } from '../../src/data/rods.js';
 import { relics } from '../../src/data/relics.js';
 import { enchants } from '../../src/data/enchants.js';
+import { dayStart, MYTHIC_TIER } from '../../shared/friends.js';
 
 // Everything the admin panel controls, as methods that are mixed into WorldDO. The current state is small and public
 // (it travels with /api/state); gifts are private to the players they are for; every action goes in an audit log.
@@ -31,6 +32,8 @@ export const adminMethods = {
       CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT NOT NULL, ids TEXT, payload TEXT NOT NULL, note TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS gift_claims (gift INTEGER NOT NULL, player TEXT NOT NULL, PRIMARY KEY (gift, player));
+      CREATE TABLE IF NOT EXISTS friend_gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, sender TEXT NOT NULL, receiver TEXT NOT NULL, tier INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS friend_gifts_sender ON friend_gifts (sender, ts);
     `);
     this.presence = new Map(); // player -> { name, level, at }  (memory only: no storage writes for a heartbeat)
     this.usage = { day: -1, n: 0, dirty: 0 };
@@ -255,7 +258,7 @@ export const adminMethods = {
   // Gifts waiting for this player: what they are, not the contents (those come with the claim).
   giftsFor(player) {
     const claimed = new Set(this.sql.exec('SELECT gift FROM gift_claims WHERE player = ?', player).toArray().map((r) => r.gift));
-    return this.sql.exec('SELECT id, ts, kind, ids, note FROM gifts WHERE ts > ? ORDER BY id DESC LIMIT 50', Date.now() - GIFT_TTL_MS).toArray()
+    return this.sql.exec('SELECT id, ts, kind, ids, note FROM gifts WHERE ts > ? AND (ids IS NULL OR ids LIKE ?) ORDER BY id DESC LIMIT 100', Date.now() - GIFT_TTL_MS, `%"${player}"%`).toArray()
       .filter((r) => !claimed.has(r.id) && this.eligible(r, player)).map((r) => ({ id: r.id, kind: r.kind, note: r.note }));
   },
 
@@ -266,6 +269,28 @@ export const adminMethods = {
     if (done) return fail('already_claimed');
     this.sql.exec('INSERT INTO gift_claims (gift, player) VALUES (?, ?)', id, player);
     return { ok: true, gift: JSON.parse(row.payload) };
+  },
+
+  // ---- gifts between friends (the Friendship Rod) ----
+  // The Worker has already checked the fish and the link. Here the daily limits are enforced and the copy is delivered through the gift system.
+  // Limits (UTC days): friendGiftsPerFriendPerDay gifts from one player to one friend in total (Mythic included), friendMythicPerDay Mythic gifts per sender,
+  // and no faster than friendGiftMinIntervalMs.
+  friendGift(sender, senderName, receiver, claim, tier) {
+    const wait = this.tooSoon(`fg:${sender}`, this.cfg.friendGiftMinIntervalMs);
+    if (wait) return { error: 'too_fast', retryMs: wait };
+    const since = dayStart(this.now());
+    const pair = this.sql.exec('SELECT COUNT(*) AS n FROM friend_gifts WHERE sender = ? AND receiver = ? AND ts >= ?', sender, receiver, since).one().n;
+    if (pair >= this.cfg.friendGiftsPerFriendPerDay) return { error: 'friend_cap' };
+    if (tier === MYTHIC_TIER) {
+      const mythic = this.sql.exec('SELECT COUNT(*) AS n FROM friend_gifts WHERE sender = ? AND tier = ? AND ts >= ?', sender, MYTHIC_TIER, since).one().n;
+      if (mythic >= this.cfg.friendMythicPerDay) return { error: 'mythic_cap' };
+    }
+    this.sql.exec('INSERT INTO friend_gifts (ts, sender, receiver, tier) VALUES (?, ?, ?, ?)', this.now(), sender, receiver, tier);
+    const payload = { kind: 'fish', fishId: claim.fishId, kg: claim.kg, size: claim.size ?? null, mutations: claim.mutations ?? [], from: senderName };
+    this.sql.exec('INSERT INTO gifts (ts, kind, ids, payload, note) VALUES (?, ?, ?, ?, ?)', Date.now(), 'fish', JSON.stringify([receiver]), JSON.stringify(payload), '');
+    const last = this.sql.exec('SELECT MAX(id) AS id FROM friend_gifts').one().id;
+    if (last % 100 === 0) this.sql.exec('DELETE FROM friend_gifts WHERE ts < ?', since - 3 * 86400000);
+    return { ok: true, sentToday: pair + 1 };
   },
 
   // ---- who is playing ----

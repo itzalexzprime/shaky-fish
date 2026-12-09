@@ -1,6 +1,7 @@
 import { readConfig } from '../../shared/config.js';
 import { validateName, formatCode, parseCode } from '../../shared/names.js';
 import { validateCatch, validateProfile, HARD_REASONS } from '../../shared/validate.js';
+import { isGiftable } from '../../shared/friends.js';
 import { spotById } from '../../shared/world.js';
 import { HttpError, json, corsFor, withHeaders, readBody, keyFromRequest, Buckets, isId, isToken, isInt, safeEqual } from './util.js';
 
@@ -85,14 +86,16 @@ async function cachedPublic(request, env, ctx, produce) {
 const ROUTES = [
   { method: 'GET', path: '/api/health', auth: 'none', run: async () => json({ ok: true, time: Date.now() }) },
 
-  { method: 'POST', path: '/api/register', auth: 'key', run: async ({ env, key, body }) => {
+  { method: 'POST', path: '/api/register', auth: 'key', run: async ({ env, key, body, request }) => {
     const v = validateName(body.name);
     if (!v.ok) throw new HttpError(400, 'bad_name', { reason: v.reason });
     limit(`reg:${key.id}`, 3, 1 / 60);
-    const res = await players(env).register(key.id, v.name);
+    // ?ref= in the invite link: the inviter's id. It is only used when this registration makes a brand-new player.
+    const ref = body.ref == null ? null : parseCode(String(body.ref));
+    const res = await players(env).register(key.id, v.name, { ip: request.headers.get('cf-connecting-ip') ?? 'local', ref });
     if (res.error) throw new HttpError(res.error === 'name_taken' ? 409 : 429, res.error, { retryMs: res.retryMs });
     nameCache.set(key.id, { name: v.name, until: Date.now() + 60000 });
-    return json({ ok: true, publicId: key.id, code: formatCode(key.id), name: v.name });
+    return json({ ok: true, publicId: key.id, code: formatCode(key.id), name: v.name, invite: res.invite ?? 'none' });
   } },
 
   { method: 'GET', path: '/api/state', auth: 'none', run: async ({ env, ctx, request }) => cachedPublic(request, env, ctx, async () => world(env).getState(await flaggedIds(env))) },
@@ -213,10 +216,38 @@ const ROUTES = [
   { method: 'GET', path: '/api/me', auth: 'player', run: async ({ env, player }) => json({ player: { id: player.id, name: player.name, code: formatCode(player.id) }, boss: await world(env).bossMe(player.id) }) },
 
   // ---- players: a heartbeat (who is online, and any gifts waiting) and gift claims ----
-  { method: 'POST', path: '/api/ping', auth: 'player', run: async ({ env, player, body }) => {
+  { method: 'POST', path: '/api/ping', auth: 'player', run: async ({ env, player, body, request }) => {
     limit(`ping:${player.id}`, 3, 1 / 20);
     const level = isInt(body.level, 1, 1000) ? body.level : null;
-    return json(await world(env).ping(player.id, player.name, level));
+    // the heartbeat also credits real playtime and may make an invite count (see PlayersDO.touch)
+    const seen = await players(env).touch(player.id, level, request.headers.get('cf-connecting-ip') ?? 'local');
+    return json({ ...(await world(env).ping(player.id, player.name, level)), invite: { counted: !!seen.counted } });
+  } },
+
+  // ---- invites and the Friendship Rod: everything is decided here, the game only asks ----
+  { method: 'GET', path: '/api/friendship', auth: 'player', run: async ({ env, player }) => done(await players(env).friendship(player.id), 404) },
+
+  { method: 'POST', path: '/api/friendship/choose', auth: 'player', run: async ({ env, player, body }) => {
+    const code = body.code == null ? null : formatCode(parseCode(String(body.code)) ?? '');
+    if (body.code != null && !parseCode(String(body.code))) throw new HttpError(400, 'bad_code');
+    return done(await players(env).chooseFriend(player.id, code), 409);
+  } },
+
+  { method: 'POST', path: '/api/friend-gift', auth: 'player', run: async ({ env, player, body }) => {
+    limit(`fg:${player.id}`, 6, 1000 / Math.max(1, cfg(env).friendGiftMinIntervalMs)); // a short burst, then no faster than the configured interval
+    const claim = body.catch;
+    if (!claim || claim.rod !== 'friendshiprod') throw new HttpError(400, 'bad_rod'); // only a catch made with the Friendship Rod can be shared
+    const v = validateCatch(claim);
+    if (!v.ok) {
+      if (HARD_REASONS.has(v.reason)) { const strike = await players(env).strike(player.id, `impossible friend gift: ${v.reason}`); if (strike.flagged) await setFlag(env, player.id, `impossible friend gift: ${v.reason}`); }
+      throw new HttpError(400, 'bad_catch', { reason: v.reason });
+    }
+    if (!isGiftable(v.fish)) throw new HttpError(400, 'not_giftable'); // Exotic, Secret and global fish never travel
+    const target = await players(env).friendTarget(player.id);
+    if (target.error) throw new HttpError(409, target.error, { needed: target.needed });
+    const res = await world(env).friendGift(player.id, player.name, target.receiver.id, v.claim, v.fish.tier);
+    if (res.error) throw new HttpError(res.error === 'too_fast' ? 429 : 409, res.error, { retryMs: res.retryMs });
+    return json({ ok: true, to: target.receiver.name, sentToday: res.sentToday });
   } },
 
   { method: 'POST', path: '/api/gifts/claim', auth: 'player', run: async ({ env, player, body }) => {
@@ -271,6 +302,7 @@ const ROUTES = [
 
   // ---- test-only: only exist when ALLOW_TEST_HOOKS is "true" (never set it in production) ----
   { method: 'POST', path: '/api/dev/species', auth: 'dev', run: async ({ env, body }) => json(await world(env).devSetSpecies(String(body.id), Number(body.left))) },
+  { method: 'POST', path: '/api/dev/play', auth: 'dev', run: async ({ env, body }) => json(await players(env).devPlay(parseCode(String(body.code ?? '')), Number(body.ms) || 0)) },
   { method: 'POST', path: '/api/dev/time', auth: 'dev', run: async ({ env, body }) => {
     const ms = Number(body.offsetMs) || 0;
     return json({ world: await world(env).devOffset(ms), tournament: await tournament(env).devOffset(ms) });

@@ -44,6 +44,18 @@ export const DEFAULTS = {
   flagStrikeWindowMs: 24 * 60 * 60 * 1000,
   tournamentMaxPerHour: 30, // an honest client sends an entry only when its best catch improves
 
+  // ---- invites and the Friendship Rod ----
+  inviteMinLevel: 25, // an invite counts only when the invited player reaches this level...
+  inviteMinPlayMinutes: 60, // ...AND has this many minutes of real playtime (counted by the server from heartbeats)
+  invitesPerPlayerPerDay: 10, // new players one player can bring in per day
+  invitesPerIpPerDay: 3, // new invited players per day that may come from one internet address
+  rejectSameIpInvites: 1, // 1: an invited player on the same address as their inviter is not counted (alt accounts); 0 turns the check off
+  playCreditMaxMs: 150000, // one heartbeat is worth at most this much playtime (a heartbeat comes about every 2 minutes)
+  friendGiftChance: 0.15, // chance per catch that the Power of Friendship sends a copy of the fish to the linked friend
+  friendGiftsPerFriendPerDay: 20, // all gifts from one player to one friend per day (Mythic included)
+  friendMythicPerDay: 1, // Mythic gifts one player may send per day, to anyone
+  friendGiftMinIntervalMs: 6000, // a player cannot send gifts faster than this
+
   // ---- admin events (the panel) ----
   consolationAmount: 15000, // players who were NOT online during a show that Itz runs from the panel get this when they return (never for natural game events)
   consolationCooldownHours: 12, // one show = one thank-you: another panel event within this long does not pay again

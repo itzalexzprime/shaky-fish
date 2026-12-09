@@ -27,7 +27,7 @@ export const achievements = [
   { id: 'skipper', name: 'Skipper', text: 'Buy a boat.', title: 'Skipper', test: (s) => s.boats.length > 0 },
   { id: 'treasure', name: 'X marks the spot', text: 'Find a treasure chest.', title: 'Treasure Hunter', test: (s) => s.stats.treasure >= 1 },
   { id: 'junk20', name: 'Trash collector', text: 'Fish up 20 pieces of junk.', title: 'Trash Collector', test: (s) => s.stats.junk >= 20 },
-  { id: 'quests', name: 'Friend of the lake', text: 'Finish every fisherman\'s quests.', title: 'Friend of the Lake', skin: 'ember', test: (s) => quests.every((q) => s.quests[q.id]?.claimed) },
+  { id: 'quests', name: 'Friend of the lake', text: 'Finish every fisherman\'s quests.', title: 'Friend of the Lake', skin: 'ember', test: (s) => quests.filter((q) => q.type !== 'invite').every((q) => s.quests[q.id]?.claimed) }, // the invite quest needs other players, so it is not required
   { id: 'lvl15', name: 'Level 15', text: 'Reach level 15, the Reef Runner level.', title: 'Deckhand', test: level(15) },
   { id: 'lvl50', name: 'Level 50', text: 'Reach level 50, the Stormcaller level.', title: 'Veteran Angler', test: level(50) },
   { id: 'lvl150', name: 'Level 150', text: 'Reach level 150, the Shaky Wand level.', title: 'Shaky Master', test: level(150) },

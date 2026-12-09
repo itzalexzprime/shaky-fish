@@ -47,7 +47,8 @@ export function checkState(s) {
     const quest = quests.find((q) => q.reward?.rod === id);
     const ok = rod.unlock?.quest ? !!quest && !!s.quests?.[quest.id]?.claimed
       : rod.unlock?.types ? types >= rod.unlock.types
-        : s.level >= rod.level; // bought or crafted: the level gate must have been reached
+        : rod.friendship ? s.level >= rod.friendship.invitedLevel // the invite records live on the server; here only the lowest level can be checked
+          : s.level >= rod.level; // bought or crafted: the level gate must have been reached
     if (!ok) out.push(`rod ${id} is not unlocked`);
   }
 

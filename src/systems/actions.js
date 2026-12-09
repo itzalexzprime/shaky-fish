@@ -83,8 +83,25 @@ export function rodAccess(rod, state = store.get()) {
       ? { ok: true, kind: 'unlock' }
       : { ok: false, kind: 'locked', reason: `${rod.unlock.text} (${have}/${rod.unlock.types})` };
   }
+  if (rod.friendship) return friendshipAccess(rod, state);
   if (state.level < rod.level) return { ok: false, kind: 'level', reason: `Reach level ${rod.level} first` };
   if (rod.requires?.achievement && !state.achievements[rod.requires.achievement]) return { ok: false, kind: 'locked', reason: rod.requires.text };
+  if (state.money < rod.price) return { ok: false, kind: 'money', reason: 'Not enough D' };
+  return { ok: true, kind: 'buy' };
+}
+
+// The Friendship Rod. The invited player needs level 25 and an inviter; the inviter needs level 40 and the invite quest done (one counted invite).
+// What the server has recorded is cached in save.friendship (see online/friendship.js); the price is the same on both paths.
+function friendshipAccess(rod, state) {
+  const f = state.friendship;
+  const invited = !!f?.invitedBy && state.level >= rod.friendship.invitedLevel;
+  const inviter = (f?.counted ?? 0) >= 1 && state.level >= rod.friendship.inviterLevel;
+  if (!invited && !inviter) {
+    const reason = f?.invitedBy ? `Reach level ${rod.friendship.invitedLevel} (you were invited)`
+      : (f?.counted ?? 0) >= 1 ? `Reach level ${rod.friendship.inviterLevel} (you invited a friend)`
+        : `Get invited and reach level ${rod.friendship.invitedLevel}, or invite a friend and reach level ${rod.friendship.inviterLevel}`;
+    return { ok: false, kind: 'locked', reason };
+  }
   if (state.money < rod.price) return { ok: false, kind: 'money', reason: 'Not enough D' };
   return { ok: true, kind: 'buy' };
 }
@@ -337,6 +354,10 @@ export function questProgress(q, state = store.get()) {
       return { value: Math.min(state.stats.sold, q.n), target: q.n, done: state.stats.sold >= q.n };
     case 'level':
       return { value: Math.min(state.level, q.n), target: q.n, done: state.level >= q.n };
+    case 'invite': { // counted by the server (shared/friends.js), cached in the save
+      const n = state.friendship?.counted ?? 0;
+      return { value: Math.min(n, q.n), target: q.n, done: n >= q.n };
+    }
     default:
       return { value: 0, target: 1, done: false };
   }

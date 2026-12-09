@@ -15,9 +15,10 @@ function showNext() {
   audio.play('gift');
   const veil = h('div', { class: 'veil' });
   const close = () => { card.classList.add('out'); veil.classList.add('out'); setTimeout(() => { card.remove(); veil.remove(); bus.emit('menu', false); showNext(); }, 170); };
-  const thanks = h('button', { class: 'btn big', onclick: close }, 'Thanks, Itz');
-  const card = h('div', { class: 'modal catch-card daily', role: 'dialog', 'aria-label': 'A gift from Itz' },
-    h('h2', {}, 'A gift from Itz!'),
+  const from = gift.from ?? 'Itz';
+  const thanks = h('button', { class: 'btn big', onclick: close }, `Thanks, ${from}`);
+  const card = h('div', { class: 'modal catch-card daily', role: 'dialog', 'aria-label': `A gift from ${from}` },
+    h('h2', {}, `A gift from ${from}!`),
     h('div', { class: 'hero-wrap gift' }, icon('gift', 64)),
     h('p', { class: 'price big' }, gift.title),
     ...gift.lines.map((l) => h('p', { class: 'muted center' }, l)),

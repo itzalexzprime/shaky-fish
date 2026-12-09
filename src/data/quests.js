@@ -21,6 +21,8 @@ export const quests = [
   { id: 'b2', npc: 'barnaby', name: 'A proper cod', text: 'Catch a Cod.', type: 'catchFish', fishId: 'cod', reward: { money: 400, title: 'Cod Wrangler' }, lore: 'lore2' },
   { id: 'b3', npc: 'barnaby', name: 'Market day', text: 'Sell fish for 3,000 D in total.', type: 'sell', n: 3000, reward: { money: 600, bait: { shiny: 2 } }, lore: 'lore3' },
   { id: 'b4', npc: 'barnaby', name: 'Getting somewhere', text: 'Reach level 12.', type: 'level', n: 12, reward: { money: 1500, title: 'Pier Regular' }, lore: 'lore4' },
+  // v4.2: needs the world server. A friend you invited counts once they reach level 25 and have played for about an hour.
+  { id: 'b5', npc: 'barnaby', name: 'Bring a friend', text: 'Invite a friend who reaches level 25 and plays for about an hour. Find your invite link in World, then Invite.', type: 'invite', n: 1, reward: { money: 10000, bait: { shiny: 3 } } },
 
   { id: 'g1', npc: 'greta', name: 'Cold hands', text: 'Catch 15 fish in Frostmere Lake.', type: 'catch', n: 15, loc: 'frost', reward: { money: 500, bait: { worm: 4 } }, lore: 'lore5' },
   { id: 'g2', npc: 'greta', name: 'Frostfin hunt', text: 'Catch a Frostfin Cod. It only comes in winter.', type: 'catchFish', fishId: 'frostfincod', reward: { money: 1000, title: 'Ice Hunter' }, lore: 'lore6' },
