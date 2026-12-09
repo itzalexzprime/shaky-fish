@@ -100,7 +100,7 @@ export function eventAt(ms, msLeftOverride = null) {
   return id ? { ...EVENTS[id], msLeft: msLeftOverride ?? CYCLE - t } : null;
 }
 
-// Pure: conditions at a given moment. `force` lets tests and the debug panel pin values.
+// Pure: conditions at a given moment. `force` lets the admin panel's world overrides pin values.
 export function conditionsAt(ms, force = {}) {
   const season = seasonAt(ms);
   const dn = dayNightAt(ms);

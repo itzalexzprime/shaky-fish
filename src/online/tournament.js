@@ -17,18 +17,18 @@ let submitting = false;
 let lastProfile = '';
 let lastProfileAt = 0;
 
-const claimOf = (item) => ({ fishId: item.fishId, kg: item.kg, size: item.size ?? null, mutations: [...(item.mutations ?? [])] });
+const claimOf = (item, rod) => ({ fishId: item.fishId, kg: item.kg, size: item.size ?? null, mutations: [...(item.mutations ?? [])], ...(rod ? { rod } : {}) }); // the rod lets the server check the mutations against its slots
 const setOnline = (patch) => { const s = store.get(); store.set({ online: { ...s.online, ...patch } }); };
 
 // ---- every catch: remember the best of the week, and my rarest ever ----
-bus.on('caught', ({ item }) => {
+bus.on('caught', ({ item, rod }) => {
   if (!item) return;
   const s = store.get();
   const week = weekIdOf(Date.now());
   const patch = {};
-  if (!s.online.rarest || item.price > s.online.rarest.price) patch.rarest = { ...claimOf(item), price: item.price };
+  if (!s.online.rarest || item.price > s.online.rarest.price) patch.rarest = { ...claimOf(item, rod), price: item.price };
   const best = s.online.bestWeek;
-  if (!best || best.week !== week || item.price > best.score) patch.bestWeek = { week, score: item.price, claim: claimOf(item), sent: false };
+  if (!best || best.week !== week || item.price > best.score) patch.bestWeek = { week, score: item.price, claim: claimOf(item, rod), sent: false };
   if (Object.keys(patch).length) setOnline(patch);
   submitBest();
 });
@@ -99,7 +99,7 @@ function profileNow() {
   return {
     level: s.level, title: s.title && s.titles.includes(s.title) ? s.title : null, titles: [...s.titles],
     rarest: s.online.rarest ? claimOf(s.online.rarest) : null,
-    shelf: s.shelf.slice(0, 5).map(claimOf),
+    shelf: s.shelf.slice(0, 5).map((x) => claimOf(x)),
   };
 }
 

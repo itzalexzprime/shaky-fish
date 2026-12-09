@@ -1,0 +1,78 @@
+import { sha256 } from '../../shared/sha256.js';
+import { fishById } from '../data/fish.js';
+import { mutations } from '../data/mutations.js';
+import { rods } from '../data/rods.js';
+import { quests } from '../data/quests.js';
+import { priceOf } from './roll.js';
+import { xpForNext, totalXp, maxLevel } from './xp.js';
+
+// Fair play, level 1. A browser game can never be cheat-proof, so this stops casual edits and protects what is shared:
+//  - every save is written with a signature, and a save whose signature does not match is marked "modified"
+//  - checks that the numbers in a save are possible (level vs XP, money vs everything ever earned, rods, fish, mutations)
+// A modified save is never deleted. It keeps working offline, a backup of the last good save can be restored, and online features stay off.
+const SALT = 'shaky-fish|v4.1|save-seal';
+export const signText = (text) => sha256(`${SALT}|${text.length}|${text}`);
+
+export const defaultFlags = () => ({ modified: false, reasons: [], at: null });
+export const defaultLedger = () => ({ earned: 0, xp: 0, trustedUid: 0, slackCaught: 0, baseRods: ['rusty'] });
+// Things handed out by the admin panel. They are real, so the checks let them through.
+export const defaultLegit = () => ({ rods: [], uids: [], fish: 0 });
+
+export const MAX_MUTATION_STACK = 3; // the mutation machine adds up to this many whatever the rod
+const MUTATION_BY_ID = Object.fromEntries(mutations.map((m) => [m.id, m]));
+const rodById = Object.fromEntries(rods.map((r) => [r.id, r]));
+
+// Returns the list of problems with a save (empty means it looks fine). Pure: never changes the save.
+export function checkState(s) {
+  const out = [];
+  const L = { ...defaultLedger(), ...(s.ledger ?? {}) };
+  const legit = { ...defaultLegit(), ...(s.legit ?? {}) };
+
+  // level and XP
+  if (!Number.isInteger(s.level) || s.level < 1 || s.level > maxLevel) out.push('level out of range');
+  else if (!Number.isFinite(s.xp) || s.xp < 0 || (s.level < maxLevel && s.xp >= xpForNext(s.level))) out.push('XP does not match the level');
+  else if (totalXp(s.level, s.xp) > L.xp + 5) out.push('level is higher than the XP earned');
+
+  // money
+  if (!Number.isFinite(s.money) || s.money < 0) out.push('money is not a valid number');
+  else if (s.money > L.earned + 1) out.push('more money than was ever earned');
+
+  // rods
+  const owned = Array.isArray(s.ownedRods) ? s.ownedRods : [];
+  const types = Object.keys(s.book ?? {}).length;
+  for (const id of owned) {
+    const rod = rodById[id];
+    if (!rod) { out.push(`unknown rod ${id}`); continue; }
+    if (L.baseRods.includes(id) || legit.rods.includes(id)) continue;
+    const quest = quests.find((q) => q.reward?.rod === id);
+    const ok = rod.unlock?.quest ? !!quest && !!s.quests?.[quest.id]?.claimed
+      : rod.unlock?.types ? types >= rod.unlock.types
+        : s.level >= rod.level; // bought or crafted: the level gate must have been reached
+    if (!ok) out.push(`rod ${id} is not unlocked`);
+  }
+
+  // fish and mutations
+  const slotCap = Math.max(MAX_MUTATION_STACK, ...owned.map((id) => rodById[id]?.slots ?? 1));
+  const book = s.book ?? {};
+  let sumCaught = 0;
+  for (const [id, e] of Object.entries(book)) {
+    if (!fishById[id]) continue; // an older version may have had fish that no longer exist
+    if (!Number.isInteger(e?.caught) || e.caught < 1) out.push(`bad count for ${id}`);
+    else sumCaught += e.caught;
+  }
+  if (sumCaught > (s.stats?.caught ?? 0) + L.slackCaught + legit.fish) out.push('more fish in the book than were caught');
+  if ((s.stats?.maxStack ?? 0) > slotCap) out.push('mutation stack above the rod slots');
+  const bag = Array.isArray(s.bag) ? s.bag : [];
+  if (bag.length > 20000) out.push('bag is too big');
+  for (const item of bag) {
+    if (!item || item.kind === 'junk' || item.uid <= L.trustedUid || legit.uids.includes(item.uid)) continue;
+    const f = fishById[item.fishId];
+    if (!f) { out.push(`unknown fish ${item.fishId} in the bag`); continue; }
+    const muts = Array.isArray(item.mutations) ? item.mutations : [];
+    if (muts.length > slotCap || new Set(muts).size !== muts.length || muts.some((m) => !MUTATION_BY_ID[m])) { out.push(`impossible mutations on ${f.name}`); continue; }
+    if (!f.secret && (typeof item.kg !== 'number' || item.kg < f.kg[0] - 0.011 || item.kg > f.kg[1] + 0.011)) { out.push(`impossible weight for ${f.name}`); continue; }
+    const expected = priceOf(f, muts, item.size ?? null, item.kg);
+    if (!Number.isFinite(item.price) || Math.abs(item.price - expected) > Math.max(1, expected * 0.02)) out.push(`wrong price on ${f.name}`);
+  }
+  return [...new Set(out)].slice(0, 12);
+}

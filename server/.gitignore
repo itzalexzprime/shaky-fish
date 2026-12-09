@@ -4,3 +4,4 @@ node_modules
 .dry
 .env
 .dev.vars
+.wrangler-test

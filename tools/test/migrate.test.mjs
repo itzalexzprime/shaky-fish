@@ -18,7 +18,7 @@ test('a v6 save upgrades without losing a level, money, rods, fish or quests', (
   const before = v6();
   const out = migrate(before);
   assert.equal(out.version, SAVE_VERSION);
-  assert.equal(SAVE_VERSION, 7);
+  assert.equal(SAVE_VERSION, 8);
   assert.ok(out.level >= before.level, 'level never drops');
   assert.equal(out.money, before.money);
   assert.deepEqual(out.ownedRods, before.ownedRods);

@@ -5,6 +5,7 @@ import { openLab } from './lab.js';
 import { getServerUrl, setServerUrl, cleanUrl } from '../online/config.js';
 import * as net from '../online/net.js';
 import { toast } from './overlays.js';
+import { saveStatusRow } from './integrity.js';
 
 const slider = (label, hint, key, min, max, step, fmt) => {
   const out = h('output', {}, fmt(settings.get()[key]));
@@ -25,6 +26,7 @@ export function settingsTab(_state, ctx) {
     slider('Shake intensity', 'Screen shake, lightning flashes and the Shaky Wand wobble. Zero turns them off.', 'shake', 0, 1.5, 0.1, (v) => `${Math.round(v * 100)}%`),
     h('h3', { class: 'section' }, 'Online'),
     serverRow(),
+    saveStatusRow(),
     h('h3', { class: 'section' }, 'Practice'),
     h('div', { class: 'setting' }, h('div', {}, h('strong', {}, 'Reel lab'), h('span', { class: 'muted small' }, 'Try the reel with any fish and your own numbers. Nothing is saved.')),
       h('button', { class: 'btn small', onclick: () => { ctx.close(); setTimeout(openLab, 220); } }, 'Open lab'), h('span', {})),

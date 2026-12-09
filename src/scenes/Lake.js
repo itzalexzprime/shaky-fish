@@ -76,7 +76,6 @@ export class Lake extends Phaser.Scene {
       }),
     ];
     this.events.once('shutdown', () => this.offs.forEach((off) => off()));
-    window.__lake = this;
   }
 
   shakeCam(ms, amount) {
@@ -300,7 +299,7 @@ export class Lake extends Phaser.Scene {
     splash(this, this.bobber.x, this.bobber.y, { size: 1.2 });
     audio.play(f.tier >= 3 ? 'rare' : 'catch');
     if (main.leveledUp) setTimeout(() => audio.play('level'), 700);
-    bus.emit('caught', { f, ...main });
+    bus.emit('caught', { f, ...main, rod: rod.id });
     showCatch({ f, ...main, globalLeft }, bonuses).then(() => this.reelBackIn());
   }
 

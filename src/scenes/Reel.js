@@ -73,7 +73,6 @@ export class Reel extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys({ space: 'SPACE', up: 'UP', w: 'W' });
     this.cameras.main.fadeIn(150, 0, 0, 0);
     this.events.once('shutdown', () => this.input.keyboard.removeAllKeys?.());
-    window.__reel = this;
   }
 
   shakeCam(ms, amount) {

@@ -77,7 +77,6 @@ export class Titan extends Phaser.Scene {
     this.refresh();
     this.cameras.main.fadeIn(300, 0, 0, 0);
     this.events.once('shutdown', () => this.input.keyboard.removeAllKeys?.());
-    window.__titan = this;
   }
 
   shakeCam(ms, amount) {

@@ -1,10 +1,12 @@
 // One versioned save in localStorage. State is replaced, never edited in place.
-// Old saves are upgraded step by step (v1 -> v2 -> ... -> v7) every time they load.
+// Old saves are upgraded step by step (v1 -> v2 -> ... -> v8) every time they load.
 import { storageKey } from './storageKey.js';
-import { advance, maxLevel } from './xp.js';
+import { advance, maxLevel, totalXp } from './xp.js';
+import { signText, checkState, defaultFlags, defaultLedger, defaultLegit } from './integrity.js';
+import { bus } from './bus.js';
 
 const KEY = storageKey('shakyfish.save.v1'); // key stays the same so old saves are found and migrated
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 const defaultStats = () => ({
   caught: 0, byLoc: {}, byZone: { near: 0, far: 0 }, sold: 0,
@@ -51,6 +53,10 @@ export const defaults = () => ({
   enchants: {}, // rod id -> enchant id (one per rod)
   elevator: { pass: false, tokens: 0 }, // the Owl's Land elevator
   online: { bestWeek: null, rarest: null, claimedBoss: [], claimedWeeks: [], titanFights: 0 }, // bestWeek: { week, score, claim, sent }; rarest: your priciest catch ever
+  // v8 (game v4.1): fair play. See systems/integrity.js.
+  ledger: defaultLedger(), // everything ever earned (D, XP), so a save cannot hold more than was possible
+  flags: defaultFlags(), // modified: the save failed a check. Online features stay off until a backup is restored
+  legit: defaultLegit(), // gifts from the admin panel, which the checks must let through
 });
 
 const asObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -77,8 +83,21 @@ export function migrate(raw) {
     d = { ...d, xp: grown.xp, level: Math.max(level, grown.level) };
   }
 
+  // v8 (game v4.1): signed saves and the fair-play ledger. Whatever a save holds at this moment is taken as the starting point.
+  if (from < 8) {
+    const caughtInBook = Object.values(asObject(d.book)).reduce((n, e) => n + (Number(e?.caught) || 0), 0);
+    d = { ...d, flags: defaultFlags(), legit: defaultLegit(), ledger: {
+      earned: Math.max(0, Number(d.money) || 0), xp: totalXp(d.level, d.xp), trustedUid: Math.max(0, (Number(d.nextUid) || 1) - 1),
+      slackCaught: Math.max(0, caughtInBook - (Number(asObject(d.stats).caught) || 0)), baseRods: asArray(d.ownedRods).length ? [...d.ownedRods] : ['rusty'],
+    } };
+  }
+
   const base = defaults();
   const out = { ...base, ...d, version: SAVE_VERSION };
+  out.ledger = { ...base.ledger, ...asObject(d.ledger) };
+  out.flags = { ...base.flags, ...asObject(d.flags) };
+  out.legit = { ...base.legit, ...asObject(d.legit) };
+  for (const k of ['rods', 'uids']) out.legit[k] = asArray(out.legit[k]);
   out.stats = { ...base.stats, ...asObject(d.stats), byLoc: asObject(d.stats?.byLoc), byZone: { ...base.stats.byZone, ...asObject(d.stats?.byZone) } };
   out.bait = { ...base.bait, ...asObject(d.bait) };
   out.daily = { ...base.daily, ...asObject(d.daily) };
@@ -103,11 +122,24 @@ export function migrate(raw) {
   return out;
 }
 
+const SIG_KEY = `${KEY}:sig`;
+const BACKUP_KEY = `${KEY}:backup`;
+const BACKUP_EVERY_MS = 2 * 60 * 1000;
+const WRITE_DELAY_MS = 800;
+const withFlag = (st, reasons) => ({ ...st, flags: { modified: true, reasons, at: Date.now() } });
+
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return defaults();
-    return migrate(JSON.parse(raw));
+    const parsed = JSON.parse(raw);
+    const legacy = !Number.isInteger(parsed?.version) || parsed.version < SAVE_VERSION; // saves from before signing had no seal
+    if (legacy) { try { localStorage.setItem(`${KEY}:before-v${SAVE_VERSION}`, raw); } catch { /* storage full: carry on */ } }
+    let st = migrate(parsed);
+    if (!legacy && localStorage.getItem(SIG_KEY) !== signText(raw)) st = withFlag(st, ['the save file was changed outside the game']);
+    const problems = st.flags.modified ? [] : checkState(st);
+    if (problems.length) st = withFlag(st, problems);
+    return st;
   } catch (err) {
     console.warn('Could not read save, starting fresh', err);
     return defaults();
@@ -116,21 +148,54 @@ function load() {
 
 let state = load();
 const listeners = new Set();
+let dirty = false;
+let writeTimer = null;
+let lastBackupAt = 0;
+try { lastBackupAt = JSON.parse(localStorage.getItem(BACKUP_KEY))?.at ?? 0; } catch { lastBackupAt = 0; }
 
-function persist() {
+// Writes the save with its seal. A save that passes every check is also copied to a backup every couple of minutes.
+function write() {
+  clearTimeout(writeTimer);
+  writeTimer = null;
+  dirty = false;
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    const text = JSON.stringify(state);
+    const sig = signText(text);
+    localStorage.setItem(KEY, text);
+    localStorage.setItem(SIG_KEY, sig);
+    if (!state.flags.modified && Date.now() - lastBackupAt >= BACKUP_EVERY_MS && checkState(state).length === 0) {
+      lastBackupAt = Date.now();
+      localStorage.setItem(BACKUP_KEY, JSON.stringify({ at: lastBackupAt, text, sig }));
+    }
   } catch (err) {
     console.warn('Could not write save', err);
   }
 }
 
+// Writes are batched: a catch changes the save several times in a second. They go to storage a moment later,
+// when something important happens (a purchase) and whenever the tab is hidden or closed.
+function persist(now = false) {
+  dirty = true;
+  if (now) return write();
+  if (!writeTimer) writeTimer = setTimeout(write, WRITE_DELAY_MS);
+}
+
+const notify = () => listeners.forEach((fn) => fn(state));
+const IMPORTANT = ['ownedRods', 'boats', 'flags', 'achievements', 'quests'];
+
 export const store = {
   get: () => state,
   set(patch) {
-    state = { ...state, ...patch };
-    persist();
-    listeners.forEach((fn) => fn(state));
+    // The ledger records everything ever earned, so a save cannot hold more than the game could have given.
+    let ledger = state.ledger;
+    if (patch.money !== undefined && patch.money > state.money) ledger = { ...ledger, earned: ledger.earned + (patch.money - state.money) };
+    if (patch.xp !== undefined || patch.level !== undefined) {
+      const gain = totalXp(patch.level ?? state.level, patch.xp ?? state.xp) - totalXp(state.level, state.xp);
+      if (gain > 0) ledger = { ...ledger, xp: ledger.xp + gain };
+    }
+    state = { ...state, ...patch, ledger };
+    persist(IMPORTANT.some((k) => k in patch));
+    notify();
   },
   subscribe(fn) {
     listeners.add(fn);
@@ -138,14 +203,40 @@ export const store = {
   },
   reset() {
     state = defaults();
-    persist();
-    listeners.forEach((fn) => fn(state));
+    persist(true);
+    notify();
   },
-  // Writes the current state back through migrate (used by tests and the debug tools).
-  reload() {
-    state = load();
-    persist();
-    listeners.forEach((fn) => fn(state));
+  flush() { if (dirty) write(); },
+  // Runs the sanity checks now. A failed check marks the save modified (and keeps it that way).
+  audit() {
+    if (state.flags.modified) return state.flags;
+    const problems = checkState(state);
+    if (problems.length) { store.set({ flags: { modified: true, reasons: problems, at: Date.now() } }); bus.emit('integrity', state.flags); }
+    return state.flags;
+  },
+  isModified: () => !!state.flags.modified,
+  // The last save that passed every check, or null. The game offers it when a save has been modified.
+  backupInfo() {
+    try { const b = JSON.parse(localStorage.getItem(BACKUP_KEY)); return b && signText(b.text) === b.sig ? { at: b.at } : null; } catch { return null; }
+  },
+  restoreBackup() {
+    try {
+      const b = JSON.parse(localStorage.getItem(BACKUP_KEY));
+      if (!b || signText(b.text) !== b.sig) return false;
+      state = { ...migrate(JSON.parse(b.text)), flags: defaultFlags() };
+      persist(true);
+      notify();
+      bus.emit('integrity', state.flags);
+      return true;
+    } catch { return false; }
   },
 };
-persist(); // writes the migrated save straight away
+
+if (!state.flags.modified) persist(true); // writes the migrated, signed save straight away
+else write();
+
+// Never lose the last moments: flush when the tab is hidden or closed.
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (document.hidden) store.flush(); });
+  globalThis.addEventListener?.('pagehide', () => store.flush());
+}

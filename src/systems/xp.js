@@ -61,4 +61,8 @@ export function advance({ xp, level }, amount) {
   return { xp, level, gained: level - start };
 }
 
+// Every XP point a player has ever earned, from their level and the XP inside it (used by the save checks).
+const TOTAL_BEFORE = (() => { const t = [0, 0]; for (let l = 1; l <= X.maxLevel; l++) t.push(t[l] + xpForNext(l)); return t; })();
+export const totalXp = (level, xp) => (TOTAL_BEFORE[Math.min(Math.max(1, level), X.maxLevel)] ?? 0) + Math.max(0, xp);
+
 export const xpModel = { xpForNext, maxLevel, catchXp, questXp, achievementXp, advance };

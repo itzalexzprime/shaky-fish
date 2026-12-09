@@ -13,12 +13,14 @@ export class TournamentDO extends DurableObject {
     this.sql = ctx.storage.sql;
     this.offset = 0;
     this.last = new Map(); // player -> time of the last entry (pacing, in memory)
+    this.hourly = new Map(); // player -> { hour, n } entries sent this hour (in memory)
     ctx.blockConcurrencyWhile(async () => {
       this.sql.exec('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
       this.sql.exec(`CREATE TABLE IF NOT EXISTS scores (
         week INTEGER NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, score INTEGER NOT NULL, ts INTEGER NOT NULL, fish TEXT NOT NULL,
         PRIMARY KEY (week, player))`);
       this.sql.exec('CREATE INDEX IF NOT EXISTS scores_by_week ON scores (week, score DESC, ts)');
+      this.sql.exec('CREATE TABLE IF NOT EXISTS hidden (player TEXT PRIMARY KEY)'); // flagged players: kept out of boards and rankings
       this.sql.exec(`CREATE TABLE IF NOT EXISTS results (
         week INTEGER NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, rank INTEGER NOT NULL, score INTEGER NOT NULL, fish TEXT NOT NULL,
         reward TEXT NOT NULL, claimed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (week, player))`);
@@ -48,7 +50,7 @@ export class TournamentDO extends DurableObject {
     const weeks = this.sql.exec('SELECT DISTINCT week FROM scores WHERE week > ? AND week < ? ORDER BY week', done, current).toArray().map((r) => r.week);
     this.ctx.storage.transactionSync(() => {
       for (const week of weeks) {
-        const rows = this.sql.exec('SELECT player, name, score, ts, fish FROM scores WHERE week = ?', week).toArray();
+        const rows = this.sql.exec('SELECT player, name, score, ts, fish FROM scores WHERE week = ? AND player NOT IN (SELECT player FROM hidden)', week).toArray();
         for (const r of rankScores(rows)) {
           this.sql.exec('INSERT OR IGNORE INTO results (week, player, name, rank, score, fish, reward, claimed) VALUES (?, ?, ?, ?, ?, ?, ?, 0)',
             week, r.player, r.name, r.rank, r.score, r.fish, JSON.stringify(rewardFor(r.rank, this.cfg)));
@@ -71,10 +73,16 @@ export class TournamentDO extends DurableObject {
 
   async submit(player, name, claim, price) {
     this.settle();
+    if (this.sql.exec('SELECT 1 FROM hidden WHERE player = ?', player).toArray().length) return { ok: true, improved: false, ...this.mine(player) }; // flagged: nothing is recorded, nothing is revealed
     const now = this.now();
     const before = this.last.get(player) ?? 0;
     if (Date.now() - before < this.cfg.tournamentMinSubmitMs) return { error: 'too_fast', retryMs: this.cfg.tournamentMinSubmitMs - (Date.now() - before) };
     this.last.set(player, Date.now());
+    const hour = Math.floor(Date.now() / 3600000);
+    const h = this.hourly.get(player);
+    const n = h && h.hour === hour ? h.n + 1 : 1;
+    this.hourly.set(player, { hour, n });
+    if (n > this.cfg.tournamentMaxPerHour) return { error: 'too_many', retryMs: 3600000 - (Date.now() % 3600000) };
     if (this.last.size > 5000) for (const [k, t] of this.last) if (Date.now() - t > 600000) this.last.delete(k);
     const week = weekIdOf(now);
     const cur = this.sql.exec('SELECT score FROM scores WHERE week = ? AND player = ?', week, player).toArray()[0];
@@ -106,8 +114,8 @@ export class TournamentDO extends DurableObject {
     this.settle();
     const now = this.now();
     const week = weekIdOf(now);
-    const rows = this.sql.exec('SELECT name, score, fish FROM scores WHERE week = ? ORDER BY score DESC, ts LIMIT ?', week, this.cfg.tournamentBoardSize).toArray();
-    const entries = this.sql.exec('SELECT COUNT(*) AS n FROM scores WHERE week = ?', week).one().n;
+    const rows = this.sql.exec('SELECT name, score, fish FROM scores WHERE week = ? AND player NOT IN (SELECT player FROM hidden) ORDER BY score DESC, ts LIMIT ?', week, this.cfg.tournamentBoardSize).toArray();
+    const entries = this.sql.exec('SELECT COUNT(*) AS n FROM scores WHERE week = ? AND player NOT IN (SELECT player FROM hidden)', week).one().n;
     const prev = this.sql.exec('SELECT name, score, rank, fish FROM results WHERE week = ? AND rank <= 3 ORDER BY rank', week - 1).toArray();
     return {
       week, startsAt: weekStartOf(week) - this.offset, endsAt: weekEndOf(week) - this.offset, serverTime: Date.now(), entries,
@@ -132,6 +140,12 @@ export class TournamentDO extends DurableObject {
     return { ok: true, week, reward: JSON.parse(r.reward) };
   }
 
+  setHidden(player, hidden) {
+    if (hidden) this.sql.exec('INSERT OR IGNORE INTO hidden (player) VALUES (?)', player);
+    else this.sql.exec('DELETE FROM hidden WHERE player = ?', player);
+    return { ok: true };
+  }
+
   // ---- test-only helpers (only reachable when ALLOW_TEST_HOOKS is "true") ----
   devOffset(ms) {
     this.offset = ms;
@@ -141,7 +155,7 @@ export class TournamentDO extends DurableObject {
   }
 
   devReset() {
-    this.sql.exec('DELETE FROM kv; DELETE FROM scores; DELETE FROM results;');
+    this.sql.exec('DELETE FROM kv; DELETE FROM scores; DELETE FROM results; DELETE FROM hidden;');
     this.offset = 0;
     this.last.clear();
     return { ok: true };

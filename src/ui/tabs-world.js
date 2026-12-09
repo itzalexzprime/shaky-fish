@@ -53,7 +53,8 @@ function nameForm() {
 function connectionBar() {
   const st = net.getStatus();
   const id = getIdentity();
-  const note = st === 'online' ? (hasName() ? `Playing as ${id.name}` : 'Choose a name to join in')
+  const note = st === 'locked' ? 'Your save was changed outside the game, so the leaderboards, tournament, global fish, Sea Titan and profiles are off. Restore the backup in Settings to turn them back on.'
+    : st === 'online' ? (hasName() ? `Playing as ${id.name}` : 'Choose a name to join in')
     : st === 'off' ? 'No world server is set up, so the game is single-player.'
       : st === 'connecting' ? 'Looking for the world server…'
         : 'Cannot reach the world server right now. Everything else still works.';
@@ -167,7 +168,7 @@ export function worldTab(state, ctx) {
   const root = h('div', { class: 'world-root' }, connectionBar());
   if (net.online() && !hasName()) root.append(h('div', { class: 'name-card' }, h('strong', {}, 'Choose a display name'), h('p', { class: 'muted' }, 'Other players see it in announcements, leaderboards and on your profile.'), nameForm()));
   if (!net.online()) {
-    root.append(h('div', { class: 'empty' }, h('h3', {}, net.getStatus() === 'off' ? 'Single-player mode' : 'Offline'),
+    root.append(h('div', { class: 'empty' }, h('h3', {}, net.getStatus() === 'off' ? 'Single-player mode' : net.getStatus() === 'locked' ? 'Online features are off' : 'Offline'),
       h('p', { class: 'muted' }, 'The world features need the server. Fishing, selling, quests, boats and everything else work without it.')));
     return root;
   }

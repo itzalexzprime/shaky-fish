@@ -1,11 +1,12 @@
 import { bus } from '../systems/bus.js';
+import { store } from '../systems/store.js';
 import { getServerUrl } from './config.js';
 import { request } from './api.js';
 import { ensureIdentity, getIdentity, isRegistered, setLocalName, markUnregistered, validateName } from './identity.js';
 
 // The online connection. Everything here is optional: when the server is missing, slow or over its free
 // limits, status becomes 'offline' (or 'off' with no address) and the rest of the game carries on.
-//   status: 'off' (no server address) | 'connecting' | 'online' | 'offline'
+//   status: 'off' (no server address) | 'connecting' | 'online' | 'offline' | 'locked' (the save was modified)
 const POLL_MS = 10000;
 const BACKOFF_MS = [5, 10, 20, 40, 80, 160, 300].map((s) => s * 1000); // after failures, wait longer each time
 
@@ -43,6 +44,7 @@ export async function poll() {
   if (polling) return;
   polling = true;
   try {
+    if (store.isModified()) { world = null; setStatus('locked'); return; }
     if (!getServerUrl()) { setStatus('off'); return; }
     if (typeof document !== 'undefined' && document.hidden) return; // do not spend requests on a hidden tab
     if (status === 'off') setStatus('connecting');
@@ -60,7 +62,7 @@ export async function poll() {
     }
   } finally {
     polling = false;
-    schedule(getServerUrl() ? (failures ? BACKOFF_MS[Math.min(failures - 1, BACKOFF_MS.length - 1)] : POLL_MS) : POLL_MS * 3);
+    schedule(store.isModified() ? POLL_MS * 3 : getServerUrl() ? (failures ? BACKOFF_MS[Math.min(failures - 1, BACKOFF_MS.length - 1)] : POLL_MS) : POLL_MS * 3);
   }
 }
 
@@ -76,6 +78,7 @@ async function afterPoll() {
 export function start() {
   if (started) return;
   started = true;
+  bus.on('integrity', () => { world = null; poll(); bus.emit('world', null); });
   ensureIdentity().then(() => {
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && getServerUrl()) poll(); });
     poll();
@@ -95,11 +98,12 @@ export function reconnect() {
 export const refreshSoon = () => { setTimeout(poll, 300); };
 export const getStatus = () => status;
 export const getWorld = () => world;
-export const online = () => status === 'online';
-export const canAct = () => status === 'online' && isRegistered();
+export const online = () => status === 'online' && !store.isModified();
+export const canAct = () => online() && isRegistered();
 
 export function statusLabel() {
   if (status === 'off') return 'Not set up';
+  if (status === 'locked') return 'Online features are off';
   if (status === 'connecting') return 'Connecting…';
   if (status === 'online') return 'Online';
   return 'Offline';

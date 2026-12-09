@@ -1,6 +1,6 @@
 import { readConfig } from '../../shared/config.js';
 import { validateName, formatCode, parseCode } from '../../shared/names.js';
-import { validateCatch, validateProfile } from '../../shared/validate.js';
+import { validateCatch, validateProfile, HARD_REASONS } from '../../shared/validate.js';
 import { spotById } from '../../shared/world.js';
 import { HttpError, json, corsFor, withHeaders, readBody, keyFromRequest, Buckets, isId, isToken, isInt, safeEqual } from './util.js';
 
@@ -27,6 +27,20 @@ async function playerFrom(request, env) {
   if (!row) throw new HttpError(401, 'not_registered');
   nameCache.set(id, { name: row.name, until: Date.now() + 60000 });
   return { id, name: row.name };
+}
+
+// Flagged players (they failed fair-play checks). Cached in the Worker for a short while so most requests never ask the Durable Object.
+let flaggedCache = { until: 0, ids: [] };
+const flaggedIds = async (env) => {
+  if (flaggedCache.until > Date.now()) return flaggedCache.ids;
+  flaggedCache = { until: Date.now() + 30000, ids: await players(env).flaggedIds() };
+  return flaggedCache.ids;
+};
+const isFlagged = async (env, id) => (await flaggedIds(env)).includes(id);
+async function setFlag(env, id, reason) {
+  const res = await players(env).flag(id, reason);
+  if (!res.error) { await tournament(env).setHidden(id, true); flaggedCache.until = 0; }
+  return res;
 }
 
 function limit(name, burst, perSecond) {
@@ -61,7 +75,7 @@ const ROUTES = [
     return json({ ok: true, publicId: key.id, code: formatCode(key.id), name: v.name });
   } },
 
-  { method: 'GET', path: '/api/state', auth: 'none', run: async ({ env, ctx, request }) => cachedPublic(request, env, ctx, () => world(env).getState()) },
+  { method: 'GET', path: '/api/state', auth: 'none', run: async ({ env, ctx, request }) => cachedPublic(request, env, ctx, async () => world(env).getState(await flaggedIds(env))) },
 
   { method: 'GET', path: '/api/feed', auth: 'none', run: async ({ env, url }) => {
     const before = url.searchParams.get('before');
@@ -73,6 +87,7 @@ const ROUTES = [
 
   { method: 'POST', path: '/api/hook', auth: 'player', run: async ({ env, player, body }) => {
     if (!isId(body.spot) || !spotById[body.spot]) throw new HttpError(400, 'bad_spot');
+    if (await isFlagged(env, player.id)) return json({ hook: null }); // flagged players never hook the global fish
     const res = await world(env).hookRoll(player.id, body.spot);
     if (res.error) throw new HttpError(429, res.error, { retryMs: res.retryMs });
     return json(res);
@@ -105,7 +120,7 @@ const ROUTES = [
     return json(res);
   } },
 
-  { method: 'GET', path: '/api/boss', auth: 'none', run: async ({ env }) => json(await world(env).getBossPublic()) },
+  { method: 'GET', path: '/api/boss', auth: 'none', run: async ({ env }) => json(await world(env).getBossPublic(await flaggedIds(env))) },
 
   { method: 'POST', path: '/api/boss/hit', auth: 'player', run: async ({ env, player, body }) => {
     if (!isInt(body.n, 1, cfg(env).bossMaxStrikesPerHit)) throw new HttpError(400, 'bad_count');
@@ -126,7 +141,14 @@ const ROUTES = [
 
   { method: 'POST', path: '/api/tournament/submit', auth: 'player', run: async ({ env, player, body }) => {
     const v = validateCatch(body.catch);
-    if (!v.ok) throw new HttpError(400, 'bad_catch', { reason: v.reason });
+    if (!v.ok) {
+      // An honest game never sends these. Three in a day flag the player; the entry is refused either way.
+      if (HARD_REASONS.has(v.reason)) {
+        const strike = await players(env).strike(player.id, `impossible tournament entry: ${v.reason}`);
+        if (strike.flagged) await setFlag(env, player.id, `impossible tournament entry: ${v.reason}`);
+      }
+      throw new HttpError(400, 'bad_catch', { reason: v.reason });
+    }
     const res = await tournament(env).submit(player.id, player.name, v.claim, v.price);
     if (res.error) throw new HttpError(429, res.error, { retryMs: res.retryMs });
     return json(res);

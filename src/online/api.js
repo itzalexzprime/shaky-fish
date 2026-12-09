@@ -1,5 +1,6 @@
 import { getServerUrl } from './config.js';
 import { getIdentity } from './identity.js';
+import { store } from '../systems/store.js';
 
 // One place that talks to the server. It never throws: every call returns { ok, status, data }.
 //   status 0   = could not reach the server (offline, wrong address, blocked)
@@ -12,6 +13,7 @@ let blockedUntil = 0;
 export const isBlocked = () => Date.now() < blockedUntil;
 
 export async function request(method, path, { body, auth = true } = {}) {
+  if (store.isModified()) return { ok: false, status: 0, data: { error: 'locked' } }; // a modified save never reaches the server
   const base = getServerUrl();
   if (!base) return { ok: false, status: 0, data: { error: 'no_server' } };
   if (isBlocked()) return { ok: false, status: 429, data: { error: 'slow_down' } };

@@ -1,6 +1,6 @@
 // Where the world server lives. It is optional: with no address the game is fully single-player.
-// Order: ?server=URL in the page address (remembered), then the saved setting, then the build-time
-// VITE_SERVER_URL. Set the build-time one for the GitHub Pages build so players need to do nothing.
+// Order: the saved setting, then the build-time VITE_SERVER_URL. (In dev mode only, ?server=URL in the page address
+// is remembered too. Production builds ignore page-address switches.) Set the build-time one for the GitHub Pages build so players need to do nothing.
 const KEY = 'shakyfish.server';
 
 export function cleanUrl(input) {
@@ -15,8 +15,10 @@ export function cleanUrl(input) {
 
 export function getServerUrl() {
   try {
-    const fromQuery = cleanUrl(new URLSearchParams(globalThis.location?.search ?? '').get('server'));
-    if (fromQuery) { localStorage.setItem(KEY, fromQuery); return fromQuery; }
+    if (import.meta.env?.DEV) {
+      const fromQuery = cleanUrl(new URLSearchParams(globalThis.location?.search ?? '').get('server'));
+      if (fromQuery) { localStorage.setItem(KEY, fromQuery); return fromQuery; }
+    }
     const saved = cleanUrl(localStorage.getItem(KEY));
     if (saved) return saved;
   } catch { /* storage blocked: fall through */ }

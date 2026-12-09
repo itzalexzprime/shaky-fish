@@ -330,6 +330,7 @@ h3.section.first { margin-top: 0; }
 .status-dot.online { background: #4f9a3a; }
 .status-dot.connecting { background: var(--accent); }
 .status-dot.offline { background: #b3402a; }
+.status-dot.locked { background: #b3402a; }
 .name-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
 .name-card strong { font: 500 16px/24px var(--head); }
 .name-card p { margin: 0; }
@@ -355,13 +356,6 @@ h3.section.first { margin-top: 0; }
 .server-row { grid-template-columns: 1fr minmax(160px, 260px) auto; }
 @media (max-width: 720px) { .pop-card { grid-template-columns: 1fr; } .ticker { top: 112px; } .server-row { grid-template-columns: 1fr; } }
 
-/* ---------- debug panel (only with ?debug=1) ---------- */
-.debug { position: absolute; left: 12px; top: 72px; z-index: 40; width: 272px; max-height: 70vh; overflow: auto; padding: 8px 12px; font-size: 12px; }
-.debug summary { font: 500 14px/20px var(--head); cursor: pointer; }
-.debug .row { flex-wrap: wrap; gap: 4px; margin: 4px 0; }
-.debug button, .debug select, .debug input { font: 500 12px/16px var(--body); padding: 4px 8px; border-radius: 4px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
-.debug input { width: 72px; }
-.debug .out { color: var(--muted); font-variant-numeric: tabular-nums; word-break: break-word; }
 
 /* ---------- motion: one curve, short, only transform and opacity ---------- */
 @keyframes fade { from { opacity: 0; } }

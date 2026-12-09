@@ -30,7 +30,7 @@ Pick one:
   npm run build
   ```
 - **Per player.** In the game open Settings, then World server, paste the address and press Save. It is remembered in that browser.
-- **Per visit.** Add `?server=https://shaky-fish-world.YOUR-SUBDOMAIN.workers.dev` to the page address.
+- **While developing.** `npm run dev` also accepts `?server=https://...` in the page address. Production builds ignore page-address switches.
 
 With no address set, or when the server cannot be reached, the game runs offline and says so in the World tab.
 

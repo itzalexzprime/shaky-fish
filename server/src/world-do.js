@@ -76,7 +76,7 @@ export class WorldDO extends DurableObject {
     return Object.fromEntries(this.sql.exec('SELECT * FROM species').toArray().map((r) => [r.id, r]));
   }
 
-  getState() {
+  getState(hide = []) {
     this.maybeRestock();
     const now = this.now();
     const sched = spotsAt(now, this.cfg.moveMinutes);
@@ -91,7 +91,7 @@ export class WorldDO extends DurableObject {
         return { id: s.id, name: s.name, plural: s.plural, total: r.total, left: r.left, gone, spot, spotName: spot ? spotById[spot].name : null, nextMoveAt: sched.nextMoveAt };
       }),
       wake: this.wakePublic(),
-      boss: this.bossPublic(),
+      boss: this.bossPublic(hide),
       zeroBehavior: this.cfg.zeroBehavior,
       restockAt: this.cfg.zeroBehavior === 'restock' ? restockAt : null,
       feed: this.recentFeed(8),
@@ -238,10 +238,12 @@ export class WorldDO extends DurableObject {
     return { value: wake.value, capacity: this.cfg.wakeCapacity, cooldownUntil: wake.cooldownUntil };
   }
 
-  bossPublic() {
+  bossPublic(hide = []) {
     this.settleBoss();
     const boss = this.getBoss();
-    const top = this.sql.exec('SELECT name, damage FROM boss_damage WHERE cycle = ? ORDER BY damage DESC, name LIMIT 5', boss.cycle).toArray();
+    const hidden = new Set(hide);
+    const top = this.sql.exec('SELECT player, name, damage FROM boss_damage WHERE cycle = ? ORDER BY damage DESC, name LIMIT ?', boss.cycle, 5 + hidden.size).toArray()
+      .filter((r) => !hidden.has(r.player)).slice(0, 5).map((r) => ({ name: r.name, damage: r.damage })); // flagged players never show on the board
     const joined = this.sql.exec('SELECT COUNT(*) AS n FROM boss_damage WHERE cycle = ?', boss.cycle).one().n;
     return {
       status: boss.status, cycle: boss.cycle, hp: Math.max(0, boss.hp), maxHp: boss.maxHp, startedAt: boss.startedAt, endsAt: boss.endsAt,
@@ -249,7 +251,7 @@ export class WorldDO extends DurableObject {
     };
   }
 
-  getBossPublic() { return this.bossPublic(); }
+  getBossPublic(hide = []) { return this.bossPublic(hide); }
 
   async addWake(player, n) {
     const credit = this.takeCredit(`wake:${player}`, n, this.cfg.wakeMinCatchMs, this.cfg.wakeMaxBatch, 5);

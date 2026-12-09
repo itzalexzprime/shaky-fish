@@ -3,11 +3,16 @@ import { mutations } from '../src/data/mutations.js';
 import { balance } from '../src/data/balance.js';
 import { priceOf } from '../src/systems/roll.js';
 import { KNOWN_TITLES } from './titles.js';
+import { rods } from '../src/data/rods.js';
 
 // The server cannot see how a catch was rolled, but it can check that what a client claims is possible:
 // a real fish, a weight inside its range, valid mutations, and the right price for them.
 
 const MUTATION_IDS = new Set(mutations.map((m) => m.id));
+const ROD_SLOTS = Object.fromEntries(rods.map((r) => [r.id, r.slots]));
+export const MACHINE_MAX_MUTATIONS = 3; // the mutation machine can reach this many on any rod
+// Reasons that an honest game can never produce. Only these count as strikes; 'size' is soft because weights are rounded to 0.01.
+export const HARD_REASONS = new Set(['shape', 'fish', 'weight', 'secret', 'mutations', 'rod']);
 const fail = (reason) => ({ ok: false, reason });
 
 // Where a weight sits in its fish's range on the same 0..1 scale as the size roll.
@@ -26,7 +31,10 @@ export function validateCatch(c) {
   const size = c.size ?? null;
   if (size !== null && size !== 'tiny' && size !== 'giant' && size !== 'colossal') return fail('size');
   const muts = c.mutations ?? [];
-  if (!Array.isArray(muts) || muts.length > 3) return fail('mutations');
+  if (c.rod != null && !(c.rod in ROD_SLOTS)) return fail('rod');
+  // the rod that made the catch limits the mutations (an older game sends no rod, so it only gets the global cap)
+  const cap = c.rod != null ? Math.max(ROD_SLOTS[c.rod], MACHINE_MAX_MUTATIONS) : 5;
+  if (!Array.isArray(muts) || muts.length > cap) return fail('mutations');
   if (new Set(muts).size !== muts.length) return fail('mutations');
   for (const id of muts) {
     if (!MUTATION_IDS.has(id)) return fail('mutations');
@@ -38,7 +46,7 @@ export function validateCatch(c) {
   if (size === 'giant' && u < balance.size.giantAbove - 0.03) return fail('size');
   if (size === 'colossal' && u < balance.size.colossalAbove - 0.03) return fail('size');
   if (size === 'tiny' && u > balance.size.tinyBelow + 0.03) return fail('size');
-  return { ok: true, fish: f, price: priceOf(f, muts, size, kg), claim: { fishId: f.id, kg: Math.round(kg * 100) / 100, size, mutations: [...muts] } };
+  return { ok: true, fish: f, price: priceOf(f, muts, size, kg), claim: { fishId: f.id, kg: Math.round(kg * 100) / 100, size, mutations: [...muts], ...(c.rod != null ? { rod: c.rod } : {}) } };
 }
 
 export function validateProfile(p) {

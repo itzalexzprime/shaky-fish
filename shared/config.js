@@ -39,6 +39,11 @@ export const DEFAULTS = {
   tournamentBoardSize: 25, // how many rows the leaderboard shows
   profilePutMinMs: 20000, // how often a player may update their public profile
 
+  // ---- fair play ----
+  flagStrikes: 3, // impossible claims a player may send in one window before they are flagged (one slip is never enough)
+  flagStrikeWindowMs: 24 * 60 * 60 * 1000,
+  tournamentMaxPerHour: 30, // an honest client sends an entry only when its best catch improves
+
   // ---- player pacing ----
   nameChangeCooldownMs: 10 * 60 * 1000,
   maxBodyBytes: 4096,
