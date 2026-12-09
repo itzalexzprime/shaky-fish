@@ -10,6 +10,9 @@ import { Reel } from './scenes/Reel.js';
 import { Titan } from './scenes/Titan.js';
 import { initHud } from './ui/hud.js';
 import { initIntegrity } from './ui/integrity.js';
+import { initEvents } from './ui/events.js';
+import { initGifts } from './ui/gifts.js';
+import './online/gifts.js';
 import { start as startOnline } from './online/net.js';
 import { S, LOGICAL_W, LOGICAL_H, sharpText } from './art/scale.js';
 
@@ -29,5 +32,7 @@ const game = new Phaser.Game({
 
 initHud();
 initIntegrity();
+initEvents();
+initGifts();
 startOnline();
 

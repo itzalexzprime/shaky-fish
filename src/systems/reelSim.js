@@ -16,9 +16,9 @@ export function makeReelParams(fish, stats = {}, overrides = {}) {
   return {
     tier,
     behavior,
-    barSize: overrides.barSize ?? R.barSizeByTier[tier],
+    barSize: (overrides.barSize ?? R.barSizeByTier[tier]) * (stats.barMult ?? 1),
     gust: stats.gust ? { seconds: stats.gust, grow: R.gustGrow } : null,
-    fishSpeed: (overrides.fishSpeed ?? R.fishSpeedByTier[tier]) * speedMul,
+    fishSpeed: (overrides.fishSpeed ?? R.fishSpeedByTier[tier]) * speedMul * (stats.fishSpeedMult ?? 1),
     retarget: R.retargetByTier[tier],
     teleportEvery: R.teleportEveryByTier[tier],
     lightning: behavior === 'lightning',

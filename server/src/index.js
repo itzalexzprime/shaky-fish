@@ -43,6 +43,26 @@ async function setFlag(env, id, reason) {
   return res;
 }
 
+// ---- admin access: the ADMIN_KEY secret (npx wrangler secret put ADMIN_KEY), compared in constant time ----
+// Failed tries are slowed down: 5 wrong keys from one address lock it out for 15 minutes, and every failure draws on a shared allowance.
+const adminFails = new Map(); // ip -> { n, until }
+async function adminAuth(request, env) {
+  const ip = request.headers.get('cf-connecting-ip') ?? 'local';
+  const known = adminFails.get(ip);
+  if (known && known.until > Date.now()) throw new HttpError(429, 'locked_out', { retryAfter: Math.ceil((known.until - Date.now()) / 1000) });
+  const given = request.headers.get('x-admin-key') ?? '';
+  const match = !!env.ADMIN_KEY && (await safeEqual(given, env.ADMIN_KEY)); // always runs, whatever the length
+  if (match && given.length >= 16) { adminFails.delete(ip); return ip; }
+  const n = (known?.n ?? 0) + 1;
+  adminFails.set(ip, { n, until: n >= 5 ? Date.now() + 15 * 60000 : 0 });
+  if (adminFails.size > 500) for (const [k, v] of adminFails) if (v.until < Date.now() && v.n < 5) adminFails.delete(k);
+  if (n === 5) await world(env).adminAudit('auth.lockout', { reason: 'five wrong keys' }, ip);
+  const wait = buckets.take('adminfail:all', 20, 1 / 30);
+  if (wait) throw new HttpError(429, 'slow_down', { retryAfter: wait });
+  throw new HttpError(403, 'forbidden');
+}
+const done = (res, status = 400) => { if (res?.error) throw new HttpError(status, res.error, { reason: res.reason }); return json(res); };
+
 function limit(name, burst, perSecond) {
   const wait = buckets.take(name, burst, perSecond);
   if (wait) throw new HttpError(429, 'slow_down', { retryAfter: wait });
@@ -192,15 +212,60 @@ const ROUTES = [
   // everything about me that changes slowly: pending rewards and my part in the current fight
   { method: 'GET', path: '/api/me', auth: 'player', run: async ({ env, player }) => json({ player: { id: player.id, name: player.name, code: formatCode(player.id) }, boss: await world(env).bossMe(player.id) }) },
 
-  // ---- admin: restock a species that has run out (needs the ADMIN_TOKEN secret) ----
-  { method: 'POST', path: '/api/admin/restock', auth: 'admin', run: async ({ env, body }) => {
+  // ---- players: a heartbeat (who is online, and any gifts waiting) and gift claims ----
+  { method: 'POST', path: '/api/ping', auth: 'player', run: async ({ env, player, body }) => {
+    limit(`ping:${player.id}`, 3, 1 / 20);
+    const level = isInt(body.level, 1, 1000) ? body.level : null;
+    return json(await world(env).ping(player.id, player.name, level));
+  } },
+
+  { method: 'POST', path: '/api/gifts/claim', auth: 'player', run: async ({ env, player, body }) => {
+    if (!isInt(body.id, 1, 1e9)) throw new HttpError(400, 'bad_gift');
+    return done(await world(env).claimGift(player.id, body.id), 409);
+  } },
+
+  // ---- admin panel routes: every one needs the ADMIN_KEY and is written to the audit log ----
+  { method: 'GET', path: '/api/admin/overview', auth: 'admin', run: async ({ env }) => json(await world(env).adminOverview(await players(env).listFlagged())) },
+  { method: 'GET', path: '/api/admin/audit', auth: 'admin', run: async ({ env, url }) => json({ audit: await world(env).getAudit(Number(url.searchParams.get('limit') ?? 100) || 100) }) },
+  { method: 'POST', path: '/api/admin/event/start', auth: 'admin', run: async ({ env, body, ip }) => {
+    if (!isId(body.id)) throw new HttpError(400, 'bad_event');
+    if (body.minutes != null && !isInt(body.minutes, 1, 1440)) throw new HttpError(400, 'bad_minutes');
+    return done(await world(env).adminStartEvent(body.id, body.minutes, ip));
+  } },
+  { method: 'POST', path: '/api/admin/event/stop', auth: 'admin', run: async ({ env, body, ip }) => {
+    if (body.id != null && !isId(body.id)) throw new HttpError(400, 'bad_event');
+    return done(await world(env).adminStopEvent(body.id ?? null, ip));
+  } },
+  { method: 'POST', path: '/api/admin/world', auth: 'admin', run: async ({ env, body, ip }) => {
+    if (body.minutes != null && !isInt(body.minutes, 1, 1440)) throw new HttpError(400, 'bad_minutes');
+    return done(await world(env).adminSetWorld({ season: body.season, night: body.night, weather: body.weather, minutes: body.minutes }, ip));
+  } },
+  { method: 'POST', path: '/api/admin/world/clear', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminClearWorld(ip)) },
+  { method: 'POST', path: '/api/admin/fish/spawn', auth: 'admin', run: async ({ env, body, ip }) => done(await world(env).adminSpawnFish(String(body.species), ip)) },
+  { method: 'POST', path: '/api/admin/fish/reset', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminResetCounters(ip)) },
+  { method: 'POST', path: '/api/admin/boss/start', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminStartBoss(ip), 409) },
+  { method: 'POST', path: '/api/admin/announce', auth: 'admin', run: async ({ env, body, ip }) => done(await world(env).adminAnnounce(body.text, ip)) },
+  { method: 'POST', path: '/api/admin/gift', auth: 'admin', run: async ({ env, body, ip }) => done(await world(env).adminCreateGift({ target: body.target, player: body.player ? parseCode(String(body.player)) : undefined, gift: body.gift, note: body.note }, ip)) },
+  { method: 'POST', path: '/api/admin/player/flag', auth: 'admin', run: async ({ env, body, ip }) => {
+    const id = parseCode(String(body.code ?? ''));
+    if (!id) throw new HttpError(400, 'bad_code');
+    if (body.flag === false) {
+      const res = await players(env).unflag(id);
+      if (!res.error) { await tournament(env).setHidden(id, false); flaggedCache.until = 0; }
+      await world(env).adminAudit('player.unflag', { id }, ip);
+      return done(res, 404);
+    }
+    const res = await setFlag(env, id, String(body.reason ?? 'flagged by admin'));
+    await world(env).adminAudit('player.flag', { id, reason: body.reason ?? null }, ip);
+    return done(res, 404);
+  } },
+  { method: 'POST', path: '/api/admin/restock', auth: 'admin', run: async ({ env, body, ip }) => {
     const id = body.species ?? null;
     if (id !== null && !isId(id)) throw new HttpError(400, 'bad_species');
     const amount = body.amount == null ? null : body.amount;
     if (amount !== null && !(Number.isInteger(amount) && amount >= 1 && amount <= 50)) throw new HttpError(400, 'bad_amount');
-    const res = await world(env).restock(id, amount);
-    if (res.error) throw new HttpError(400, res.error);
-    return json(res);
+    await world(env).adminAudit('fish.restock', { species: id, amount }, ip);
+    return done(await world(env).restock(id, amount));
   } },
 
   // ---- test-only: only exist when ALLOW_TEST_HOOKS is "true" (never set it in production) ----
@@ -214,6 +279,8 @@ const ROUTES = [
   { method: 'POST', path: '/api/dev/reset', auth: 'dev', run: async ({ env }) => {
     nameCache.clear();
     buckets.clear();
+    adminFails.clear();
+    flaggedCache.until = 0;
     return json({ world: await world(env).devReset(), players: await players(env).devReset(), tournament: await tournament(env).devReset() });
   } },
 ];
@@ -228,12 +295,11 @@ async function handle(request, env, ctx) {
 
   limit(`ip:${request.headers.get('cf-connecting-ip') ?? 'local'}`, 120, 4);
 
-  let key = null, player = null;
+  let key = null, player = null, ip = null;
   if (route.auth === 'dev') {
     if (env.ALLOW_TEST_HOOKS !== 'true') throw new HttpError(404, 'not_found');
   } else if (route.auth === 'admin') {
-    const token = request.headers.get('x-admin-token') ?? '';
-    if (!env.ADMIN_TOKEN || token.length < 8 || !(await safeEqual(token, env.ADMIN_TOKEN))) throw new HttpError(403, 'forbidden');
+    ip = await adminAuth(request, env);
   } else if (route.auth === 'key') {
     key = await keyFromRequest(request);
   } else if (route.auth === 'player') {
@@ -242,7 +308,7 @@ async function handle(request, env, ctx) {
   }
 
   const body = request.method === 'GET' ? {} : await readBody(request, cfg.maxBodyBytes);
-  return route.run({ env, ctx, request, url, body, key, player });
+  return route.run({ env, ctx, request, url, body, key, player, ip });
 }
 
 export default {

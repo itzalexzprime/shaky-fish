@@ -1,5 +1,6 @@
 import { bus } from '../systems/bus.js';
 import { store } from '../systems/store.js';
+import { applyAdminState } from '../systems/adminState.js';
 import { getServerUrl } from './config.js';
 import { request } from './api.js';
 import { ensureIdentity, getIdentity, isRegistered, setLocalName, markUnregistered, validateName } from './identity.js';
@@ -7,7 +8,7 @@ import { ensureIdentity, getIdentity, isRegistered, setLocalName, markUnregister
 // The online connection. Everything here is optional: when the server is missing, slow or over its free
 // limits, status becomes 'offline' (or 'off' with no address) and the rest of the game carries on.
 //   status: 'off' (no server address) | 'connecting' | 'online' | 'offline' | 'locked' (the save was modified)
-const POLL_MS = 10000;
+const POLL_MS = 30000; // the world state is cached at the edge for a few seconds, so this is enough for events and gifts to land within about half a minute
 const BACKOFF_MS = [5, 10, 20, 40, 80, 160, 300].map((s) => s * 1000); // after failures, wait longer each time
 
 let status = 'off';
@@ -44,7 +45,7 @@ export async function poll() {
   if (polling) return;
   polling = true;
   try {
-    if (store.isModified()) { world = null; setStatus('locked'); return; }
+    if (store.isModified()) { world = null; applyAdminState(null); setStatus('locked'); return; }
     if (!getServerUrl()) { setStatus('off'); return; }
     if (typeof document !== 'undefined' && document.hidden) return; // do not spend requests on a hidden tab
     if (status === 'off') setStatus('connecting');
@@ -52,12 +53,14 @@ export async function poll() {
     if (r.ok && r.data?.species) {
       failures = 0;
       world = r.data;
+      applyAdminState(r.data.admin, r.data.serverTime); // events and world overrides set from the admin panel
       setStatus('online');
       diffFeed(r.data.feed);
       bus.emit('world', world);
       await afterPoll();
     } else {
       failures += 1;
+      applyAdminState(null); // without the server there are no overrides: the normal clock runs
       setStatus('offline');
     }
   } finally {

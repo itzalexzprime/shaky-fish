@@ -1,4 +1,5 @@
 import { balance } from '../data/balance.js';
+import { fx } from './adminState.js';
 
 // How long the line sits in the water before something bites, in seconds.
 // A whole cast takes about 1.9 s more than this (the throw and the "!" pause), so with the numbers in
@@ -7,7 +8,7 @@ export const CAST_OVERHEAD_SECONDS = 1.92;
 
 export function biteWait(rod, bait = null, rng = Math.random) {
   const b = balance.bite;
-  const lure = rod.lure + (bait?.lure ?? 0);
+  const lure = rod.lure + (bait?.lure ?? 0) + fx().lureAdd;
   let wait = (b.minWait + rng() * (b.maxWait - b.minWait)) * Math.max(b.minWaitFactor, 1 - lure * b.lureReductionPerPoint);
   if (rod.effects?.fastBites) wait *= balance.rodPassives.fasterBitesFactor;
   return Math.max(b.floor, wait);

@@ -1,4 +1,6 @@
 import { locationById } from '../data/locations.js';
+import { mutations } from '../data/mutations.js';
+import { fx } from './adminState.js';
 
 // What a rod really does right now, given the time of day, the weather and where you are.
 // Effects on a rod are plain data (see src/data/rods.js); this turns them into numbers.
@@ -17,7 +19,12 @@ export function rodContext(rod, c, location) {
   if (e.luckBonus) luck *= e.luckBonus;
   const boosts = { ...(e.mutBoost ?? {}), ...(c.night ? e.nightBoost ?? {} : {}) };
   if (c.event?.id === 'bloodmoon') boosts.cursed = (boosts.cursed ?? 0) + 12; // the Blood Moon brings out Cursed fish
+  // admin events (see shared/events.js)
+  const ev = fx();
+  luck += ev.luckAdd;
+  for (const [id, n] of Object.entries(ev.mutMult)) boosts[id] = (boosts[id] ?? 1) * n;
+  if (ev.goodMutMult !== 1) for (const m of mutations) if (m.kind === 'good' && !m.needsBoost) boosts[m.id] = (boosts[m.id] ?? 1) * ev.goodMutMult;
   const rareBoost = e.seaKing && locationById(location).water ? e.seaKing : 1;
   const exoticBoost = e.exoticDeep && locationById(location).deep ? e.exoticDeep : 1;
-  return { luck: Math.round(luck), boosts, rareBoost, exoticBoost };
+  return { luck: Math.round(luck), boosts, rareBoost, exoticBoost, fixed: ev.mutSet };
 }

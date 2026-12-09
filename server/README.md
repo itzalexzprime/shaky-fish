@@ -15,7 +15,7 @@ You need a free Cloudflare account and Node 20 or newer.
 1. Install: `cd server && npm install`
 2. Log in once: `npx wrangler login`
 3. Open `wrangler.jsonc` and set `ALLOWED_ORIGINS` to your GitHub Pages address, with no trailing slash, for example `"https://yourname.github.io"`. Several origins can be separated with commas. This is the CORS allow-list: browsers on any other site are refused.
-4. Optional, to be able to restock a species that has run out: `npx wrangler secret put ADMIN_TOKEN` and type a long random value when asked. The secret is never stored in this repository.
+4. Optional, for the local admin panel (`npm run admin` in the game folder): `npx wrangler secret put ADMIN_KEY` and type a long random value (16 characters or more) when asked. The secret is never stored in this repository. Without it every admin route answers 403.
 5. Deploy: `npm run deploy`. Wrangler prints the Worker address, something like `https://shaky-fish-world.YOUR-SUBDOMAIN.workers.dev`.
 
 Check it: open `https://shaky-fish-world.YOUR-SUBDOMAIN.workers.dev/api/health`. It should answer `{"ok":true,...}`.
@@ -39,7 +39,7 @@ With no address set, or when the server cannot be reached, the game runs offline
 Everything in `shared/config.js` can be overridden in `wrangler.jsonc` under `vars`, using the key written in UPPER_SNAKE_CASE. For example `"HOOK_CHANCE": "0.2"` or `"WAKE_CAPACITY": "5000"`.
 
 - `ZERO_BEHAVIOR`: what happens when a global species reaches 0. `gone` (default) keeps it gone until you restock it by hand; `restock` brings some back after `RESTOCK_AFTER_HOURS` (`RESTOCK_AMOUNT` of them).
-- Manual restock: `curl -X POST https://YOUR-WORKER/api/admin/restock -H "x-admin-token: YOUR_TOKEN" -H "content-type: application/json" -d '{"species":"orca","amount":50}'` (omit `species` to restock all).
+- Admin routes (`/api/admin/*`) need the `ADMIN_KEY` in an `x-admin-key` header. Five wrong keys lock an address out for 15 minutes, and every admin action is written to an audit log. The panel in `admin/` (not part of the build, not in git) is the way to use them.
 - Tournament rewards, Titan health and damage, the wake meter size and every rate limit are in the same file.
 
 ## Local development

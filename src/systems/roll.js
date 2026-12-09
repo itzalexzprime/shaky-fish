@@ -3,6 +3,7 @@ import { fish, fishAvailable } from '../data/fish.js';
 import { mutations } from '../data/mutations.js';
 import { locationById } from '../data/locations.js';
 import { junk, treasure } from '../data/junk.js';
+import { fx } from './adminState.js';
 
 // Tier weights for a spot, with luck applied. Tiers with nothing to catch right now get weight 0,
 // so a rare tier that has no fish here simply does not exist instead of stealing a lower fish.
@@ -10,7 +11,8 @@ export function tierWeightsFor({ luck = 0, location, conditions, revealHidden = 
   const loc = locationById(location);
   const base = (zone === 'far' ? loc.far?.tierWeights : loc.tierWeights) ?? balance.tierWeights;
   const present = new Set(fish.filter((f) => fishAvailable(f, { location, conditions, revealHidden, zone })).map((f) => f.tier));
-  return base.map((w, i) => (present.has(i) ? w * (1 + (luck / 100) * i * balance.luckTierScale) * (i >= 2 ? rareBoost : 1) * (i === 6 ? exoticBoost : 1) : 0));
+  const tierMult = fx().tierMult; // admin events such as Mythic Madness
+  return base.map((w, i) => (present.has(i) ? w * (1 + (luck / 100) * i * balance.luckTierScale) * (i >= 2 ? rareBoost : 1) * (i === 6 ? exoticBoost : 1) * (tierMult[i] ?? 1) : 0));
 }
 
 export function rollTier(weights, rng = Math.random) {
@@ -69,7 +71,8 @@ export function rollMutations(slots, opts = {}, rng = Math.random) {
       if (m.onlyLocations && !m.onlyLocations.includes(opts.location)) return false;
       if (m.needsBoost && !opts.boosts?.[m.id]) return false;
       const boost = opts.boosts?.[m.id] ?? 1;
-      return rng() < Math.min(1, (scale * boost) / m.oneIn);
+      const fixed = opts.fixed?.[m.id]; // an event can set a mutation's chance outright (Cosmic Night)
+      return rng() < (fixed != null ? Math.min(1, fixed * scale) : Math.min(1, (scale * boost) / m.oneIn));
     });
     if (!hits.length) break;
     got.push(hits[Math.floor(rng() * hits.length)].id);

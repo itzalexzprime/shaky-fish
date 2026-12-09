@@ -1,6 +1,7 @@
 import { relics } from '../data/relics.js';
 import { enchantById } from '../data/enchants.js';
 import { priceOf } from './roll.js';
+import { fx } from './adminState.js';
 import { fishById } from '../data/fish.js';
 import { store } from './store.js';
 
@@ -63,6 +64,7 @@ export function rollRelicDrops({ tier, c }, rng = Math.random) {
     if (r.event && c.event?.id !== r.event) continue;
     let chance = r.chance;
     if (r.id === 'stardust' && c.event?.id === 'meteor') chance = 0.12;
+    if (r.group !== 'event') chance = Math.min(1, chance * fx().relicMult); // Relic Rain leaves Event relics alone
     if (rng() < chance) out[r.id] = 1;
   }
   return out;

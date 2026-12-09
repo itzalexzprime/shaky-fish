@@ -12,8 +12,9 @@ const YEAR = SEASON * 4;
 const WEATHER_BLOCK = cfg.weatherMinutes * MIN;
 const FADE = cfg.fadeSeconds * 1000;
 
-export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-export const WEATHERS = ['clear', 'rain', 'storm', 'fog', 'snow', 'rainbow'];
+import { SEASONS, WEATHERS } from './world-names.js';
+import { worldForce } from './adminState.js';
+export { SEASONS, WEATHERS };
 export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Seeded random so the same time block always gives the same weather.
@@ -107,8 +108,11 @@ export function conditionsAt(ms, force = {}) {
   const weather = weatherAt(ms);
   const seasonName = force.season ?? season.name;
   let weatherName = force.weather ?? weather.name;
-  if (weatherName === 'snow' && seasonName !== 'winter') weatherName = 'clear';
-  if (weatherName === 'rainbow' && seasonName !== 'spring') weatherName = 'clear';
+  // the natural weather respects the season; a weather the admin forced is shown as asked
+  if (!force.allowAnyWeather || force.weather == null) {
+    if (weatherName === 'snow' && seasonName !== 'winter') weatherName = 'clear';
+    if (weatherName === 'rainbow' && seasonName !== 'spring') weatherName = 'clear';
+  }
   const night = force.night ?? dn.night;
   return {
     ms,
@@ -125,7 +129,7 @@ export function conditionsAt(ms, force = {}) {
 }
 
 export const nowMs = () => Date.now();
-export const conditions = () => conditionsAt(nowMs());
+export const conditions = () => conditionsAt(nowMs(), worldForce());
 
 export function formatLeft(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));

@@ -3,6 +3,7 @@ import { readConfig } from '../../shared/config.js';
 import { GLOBAL_SPECIES, speciesById, spotsAt, spotById, announce } from '../../shared/world.js';
 import { fishById } from '../../src/data/fish.js';
 import { resolveFinalCredit, planRewards } from '../../shared/boss.js';
+import { adminMethods } from './admin-state.js';
 
 // The shared world: how many global fish are left, where they are, the announcement feed.
 // Everything that must be exact (counters, hooks, feed) lives in SQLite. Pacing counters live in memory
@@ -44,6 +45,7 @@ export class WorldDO extends DurableObject {
     for (const s of GLOBAL_SPECIES) {
       this.sql.exec('INSERT OR IGNORE INTO species (id, total, left) VALUES (?, ?, ?)', s.id, s.total, s.total);
     }
+    this.initAdmin();
   }
 
   kvGet(k, fallback = null) {
@@ -77,9 +79,10 @@ export class WorldDO extends DurableObject {
   }
 
   getState(hide = []) {
+    this.tick();
     this.maybeRestock();
     const now = this.now();
-    const sched = spotsAt(now, this.cfg.moveMinutes);
+    const sched = this.schedAt(now);
     const rows = this.speciesRows();
     const restockAt = this.kvGet('restock_at', null);
     return {
@@ -92,6 +95,7 @@ export class WorldDO extends DurableObject {
       }),
       wake: this.wakePublic(),
       boss: this.bossPublic(hide),
+      admin: this.adminPublic(),
       zeroBehavior: this.cfg.zeroBehavior,
       restockAt: this.cfg.zeroBehavior === 'restock' ? restockAt : null,
       feed: this.recentFeed(8),
@@ -115,7 +119,7 @@ export class WorldDO extends DurableObject {
     if (wait) return { error: 'too_fast', retryMs: wait };
     this.maybeRestock();
     const now = this.now();
-    const sched = spotsAt(now, this.cfg.moveMinutes);
+    const sched = this.schedAt(now);
     const rows = this.speciesRows();
     const here = GLOBAL_SPECIES.filter((s) => rows[s.id].left > 0 && sched.spots[s.id] === spot);
     if (!here.length) return { hook: null, reason: 'nothing_here' };
@@ -189,7 +193,7 @@ export class WorldDO extends DurableObject {
     this.addFeed('restock', announce.restock(species, n));
   }
 
-  // Manual restock (needs the ADMIN_TOKEN secret). Only brings back species that are gone.
+  // Manual restock (an admin route). Only brings back species that are gone.
   restock(speciesId, amount) {
     const list = speciesId ? [speciesById[speciesId]].filter(Boolean) : GLOBAL_SPECIES;
     if (!list.length) return { error: 'bad_species' };
@@ -397,7 +401,8 @@ export class WorldDO extends DurableObject {
   }
 
   devReset() {
-    this.sql.exec('DELETE FROM hooks; DELETE FROM catches; DELETE FROM feed; DELETE FROM agonoic; DELETE FROM kv; DELETE FROM boss_damage; DELETE FROM boss_rewards;');
+    this.sql.exec('DELETE FROM hooks; DELETE FROM catches; DELETE FROM feed; DELETE FROM agonoic; DELETE FROM kv; DELETE FROM boss_damage; DELETE FROM boss_rewards; DELETE FROM gifts; DELETE FROM gift_claims; DELETE FROM audit;');
+    this.presence.clear();
     this.credits.clear();
     for (const s of GLOBAL_SPECIES) this.sql.exec('UPDATE species SET left = total, depleted_at = NULL WHERE id = ?', s.id);
     this.pace.clear();
@@ -405,3 +410,5 @@ export class WorldDO extends DurableObject {
     return { ok: true };
   }
 }
+
+Object.assign(WorldDO.prototype, adminMethods);

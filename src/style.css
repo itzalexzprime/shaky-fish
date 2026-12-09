@@ -445,3 +445,12 @@ h3.section.first { margin-top: 0; }
 .menu-head { min-width: 0; }
 .menu-head .tabs { min-width: 0; flex: 0 1 auto; }
 .modal.menu { max-width: 94vw; }
+
+/* ---------- admin events strip ---------- */
+.event-strip { position: absolute; z-index: 6; top: 58px; left: 50%; translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 92vw; pointer-events: none; }
+.event-strip[hidden] { display: none; }
+.event-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; background: var(--page); border: 1px solid var(--line); box-shadow: var(--shadow-s, 0 1px 3px rgba(0,0,0,.18)); font: 500 13px/18px var(--body); color: var(--ink); }
+.event-chip svg { flex: none; }
+.event-chip .event-left { font-variant-numeric: tabular-nums; color: var(--muted); }
+.event-chip.tier-op { border-color: #c8553d; }
+.event-chip.tier-ultra { border-color: #8a5ad0; }

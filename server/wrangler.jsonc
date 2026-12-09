@@ -24,5 +24,5 @@
     "STATE_CACHE_SECONDS": "3"
   }
 
-  // Secrets are NOT stored here. To enable the restock endpoint run:  npx wrangler secret put ADMIN_TOKEN
+  // Secrets are NOT stored here. To turn on the admin panel's routes run:  npx wrangler secret put ADMIN_KEY   (use a long random value, 16 characters or more)
 }

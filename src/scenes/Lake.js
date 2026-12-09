@@ -22,6 +22,7 @@ import { showCatch, showJunk, toast } from '../ui/overlays.js';
 import * as net from '../online/net.js';
 import * as titan from '../online/titan.js';
 import { rodContext } from '../systems/rodEffects.js';
+import { fx } from '../systems/adminState.js';
 
 const BASE_TIP = { x: LAKE.rodTip.x, y: LAKE.rodTip.y };
 
@@ -214,7 +215,7 @@ export class Lake extends Phaser.Scene {
     const rod = currentRod();
     const c = conditions();
     const ctx = rodContext(rod, c, this.loc);
-    const secret = rollSecret();
+    const secret = rollSecret(Math.random, fx().secretOdds ?? undefined);
     if (secret) return secret;
     return pickFish({
       luck: ctx.luck + (this.bait?.luck ?? 0), location: this.loc, zone: this.zone, rareBoost: ctx.rareBoost, exoticBoost: ctx.exoticBoost,
@@ -259,6 +260,7 @@ export class Lake extends Phaser.Scene {
     return {
       control: rod.control, haste: rod.haste, slowDrift: !!e.slowDrift, deepFreeze: !!e.deepFreeze,
       wobble: !!e.wobble, gust: e.gust ?? 0, grip: !!e.grip, immuneLightning: !!e.immuneLightning, intensity: settings.get().shake,
+      barMult: fx().barMult, fishSpeedMult: fx().fishSpeedMult,
     };
   }
 
@@ -267,7 +269,7 @@ export class Lake extends Phaser.Scene {
     bus.emit('state', this.state);
     bus.emit('minigame', true);
     const rod = currentRod();
-    const skip = rod.lure >= balance.shake.skipAtLure || rod.effects.skipShake;
+    const skip = rod.lure + fx().lureAdd >= balance.shake.skipAtLure || rod.effects.skipShake;
     const reel = () => this.scene.launch('Reel', { fish: f, stats: this.reelStats(rod), onDone: (ok) => this.afterReel(f, rod, ok, hook) });
     if (skip) return reel();
     this.scene.launch('Shake', { tier: f.tier, onDone: (ok) => { if (ok) reel(); else { if (hook) net.cancelHook(hook.token); this.finishHook('The fish shook free'); } } });
@@ -289,6 +291,7 @@ export class Lake extends Phaser.Scene {
     if (main.item.mutations.includes('agonoic')) net.reportAgonoic(f.id);
     if (f.secret) net.reportSecret(f.id);
     const bonuses = [];
+    if (fx().doubleCatch && !f.secret) bonuses.push({ f, ...recordCatch(f, rod, {}) }); // Double Trouble: every catch counts twice
     if (rod.effects.bonusFish && Math.random() < balance.economy.bonusFishChance) {
       const bf = pickFish({ luck: rodContext(rod, conditions(), this.loc).luck, location: this.loc, zone: this.zone, conditions: conditions(), maxTier: 1 });
       bonuses.push({ f: bf, ...recordCatch(bf, rod, { bonus: true }) });

@@ -12,7 +12,11 @@ import { achievements, skinById } from '../data/achievements.js';
 import { dailyRewards, MUTATION_SURPRISE_CHANCE } from '../data/daily.js';
 import { store } from './store.js';
 import { bus } from './bus.js';
-import { priceOf, rollMutations, rollSize } from './roll.js';
+import { priceOf, rollMutations, rollSize, displayName } from './roll.js';
+import { fx } from './adminState.js';
+import { chaosRod } from './chaos.js';
+import { relicById } from '../data/relics.js';
+import { enchantById } from '../data/enchants.js';
 import { xpForNext as modelXpForNext, catchXp, questXp, achievementXp, advance } from './xp.js';
 import { rodContext } from './rodEffects.js';
 import { conditions } from './world.js';
@@ -20,7 +24,12 @@ import { locationById } from '../data/locations.js';
 import { spotById } from '../../shared/world.js';
 
 export { rodById };
-export const currentRod = () => { const s = store.get(); return enchantedRod(rodById(s.rod), s.enchants?.[s.rod]); };
+export const currentRod = () => {
+  const s = store.get();
+  const rod = enchantedRod(rodById(s.rod), s.enchants?.[s.rod]);
+  const chaos = fx().chaos; // Itz's Chaos re-rolls the rod's stats on a timer
+  return chaos ? chaosRod(rod, chaos) : rod;
+};
 export const typesCaught = (state = store.get()) => Object.keys(state.book).length;
 export const fishOf = (id) => fishById[id];
 
@@ -112,7 +121,8 @@ export function recordCatch(f, rod, opts = {}) {
   const c = conditions();
   const rolled = rollSize(f);
   const kg = rolled.kg, size = f.secret ? null : rolled.size;
-  const mutationIds = f.secret ? [] : rollMutations(rod.slots, { tier: f.tier, location: state.location, boosts: rodContext(rod, c, state.location).boosts });
+  const rc = rodContext(rod, c, state.location);
+  const mutationIds = f.secret ? [] : rollMutations(rod.slots, { tier: f.tier, location: state.location, boosts: rc.boosts, fixed: rc.fixed });
   const price = priceOf(f, mutationIds, size, kg);
   const drops = { ...rollMaterialDrops({ location: state.location, tier: f.tier, size }), ...(GLOBAL_DROPS[f.id] && opts.fromGlobal ? { [GLOBAL_DROPS[f.id]]: 1 } : {}) };
   const relicDrops = bonus ? {} : rollRelicDrops({ tier: f.tier, c });
@@ -126,7 +136,7 @@ export function recordCatch(f, rod, opts = {}) {
     mutations: [...new Set([...(prev?.mutations ?? []), ...mutationIds])],
   };
 
-  const xpGain = bonus ? 0 : catchXp({ tier: f.tier, secret: !!f.secret, mutations: mutationIds, size, firstCatch, level: state.level, xpMult: opts.xpMult ?? 1 });
+  const xpGain = bonus ? 0 : catchXp({ tier: f.tier, secret: !!f.secret, mutations: mutationIds, size, firstCatch, level: state.level, xpMult: opts.xpMult ?? fx().xpMult });
   const leveled = advance(state, xpGain);
   const book = { ...state.book, [f.id]: entry };
 
@@ -189,14 +199,15 @@ export function sellOne(uid) {
   const state = store.get();
   const item = state.bag.find((i) => i.uid === uid);
   if (!item) return 0;
-  store.set({ bag: state.bag.filter((i) => i.uid !== uid), money: state.money + item.price, stats: { ...state.stats, sold: state.stats.sold + item.price } });
+  const paid = Math.round(item.price * fx().sellMult); // Coin Rain pays more than the tag says
+  store.set({ bag: state.bag.filter((i) => i.uid !== uid), money: state.money + paid, stats: { ...state.stats, sold: state.stats.sold + paid } });
   checkAchievements();
-  return item.price;
+  return paid;
 }
 
 export function sellAll() {
   const state = store.get();
-  const total = state.bag.reduce((sum, i) => sum + i.price, 0);
+  const total = Math.round(state.bag.reduce((sum, i) => sum + i.price, 0) * fx().sellMult);
   if (!state.bag.length) return 0;
   store.set({ bag: [], money: state.money + total, stats: { ...state.stats, sold: state.stats.sold + total } });
   checkAchievements();
@@ -216,7 +227,7 @@ export function locationAccess(loc, state = store.get()) {
   if (r.area && !locationAccess(locationById(r.area), state).ok) return { ok: false, kind: 'area', reason: r.text };
   if (r.level && state.level < r.level) return { ok: false, kind: 'level', reason: r.text ?? `Reach level ${r.level}` };
   if (r.night && !conditions().night) return { ok: false, kind: 'night', reason: `${loc.name} is only open at night` };
-  if (r.elevator && !state.elevator.pass && state.elevator.tokens < 1) return { ok: false, kind: 'elevator', reason: 'You need an elevator token (4,000 D) or the unlimited pass (100,000 D)' };
+  if (r.elevator && !state.elevator.pass && state.elevator.tokens < 1 && !fx().elevatorFree) return { ok: false, kind: 'elevator', reason: 'You need an elevator token (4,000 D) or the unlimited pass (100,000 D)' };
   const missing = (r.quests ?? []).filter((id) => !state.quests[id]?.claimed);
   if (missing.length) return { ok: false, kind: 'quests', reason: r.text };
   return { ok: true };
@@ -236,7 +247,7 @@ export function travelTo(locationId) {
   const access = locationAccess(locationById(locationId), state);
   if (!access.ok) return { ok: false, reason: access.reason };
   const loc = locationById(locationId);
-  const elevator = loc.requires?.elevator && !state.elevator.pass && state.location !== locationId ? { ...state.elevator, tokens: state.elevator.tokens - 1 } : state.elevator;
+  const elevator = loc.requires?.elevator && !state.elevator.pass && !fx().elevatorFree && state.location !== locationId ? { ...state.elevator, tokens: state.elevator.tokens - 1 } : state.elevator;
   store.set({
     elevator,
     location: locationId,
@@ -471,4 +482,50 @@ export function addFriend(friend) {
 export function removeFriend(id) {
   const s = store.get();
   store.set({ friends: s.friends.filter((f) => f.id !== id) });
+}
+
+// ---------------- gifts from the admin panel ----------------
+// The one place a gift becomes part of the save. Everything given is recorded in save.legit, so the fair-play checks let it through.
+// Returns { title, lines } for the "A gift from Itz!" popup.
+export function applyGift(g) {
+  const s = store.get();
+  const fmtN = (n) => Math.round(n).toLocaleString('en-US');
+  switch (g.kind) {
+    case 'money':
+      store.set({ money: s.money + g.amount });
+      return { title: `${fmtN(g.amount)} D`, lines: ['Added to your wallet'] };
+    case 'xp': {
+      const grown = advance(s, g.amount);
+      store.set({ xp: grown.xp, level: grown.level });
+      checkAchievements();
+      return { title: `${fmtN(g.amount)} XP`, lines: [grown.gained ? `You reached level ${grown.level}` : 'Added to your level'] };
+    }
+    case 'rod': {
+      const rod = rodById(g.rodId);
+      if (s.ownedRods.includes(g.rodId)) return { title: rod.name, lines: ['You already own this rod'] };
+      store.set({ ownedRods: [...s.ownedRods, g.rodId], legit: { ...s.legit, rods: [...s.legit.rods, g.rodId] } });
+      checkAchievements();
+      return { title: rod.name, lines: ['A new rod. Find it in the Rods tab'] };
+    }
+    case 'fish': {
+      const f = fishById[g.fishId];
+      const uid = s.nextUid;
+      const item = { uid, fishId: f.id, kg: g.kg, size: g.size ?? null, mutations: g.mutations ?? [], price: priceOf(f, g.mutations ?? [], g.size ?? null, g.kg) };
+      const prev = s.book[f.id];
+      const book = { ...s.book, [f.id]: { caught: (prev?.caught ?? 0) + 1, bestKg: Math.max(prev?.bestKg ?? 0, g.kg), mutations: [...new Set([...(prev?.mutations ?? []), ...item.mutations])] } };
+      store.set({ bag: [...s.bag, item], nextUid: uid + 1, book, legit: { ...s.legit, uids: [...s.legit.uids, uid], fish: s.legit.fish + 1 } });
+      checkAchievements();
+      return { title: displayName(f, item.mutations), lines: [`${g.kg} kg, worth ${fmtN(item.price)} D`, 'Added to your bag'] };
+    }
+    case 'relic': {
+      store.set({ relics: { ...s.relics, [g.relicId]: (s.relics?.[g.relicId] ?? 0) + g.count } });
+      return { title: `${g.count} ${relicById[g.relicId]?.name ?? g.relicId}`, lines: ['Added to your relics'] };
+    }
+    case 'enchant': {
+      store.set({ enchants: { ...s.enchants, [s.rod]: g.enchantId } });
+      return { title: enchantById[g.enchantId]?.name ?? g.enchantId, lines: [`Put on ${rodById(s.rod).name}, the rod in your hands`] };
+    }
+    default:
+      return { title: 'A gift', lines: [] };
+  }
 }
