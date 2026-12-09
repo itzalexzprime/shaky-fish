@@ -20,6 +20,7 @@ const rodIds = new Set(rods.map((r) => r.id));
 const relicIds = new Set(relics.map((r) => r.id));
 const enchantIds = new Set(enchants.map((e) => e.id));
 
+export const CONSOLATION_NOTE = 'A thank-you for the live event from Itz';
 const fail = (error, extra = {}) => ({ error, ...extra });
 const clampMinutes = (m, fallback) => { const n = Number(m ?? fallback); return Number.isFinite(n) ? Math.min(24 * 60, Math.max(1, Math.round(n))) : fallback; };
 
@@ -76,6 +77,7 @@ export const adminMethods = {
     a.events = [...a.events.filter((e) => e.endsAt > now && e.id !== id), { id, startedAt: now, endsAt }];
     this.adminSave(a);
     this.adminAudit('event.start', { id, minutes: Math.round((endsAt - now) / 60000) }, ip);
+    this.maybeConsolation(ip);
     return { ok: true, state: this.adminPublic() };
   },
 
@@ -206,7 +208,24 @@ export const adminMethods = {
     a.giftRev += 1;
     this.adminSave(a);
     this.adminAudit('gift', { id, target, player: target === 'player' ? player : undefined, recipients: ids ? ids.length : 'everyone', payload }, ip);
+    if (target === 'online') this.maybeConsolation(ip);
     return { ok: true, id, recipients: ids ? ids.length : null };
+  },
+
+  // The thank-you: when Itz runs something from the panel (an event, or a gift to everyone online), EVERY player gets a small money gift,
+  // online or not, claimed the next time they play. Players who were online also get the event's own gifts on top. Once per show.
+  // Only panel actions call this, so natural game events (a meteor shower, a Blood Moon) never pay it.
+  maybeConsolation(ip) {
+    const now = this.now();
+    if (now - this.kvGet('consolation_at', 0) < this.cfg.consolationCooldownHours * 3600000) return false;
+    this.kvSet('consolation_at', now);
+    const payload = { kind: 'money', amount: this.cfg.consolationAmount };
+    this.sql.exec('INSERT INTO gifts (ts, kind, ids, payload, note) VALUES (?, ?, ?, ?, ?)', Date.now(), 'money', null, JSON.stringify(payload), CONSOLATION_NOTE);
+    const a = this.adminKv();
+    a.giftRev += 1;
+    this.adminSave(a);
+    this.adminAudit('consolation', { amount: payload.amount }, ip);
+    return true;
   },
 
   eligible(row, player) {

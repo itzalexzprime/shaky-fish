@@ -47,6 +47,9 @@ test('events and world overrides from the panel reach the game, and end when cle
   await sleep(3300); // the public state is cached at the edge for 3 seconds
   await net.poll();
   assert.equal(fx().luckAdd, 5000, 'Ultra Luck is live in the game');
+  for (let i = 0; i < 20 && !popups.some((p) => p.title === '15,000 D'); i++) await sleep(250);
+  assert.ok(popups.some((p) => p.title === '15,000 D'), 'the panel event also brings the 15,000 D thank-you');
+  assert.equal(store.get().money, 15000, 'and it was added to the wallet');
   const c = conditions();
   assert.deepEqual([c.season, c.night, c.weather], ['autumn', true, 'rainbow'], 'forced world, Rainbow in autumn');
   await admin('/api/admin/event/stop', {});
@@ -66,6 +69,7 @@ test('an announcement reaches the game as a banner', async () => {
 
 test('gifts reach the game, are applied through one function, and the save stays clean', async () => {
   const before = store.get();
+  const popupsBefore = popups.length;
   const code = friendCode();
   for (const gift of [{ kind: 'money', amount: 1234567 }, { kind: 'rod', rodId: 'stormcaller' }, { kind: 'fish', fishId: 'cod', size: 'giant', mutations: ['golden', 'greedy', 'shaky', 'electric'] }, { kind: 'xp', amount: 5000 }]) {
     const r = await admin('/api/admin/gift', { target: 'player', player: code, gift, note: 'e2e' });
@@ -73,8 +77,8 @@ test('gifts reach the game, are applied through one function, and the save stays
   }
   await sleep(3300);
   await net.poll(); // the poll sees a new gift revision, pings, and claims
-  for (let i = 0; i < 20 && popups.length < 4; i++) await sleep(250);
-  assert.equal(popups.length, 4, 'one "A gift from Itz!" popup per gift');
+  for (let i = 0; i < 20 && popups.length - popupsBefore < 4; i++) await sleep(250);
+  assert.equal(popups.length - popupsBefore, 4, 'one "A gift from Itz!" popup per gift');
   const s = store.get();
   assert.equal(s.money, before.money + 1234567);
   assert.ok(s.ownedRods.includes('stormcaller') && s.legit.rods.includes('stormcaller'));
@@ -82,10 +86,10 @@ test('gifts reach the game, are applied through one function, and the save stays
   assert.ok(s.level > before.level, '5,000 XP is a few levels at the start');
   assert.deepEqual(checkState(s), [], 'gifts are legit as far as the fair-play checks go');
   assert.equal(store.isModified(), false);
-  assert.ok(popups.every((p) => p.title && p.note === 'e2e'));
+  assert.ok(popups.slice(popupsBefore).every((p) => p.title && p.note === 'e2e'));
   // claimed once: another poll brings nothing new
   await sleep(3300); await net.poll(); await sleep(500);
-  assert.equal(popups.length, 4);
+  assert.equal(popups.length - popupsBefore, 4);
 });
 
 test('a modified save sends nothing to the server and gets no gifts', async () => {

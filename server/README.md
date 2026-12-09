@@ -15,7 +15,7 @@ You need a free Cloudflare account and Node 20 or newer.
 1. Install: `cd server && npm install`
 2. Log in once: `npx wrangler login`
 3. Open `wrangler.jsonc` and set `ALLOWED_ORIGINS` to your GitHub Pages address, with no trailing slash, for example `"https://yourname.github.io"`. Several origins can be separated with commas. This is the CORS allow-list: browsers on any other site are refused.
-4. Optional, for the local admin panel (`npm run admin` in the game folder): `npx wrangler secret put ADMIN_KEY` and type a long random value (16 characters or more) when asked. The secret is never stored in this repository. Without it every admin route answers 403.
+4. Optional, for the local admin panel (`npm run admin` in the game folder): `npx wrangler secret put ADMIN_KEY` and type your password (8 characters or more; longer is safer) when asked. The secret is never stored in this repository. Without it every admin route answers 403.
 5. Deploy: `npm run deploy`. Wrangler prints the Worker address, something like `https://shaky-fish-world.YOUR-SUBDOMAIN.workers.dev`.
 
 Check it: open `https://shaky-fish-world.YOUR-SUBDOMAIN.workers.dev/api/health`. It should answer `{"ok":true,...}`.

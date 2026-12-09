@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { randomKey, publicIdFromKey, formatCode } from '../../shared/names.js';
 import { EVENTS } from '../../shared/events.js';
+import { CONSOLATION_NOTE } from '../../server/src/admin-state.js';
+const real = (gifts) => gifts.filter((g) => g.note !== CONSOLATION_NOTE); // the 15,000 D thank-you is tested on its own
 
 const BASE = process.env.SERVER_URL ?? 'http://127.0.0.1:8788';
 const KEY = process.env.ADMIN_KEY ?? (fs.existsSync('server/.dev.vars') ? /ADMIN_KEY=(\S+)/.exec(fs.readFileSync('server/.dev.vars', 'utf8'))?.[1] : null);
@@ -113,7 +115,7 @@ test('announcements reach the feed', async () => {
 test('gifts: one player, all online, everyone; each kind; claimed once', async () => {
   const me = await newPlayer('Itzfriend');
   const other = await newPlayer('Bystander');
-  assert.equal((await ping(me)).data.gifts.length, 0);
+  assert.equal(real((await ping(me)).data.gifts).length, 0);
 
   const kinds = [
     { kind: 'money', amount: 5000 }, { kind: 'xp', amount: 900 }, { kind: 'rod', rodId: 'stormcaller' },
@@ -123,9 +125,9 @@ test('gifts: one player, all online, everyone; each kind; claimed once', async (
     const r = await call('POST', '/api/admin/gift', { body: { target: 'player', player: me.code, gift, note: 'for you' } });
     assert.equal(r.status, 200, `${gift.kind}: ${JSON.stringify(r.data)}`);
   }
-  const waiting = (await ping(me)).data.gifts;
+  const waiting = real((await ping(me)).data.gifts);
   assert.equal(waiting.length, kinds.length);
-  assert.equal((await ping(other)).data.gifts.length, 0, 'gifts for one player do not reach another');
+  assert.equal(real((await ping(other)).data.gifts).length, 0, 'gifts for one player do not reach another');
   const first = await call('POST', '/api/gifts/claim', { key: me.key, admin: null, body: { id: waiting[waiting.length - 1].id } });
   assert.equal(first.status, 200);
   assert.ok(['money', 'xp', 'rod', 'fish', 'relic', 'enchant'].includes(first.data.gift.kind));
@@ -177,6 +179,40 @@ test('every action is in the audit log', async () => {
   for (const a of ['event.start', 'event.stop', 'world.set', 'world.clear', 'fish.spawn', 'fish.reset', 'boss.start', 'announce', 'gift', 'player.flag', 'player.unflag']) assert.ok(seen.has(a), `no audit entry for ${a}`);
   assert.ok(log.every((a) => a.ts > 0 && a.actor && a.detail));
   assert.equal((await call('GET', '/api/admin/audit', { admin: null })).status, 403);
+});
+
+test('the 15,000 D thank-you: everyone gets it once per panel show, online or not; natural events never pay it', async () => {
+  await call('POST', '/api/dev/reset', { admin: null, body: {} });
+  const online = await newPlayer('Showgoer');
+  const away = await newPlayer('Awayfromkb'); // registered but has not been in the game since: never pings before the show
+  const observer = await newPlayer('Observer');
+  await ping(online); // only this one is "online"
+  assert.equal((await ping(observer)).data.gifts.length, 0, 'nothing happened yet, so nobody is paid (a meteor shower or any natural event does not call the panel)');
+  // the first panel event of the show
+  assert.equal((await call('POST', '/api/admin/event/start', { body: { id: 'luckyhour', minutes: 5 } })).status, 200);
+  await call('POST', '/api/admin/gift', { body: { target: 'online', gift: { kind: 'money', amount: 777 } } });
+  const mine = (await ping(online)).data.gifts;
+  const theirs = (await ping(away)).data.gifts;
+  assert.equal(theirs.length, 1, 'an offline player gets exactly the thank-you and nothing else');
+  assert.equal(theirs[0].note, CONSOLATION_NOTE);
+  const claim = await call('POST', '/api/gifts/claim', { key: away.key, admin: null, body: { id: theirs[0].id } });
+  assert.deepEqual(claim.data.gift, { kind: 'money', amount: 15000 });
+  assert.equal((await call('POST', '/api/gifts/claim', { key: away.key, admin: null, body: { id: theirs[0].id } })).status, 409, 'once');
+  assert.equal(mine.length, 2, 'the online player gets the thank-you AND the gift sent to everyone online');
+  assert.ok(mine.some((g) => g.note === CONSOLATION_NOTE) && mine.some((g) => g.kind === 'money' && g.note !== CONSOLATION_NOTE));
+  // more panel events in the same show do not pay again
+  await call('POST', '/api/admin/event/start', { body: { id: 'xprush', minutes: 5 } });
+  await call('POST', '/api/admin/gift', { body: { target: 'online', gift: { kind: 'xp', amount: 100 } } });
+  assert.equal((await ping(away)).data.gifts.filter((g) => g.note === CONSOLATION_NOTE && g.id !== theirs[0].id).length, 0, 'one thank-you per show');
+  // a later show (12 hours on) pays again, and a player who joins later still gets the current one
+  await call('POST', '/api/dev/time', { admin: null, body: { offsetMs: 13 * 3600000 } });
+  await call('POST', '/api/admin/event/start', { body: { id: 'fastbites', minutes: 5 } });
+  const next = (await ping(away)).data.gifts.filter((g) => g.note === CONSOLATION_NOTE && g.id !== theirs[0].id);
+  assert.equal(next.length, 1, 'the next show pays again');
+  const late = await newPlayer('Latecomer');
+  assert.ok((await ping(late)).data.gifts.some((g) => g.note === CONSOLATION_NOTE));
+  await call('POST', '/api/dev/time', { admin: null, body: { offsetMs: 0 } });
+  assert.ok((await call('GET', '/api/admin/audit?limit=300')).data.audit.some((a) => a.action === 'consolation'));
 });
 
 test('five wrong keys lock the address out, even for the right key; the key itself is never echoed', async () => {

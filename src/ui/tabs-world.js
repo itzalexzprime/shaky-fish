@@ -167,7 +167,7 @@ registerWorldView('feed', 'Feed', feedView);
 export function worldTab(state, ctx) {
   rerender = ctx.rerender;
   const root = h('div', { class: 'world-root' }, connectionBar());
-  if (net.online() && !hasName()) root.append(h('div', { class: 'name-card' }, h('strong', {}, 'Choose a display name'), h('p', { class: 'muted' }, 'Other players see it in announcements, leaderboards and on your profile.'), nameForm()));
+  if (net.online() && !hasName()) root.append(h('div', { class: 'name-card' }, h('strong', {}, 'Choose a display name'), h('p', { class: 'muted' }, "Other players see it in announcements, leaderboards and on your profile. Most online features don't work without it."), nameForm()));
   if (!net.online()) {
     root.append(h('div', { class: 'empty' }, h('h3', {}, net.getStatus() === 'off' ? 'Single-player mode' : net.getStatus() === 'locked' ? 'Online features are off' : 'Offline'),
       h('p', { class: 'muted' }, 'The world features need the server. Fishing, selling, quests, boats and everything else work without it.')));

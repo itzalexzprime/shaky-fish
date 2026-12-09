@@ -44,7 +44,7 @@ async function setFlag(env, id, reason) {
 }
 
 // ---- admin access: the ADMIN_KEY secret (npx wrangler secret put ADMIN_KEY), compared in constant time ----
-// Failed tries are slowed down: 5 wrong keys from one address lock it out for 15 minutes, and every failure draws on a shared allowance.
+// The key must be at least 8 characters (longer is safer). Failed tries are slowed down: 5 wrong keys from one address lock it out for 15 minutes, and every failure draws on a shared allowance.
 const adminFails = new Map(); // ip -> { n, until }
 async function adminAuth(request, env) {
   const ip = request.headers.get('cf-connecting-ip') ?? 'local';
@@ -52,7 +52,7 @@ async function adminAuth(request, env) {
   if (known && known.until > Date.now()) throw new HttpError(429, 'locked_out', { retryAfter: Math.ceil((known.until - Date.now()) / 1000) });
   const given = request.headers.get('x-admin-key') ?? '';
   const match = !!env.ADMIN_KEY && (await safeEqual(given, env.ADMIN_KEY)); // always runs, whatever the length
-  if (match && given.length >= 16) { adminFails.delete(ip); return ip; }
+  if (match && given.length >= 8) { adminFails.delete(ip); return ip; }
   const n = (known?.n ?? 0) + 1;
   adminFails.set(ip, { n, until: n >= 5 ? Date.now() + 15 * 60000 : 0 });
   if (adminFails.size > 500) for (const [k, v] of adminFails) if (v.until < Date.now() && v.n < 5) adminFails.delete(k);
