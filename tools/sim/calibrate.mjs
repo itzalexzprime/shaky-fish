@@ -33,13 +33,14 @@ for (let r = 1; r <= rounds; r++) {
     if (i === 0) return [l, mult];
     const prev = PACE_ANCHORS[i - 1];
     const act = m[l] - (m[prev] ?? 0), want = targetMin(l) - targetMin(prev);
-    worst = Math.max(worst, Math.abs(m[l] - targetMin(l)) / Math.max(1, targetMin(l)));
+    if (l >= 20) worst = Math.max(worst, Math.abs(m[l] - targetMin(l)) / Math.max(1, targetMin(l))); // the first few levels are a handful of catches, too coarse to score
     if (!(act > 0) || !(want > 0)) return [l, mult];
     return [l, mult * Math.pow(act / want, 0.6)]; // slower than target -> more XP
   });
   // Smooth the curve on a log scale so neighbouring anchors cannot fight each other, then keep the best round.
   const logs = next.map(([, v]) => Math.log(v));
-  const smooth = logs.map((v, i) => (i === 0 ? v : 0.5 * v + 0.25 * logs[i - 1] + 0.25 * (logs[Math.min(i + 1, logs.length - 1)])));
+  const w = Number(args.smooth ?? 0.25); // weight given to each neighbour (0 = none)
+  const smooth = logs.map((v, i) => (i === 0 ? v : (1 - 2 * w) * v + w * logs[i - 1] + w * (logs[Math.min(i + 1, logs.length - 1)])));
   const smoothed = next.map(([l], i) => [l, Math.exp(smooth[i])]);
   if (worst < best.worst) best = { worst, pace: pace.map(([l, v]) => [l, v]) };
   console.log(`round ${r}: worst error ${(worst * 100).toFixed(1)}%  ` + [20, 100, 300, 600, 1000].map((l) => `L${l} ${(m[l] / 60).toFixed(1)}h (want ${(targetMin(l) / 60).toFixed(1)}h)`).join('  '));

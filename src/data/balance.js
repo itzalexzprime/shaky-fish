@@ -76,13 +76,15 @@ export const balance = {
     // XP is multiplied by each good mutation (bad ones count as 1). The Agonoic is 1 in 10,000,000, so it pays like it.
     mutationMult: { golden: 1.5, greedy: 1.4, shaky: 1.4, electric: 2, ghost: 2.5, prismatic: 3, cosmic: 4, shocked: 1.8, cursed: 3, agonoic: 25 },
     maxMutationMult: 30,
+    maxLevelsPerReward: 3, // same idea for a single quest or achievement
+    maxLevelsPerCatch: 2, // one catch never pays more than this many levels' worth of XP (keeps early level-ups from stacking up)
     sizeMult: { tiny: 1, giant: 1.5, colossal: 3 },
     // Quests and achievements pay a percent of the current level too.
     questPct: { catch: 40, catchFish: 70, sell: 40, level: 80 },
     achievementPct: 50,
     achievementSkinMult: 2, // achievements that also unlock a rod skin
     // [level, multiplier] anchors, smooth in between (straight lines on a log scale). Written by tools/sim/calibrate.mjs.
-    pace: [[1,1], [5,1.055], [10,1.109], [20,0.953], [35,0.755], [50,0.703], [75,0.719], [100,0.792], [150,0.845], [200,0.721], [250,0.406], [300,0.196], [400,0.158], [500,0.172], [600,0.177], [800,0.197], [1000,0.213]],
+    pace: [[1,1], [5,4.758], [10,1.741], [20,3.501], [35,13.268], [50,3.93], [75,0.555], [100,0.69], [150,0.871], [200,0.607], [250,0.348], [300,0.091], [400,0.18], [500,0.161], [600,0.134], [800,0.183], [1000,0.201]],
   },
 
   economy: { minPrice: 1, bonusFishChance: 0.1 },

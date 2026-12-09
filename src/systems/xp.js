@@ -34,6 +34,7 @@ export function mutationXpMult(ids = []) {
 }
 
 const toXp = (level, pct) => Math.max(1, Math.round((xpForNext(level) * pct * paceAt(level)) / 100));
+const capped = (level, xp) => Math.min(xp, Math.round(xpForNext(level) * X.maxLevelsPerCatch));
 
 // ctx: { tier, secret, mutations, size, firstCatch, level, xpMult }  (xpMult is for events such as XP Rush)
 export function catchXp(ctx, rng = Math.random) {
@@ -41,11 +42,12 @@ export function catchXp(ctx, rng = Math.random) {
   let pct = lo + (hi - lo) * rng();
   if (ctx.firstCatch) pct += X.firstCatchPct[ctx.secret ? 6 : ctx.tier];
   pct *= mutationXpMult(ctx.mutations) * (X.sizeMult[ctx.size] ?? 1) * (ctx.xpMult ?? 1);
-  return toXp(ctx.level, pct);
+  return capped(ctx.level, toXp(ctx.level, pct));
 }
 
-export const questXp = (q, level) => toXp(level, X.questPct[q.type] ?? X.questPct.catch);
-export const achievementXp = (a, level) => toXp(level, X.achievementPct * (a.skin ? X.achievementSkinMult : 1));
+const cappedReward = (level, xp) => Math.min(xp, Math.round(xpForNext(level) * X.maxLevelsPerReward));
+export const questXp = (q, level) => cappedReward(level, toXp(level, X.questPct[q.type] ?? X.questPct.catch));
+export const achievementXp = (a, level) => cappedReward(level, toXp(level, X.achievementPct * (a.skin ? X.achievementSkinMult : 1)));
 
 // Adds XP and rolls over levels. Never lowers a level. Returns the new { xp, level } and how many levels were gained.
 export function advance({ xp, level }, amount) {
