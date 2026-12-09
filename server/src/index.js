@@ -230,7 +230,7 @@ const ROUTES = [
   { method: 'POST', path: '/api/admin/event/start', auth: 'admin', run: async ({ env, body, ip }) => {
     if (!isId(body.id)) throw new HttpError(400, 'bad_event');
     if (body.minutes != null && !isInt(body.minutes, 1, 1440)) throw new HttpError(400, 'bad_minutes');
-    return done(await world(env).adminStartEvent(body.id, body.minutes, ip));
+    return done(await world(env).adminStartEvent(body.id, body.minutes, ip, await players(env).registeredIds()));
   } },
   { method: 'POST', path: '/api/admin/event/stop', auth: 'admin', run: async ({ env, body, ip }) => {
     if (body.id != null && !isId(body.id)) throw new HttpError(400, 'bad_event');
@@ -245,7 +245,7 @@ const ROUTES = [
   { method: 'POST', path: '/api/admin/fish/reset', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminResetCounters(ip)) },
   { method: 'POST', path: '/api/admin/boss/start', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminStartBoss(ip), 409) },
   { method: 'POST', path: '/api/admin/announce', auth: 'admin', run: async ({ env, body, ip }) => done(await world(env).adminAnnounce(body.text, ip)) },
-  { method: 'POST', path: '/api/admin/gift', auth: 'admin', run: async ({ env, body, ip }) => done(await world(env).adminCreateGift({ target: body.target, player: body.player ? parseCode(String(body.player)) : undefined, gift: body.gift, note: body.note }, ip)) },
+  { method: 'POST', path: '/api/admin/gift', auth: 'admin', run: async ({ env, body, ip }) => done(await world(env).adminCreateGift({ target: body.target, player: body.player ? parseCode(String(body.player)) : undefined, gift: body.gift, note: body.note, registered: body.target === 'online' ? await players(env).registeredIds() : [] }, ip)) },
   { method: 'POST', path: '/api/admin/player/flag', auth: 'admin', run: async ({ env, body, ip }) => {
     const id = parseCode(String(body.code ?? ''));
     if (!id) throw new HttpError(400, 'bad_code');
@@ -259,6 +259,7 @@ const ROUTES = [
     await world(env).adminAudit('player.flag', { id, reason: body.reason ?? null }, ip);
     return done(res, 404);
   } },
+  { method: 'POST', path: '/api/admin/consolation/freeze', auth: 'admin', run: async ({ env, ip }) => done(await world(env).freezeLegacyConsolation(await players(env).registeredIds(), ip)) },
   { method: 'POST', path: '/api/admin/restock', auth: 'admin', run: async ({ env, body, ip }) => {
     const id = body.species ?? null;
     if (id !== null && !isId(id)) throw new HttpError(400, 'bad_species');

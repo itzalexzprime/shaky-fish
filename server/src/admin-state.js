@@ -20,7 +20,8 @@ const rodIds = new Set(rods.map((r) => r.id));
 const relicIds = new Set(relics.map((r) => r.id));
 const enchantIds = new Set(enchants.map((e) => e.id));
 
-export const CONSOLATION_NOTE = 'A thank-you for the live event from Itz';
+export const CONSOLATION_NOTE = "You missed Itz's live event, so here is a thank-you";
+const SHOW_MIN_WINDOW_MS = 5 * 60000; // a show counts as "seen" by anyone who checks in within this long of it starting, even for a 1-minute event
 const fail = (error, extra = {}) => ({ error, ...extra });
 const clampMinutes = (m, fallback) => { const n = Number(m ?? fallback); return Number.isFinite(n) ? Math.min(24 * 60, Math.max(1, Math.round(n))) : fallback; };
 
@@ -68,7 +69,7 @@ export const adminMethods = {
   },
 
   // ---- events ----
-  adminStartEvent(id, minutes, ip) {
+  adminStartEvent(id, minutes, ip, registered = []) {
     const def = eventById[id];
     if (!def) return fail('bad_event');
     const a = this.adminKv();
@@ -77,7 +78,7 @@ export const adminMethods = {
     a.events = [...a.events.filter((e) => e.endsAt > now && e.id !== id), { id, startedAt: now, endsAt }];
     this.adminSave(a);
     this.adminAudit('event.start', { id, minutes: Math.round((endsAt - now) / 60000) }, ip);
-    this.maybeConsolation(ip);
+    this.maybeConsolation(ip, Math.max(endsAt, now + SHOW_MIN_WINDOW_MS), registered);
     return { ok: true, state: this.adminPublic() };
   },
 
@@ -190,7 +191,7 @@ export const adminMethods = {
     }
   },
 
-  adminCreateGift({ target, player, gift, note }, ip) {
+  adminCreateGift({ target, player, gift, note, registered = [] }, ip) {
     const payload = this.buildGift(gift);
     if (payload.error) return payload;
     let ids = null;
@@ -208,24 +209,41 @@ export const adminMethods = {
     a.giftRev += 1;
     this.adminSave(a);
     this.adminAudit('gift', { id, target, player: target === 'player' ? player : undefined, recipients: ids ? ids.length : 'everyone', payload }, ip);
-    if (target === 'online') this.maybeConsolation(ip);
+    if (target === 'online') this.maybeConsolation(ip, this.now() + SHOW_MIN_WINDOW_MS, registered);
     return { ok: true, id, recipients: ids ? ids.length : null };
   },
 
-  // The thank-you: when Itz runs something from the panel (an event, or a gift to everyone online), EVERY player gets a small money gift,
-  // online or not, claimed the next time they play. Players who were online also get the event's own gifts on top. Once per show.
+  // The thank-you is ONLY for players who were not online while Itz's panel event ran: when they come back they get a small money gift.
+  // Anyone who checks in while the show is on (its "window": from the first event until the last one ends, at least 5 minutes) saw it,
+  // so they are marked as having already collected it and never see it. One thank-you per show (a new one only after the cooldown).
   // Only panel actions call this, so natural game events (a meteor shower, a Blood Moon) never pay it.
-  maybeConsolation(ip) {
+  maybeConsolation(ip, windowEnd, registered = []) {
     const now = this.now();
-    if (now - this.kvGet('consolation_at', 0) < this.cfg.consolationCooldownHours * 3600000) return false;
-    this.kvSet('consolation_at', now);
+    const show = this.kvGet('show', null); // { giftId, startedAt, until }
+    if (show && now - show.startedAt < this.cfg.consolationCooldownHours * 3600000) {
+      if (windowEnd > show.until) this.kvSet('show', { ...show, until: windowEnd }); // the same show carries on: its window grows
+      return false;
+    }
     const payload = { kind: 'money', amount: this.cfg.consolationAmount };
-    this.sql.exec('INSERT INTO gifts (ts, kind, ids, payload, note) VALUES (?, ?, ?, ?, ?)', Date.now(), 'money', null, JSON.stringify(payload), CONSOLATION_NOTE);
+    // only players who already exist and are NOT online right now can ever collect it (new accounts made afterwards cannot farm it)
+    const here = new Set(this.onlinePlayers().map((p) => p.id));
+    const ids = registered.filter((id) => !here.has(id)).slice(0, 5000);
+    this.sql.exec('INSERT INTO gifts (ts, kind, ids, payload, note) VALUES (?, ?, ?, ?, ?)', Date.now(), 'money', JSON.stringify(ids), JSON.stringify(payload), CONSOLATION_NOTE);
+    const giftId = this.sql.exec('SELECT MAX(id) AS id FROM gifts').one().id;
+    this.kvSet('show', { giftId, startedAt: now, until: windowEnd });
     const a = this.adminKv();
     a.giftRev += 1;
     this.adminSave(a);
-    this.adminAudit('consolation', { amount: payload.amount }, ip);
+    this.adminAudit('consolation', { amount: payload.amount, giftId }, ip);
     return true;
+  },
+
+  // One-off repair: a thank-you made by the first version was open to everyone, including accounts made afterwards. This closes it to the
+  // players registered right now (the ones who exist and have not collected it yet keep it).
+  freezeLegacyConsolation(registered, ip) {
+    const res = this.sql.exec("UPDATE gifts SET ids = ? WHERE ids IS NULL AND kind = 'money' AND note = 'A thank-you for the live event from Itz'", JSON.stringify(registered.slice(0, 5000)));
+    this.adminAudit('consolation.freeze', { rows: res.rowsWritten ?? 0, players: registered.length }, ip);
+    return { ok: true };
   },
 
   eligible(row, player) {
@@ -253,6 +271,9 @@ export const adminMethods = {
   // ---- who is playing ----
   ping(player, name, level) {
     this.tick();
+    // checking in while a show is on means seeing it: no thank-you for this player (they are marked as having collected it)
+    const show = this.kvGet('show', null);
+    if (show && this.now() < show.until) this.sql.exec('INSERT OR IGNORE INTO gift_claims (gift, player) VALUES (?, ?)', show.giftId, player);
     const now = Date.now();
     this.presence.set(player, { name, level: Number.isInteger(level) ? level : null, at: now });
     if (this.presence.size > 2000) for (const [k, v] of this.presence) if (now - v.at > 10 * 60000) this.presence.delete(k);

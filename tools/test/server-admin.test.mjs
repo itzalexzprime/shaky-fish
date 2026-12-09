@@ -181,36 +181,45 @@ test('every action is in the audit log', async () => {
   assert.equal((await call('GET', '/api/admin/audit', { admin: null })).status, 403);
 });
 
-test('the 15,000 D thank-you: everyone gets it once per panel show, online or not; natural events never pay it', async () => {
+test('the 15,000 D thank-you is ONLY for players who were offline for the whole show', async () => {
   await call('POST', '/api/dev/reset', { admin: null, body: {} });
+  const thanks = (gifts) => gifts.filter((g) => g.note === CONSOLATION_NOTE);
   const online = await newPlayer('Showgoer');
-  const away = await newPlayer('Awayfromkb'); // registered but has not been in the game since: never pings before the show
+  const away = await newPlayer('Awayfromkb'); // registered, but not in the game during the show: never pings until it is over
   const observer = await newPlayer('Observer');
-  await ping(online); // only this one is "online"
-  assert.equal((await ping(observer)).data.gifts.length, 0, 'nothing happened yet, so nobody is paid (a meteor shower or any natural event does not call the panel)');
-  // the first panel event of the show
+  await ping(online); // the only one online when the show starts
+  assert.equal(thanks((await ping(observer)).data.gifts).length, 0, 'nothing is paid before a panel event (a natural meteor shower never calls the panel)');
+  // the show: a panel event and a gift to everyone online
   assert.equal((await call('POST', '/api/admin/event/start', { body: { id: 'luckyhour', minutes: 5 } })).status, 200);
-  await call('POST', '/api/admin/gift', { body: { target: 'online', gift: { kind: 'money', amount: 777 } } });
+  assert.equal((await call('POST', '/api/admin/gift', { body: { target: 'online', gift: { kind: 'money', amount: 777 } } })).status, 200);
+  // the player who was online gets the event gift and NO thank-you
   const mine = (await ping(online)).data.gifts;
-  const theirs = (await ping(away)).data.gifts;
-  assert.equal(theirs.length, 1, 'an offline player gets exactly the thank-you and nothing else');
-  assert.equal(theirs[0].note, CONSOLATION_NOTE);
-  const claim = await call('POST', '/api/gifts/claim', { key: away.key, admin: null, body: { id: theirs[0].id } });
-  assert.deepEqual(claim.data.gift, { kind: 'money', amount: 15000 });
-  assert.equal((await call('POST', '/api/gifts/claim', { key: away.key, admin: null, body: { id: theirs[0].id } })).status, 409, 'once');
-  assert.equal(mine.length, 2, 'the online player gets the thank-you AND the gift sent to everyone online');
-  assert.ok(mine.some((g) => g.note === CONSOLATION_NOTE) && mine.some((g) => g.kind === 'money' && g.note !== CONSOLATION_NOTE));
-  // more panel events in the same show do not pay again
+  assert.equal(thanks(mine).length, 0, 'someone who was online for the event gets no 15,000 D');
+  assert.equal(mine.length, 1, 'but still gets the gift sent to everyone online');
+  // someone who logs in while the show is still running saw it too: no thank-you, now or later
+  const visitor = await newPlayer('Visitor');
+  assert.equal(thanks((await ping(visitor)).data.gifts).length, 0, 'logging in during the show means seeing it');
+  // more panel events in the same show do not start another one
   await call('POST', '/api/admin/event/start', { body: { id: 'xprush', minutes: 5 } });
-  await call('POST', '/api/admin/gift', { body: { target: 'online', gift: { kind: 'xp', amount: 100 } } });
-  assert.equal((await ping(away)).data.gifts.filter((g) => g.note === CONSOLATION_NOTE && g.id !== theirs[0].id).length, 0, 'one thank-you per show');
-  // a later show (12 hours on) pays again, and a player who joins later still gets the current one
-  await call('POST', '/api/dev/time', { admin: null, body: { offsetMs: 13 * 3600000 } });
+  // the show is over (20 minutes later)
+  await call('POST', '/api/dev/time', { admin: null, body: { offsetMs: 25 * 60000 } });
+  const back = (await ping(away)).data.gifts;
+  assert.equal(back.length, 1, 'a player who was offline for the whole show gets exactly the thank-you and nothing else');
+  assert.equal(back[0].note, CONSOLATION_NOTE);
+  const claim = await call('POST', '/api/gifts/claim', { key: away.key, admin: null, body: { id: back[0].id } });
+  assert.deepEqual(claim.data.gift, { kind: 'money', amount: 15000 });
+  assert.equal((await call('POST', '/api/gifts/claim', { key: away.key, admin: null, body: { id: back[0].id } })).status, 409, 'once');
+  assert.equal(thanks((await ping(online)).data.gifts).length, 0, 'still nothing for the one who was online');
+  assert.equal(thanks((await ping(visitor)).data.gifts).length, 0, 'still nothing for the one who logged in during the show');
+  assert.equal(thanks((await ping(observer)).data.gifts).length, 0, 'the observer pinged before the show, so was not offline either... and never sees it as new');
+  const late = await newPlayer('Latecomer'); // made an account after the show started: was never part of it, so no free money from new accounts
+  assert.equal(thanks((await ping(late)).data.gifts).length, 0, 'accounts created after the show started never get the thank-you');
+  // a later show (12+ hours on) pays again, to whoever misses that one
+  const away2 = await newPlayer('Awayagain'); // registered, stays away for the second show
+  await call('POST', '/api/dev/time', { admin: null, body: { offsetMs: 14 * 3600000 } });
   await call('POST', '/api/admin/event/start', { body: { id: 'fastbites', minutes: 5 } });
-  const next = (await ping(away)).data.gifts.filter((g) => g.note === CONSOLATION_NOTE && g.id !== theirs[0].id);
-  assert.equal(next.length, 1, 'the next show pays again');
-  const late = await newPlayer('Latecomer');
-  assert.ok((await ping(late)).data.gifts.some((g) => g.note === CONSOLATION_NOTE));
+  await call('POST', '/api/dev/time', { admin: null, body: { offsetMs: 14 * 3600000 + 20 * 60000 } });
+  assert.equal(thanks((await ping(away2)).data.gifts).length, 1, 'the next show pays again, to someone who missed it');
   await call('POST', '/api/dev/time', { admin: null, body: { offsetMs: 0 } });
   assert.ok((await call('GET', '/api/admin/audit?limit=300')).data.audit.some((a) => a.action === 'consolation'));
 });

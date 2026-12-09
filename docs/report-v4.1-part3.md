@@ -19,6 +19,12 @@ The Worker holds the state (active events, world override, spawn override, gifts
 clock-based conditions run. Gifts arrive through a heartbeat (`POST /api/ping`, about every 2 minutes, and straight away when the gift revision
 changes), are claimed once each, and go through the single `applyGift` function in `src/systems/actions.js`. The popup says "A gift from Itz!".
 
+## The 15,000 D thank-you
+Only for players who were **not online at any point during a show** you run from the panel (an event, or a gift to everyone online). They collect it the next
+time they play. Anyone who checks in while the show is on (from the first event until the last one ends, at least 5 minutes) saw it and never gets it.
+It is paid once per show (a new one only 12 hours later), only from panel actions (never for a natural meteor shower or Blood Moon), and only to players
+registered before the show started, so new accounts cannot farm it. Numbers: `consolationAmount` and `consolationCooldownHours` in `shared/config.js`.
+
 ## What the panel does
 Dashboard, Events, World, Global fish, Gifts, Announcements, Players, Sunday show, Audit log (see `admin/README.md`).
 The 15 events live in one data file shared by the game, the Worker and the panel: `shared/events.js` (durations, icons, effects).

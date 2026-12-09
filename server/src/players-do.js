@@ -78,6 +78,11 @@ export class PlayersDO extends DurableObject {
     return { ok: true };
   }
 
+  // Everyone registered (and not flagged) right now: the thank-you is only for players who already existed when a show started.
+  registeredIds() {
+    return this.sql.exec('SELECT id FROM players WHERE flagged = 0').toArray().map((r) => r.id);
+  }
+
   flaggedIds() {
     return this.sql.exec('SELECT id FROM players WHERE flagged = 1').toArray().map((r) => r.id);
   }

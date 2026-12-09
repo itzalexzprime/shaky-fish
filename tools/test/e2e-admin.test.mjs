@@ -47,9 +47,9 @@ test('events and world overrides from the panel reach the game, and end when cle
   await sleep(3300); // the public state is cached at the edge for 3 seconds
   await net.poll();
   assert.equal(fx().luckAdd, 5000, 'Ultra Luck is live in the game');
-  for (let i = 0; i < 20 && !popups.some((p) => p.title === '15,000 D'); i++) await sleep(250);
-  assert.ok(popups.some((p) => p.title === '15,000 D'), 'the panel event also brings the 15,000 D thank-you');
-  assert.equal(store.get().money, 15000, 'and it was added to the wallet');
+  await sleep(1500);
+  assert.ok(!popups.some((p) => p.title === '15,000 D'), 'the player was online for the event, so no 15,000 D thank-you');
+  assert.equal(store.get().money, 0);
   const c = conditions();
   assert.deepEqual([c.season, c.night, c.weather], ['autumn', true, 'rainbow'], 'forced world, Rainbow in autumn');
   await admin('/api/admin/event/stop', {});

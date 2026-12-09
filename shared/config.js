@@ -45,7 +45,7 @@ export const DEFAULTS = {
   tournamentMaxPerHour: 30, // an honest client sends an entry only when its best catch improves
 
   // ---- admin events (the panel) ----
-  consolationAmount: 15000, // everyone, online or not, gets this once per show that Itz runs from the panel (never for natural game events)
+  consolationAmount: 15000, // players who were NOT online during a show that Itz runs from the panel get this when they return (never for natural game events)
   consolationCooldownHours: 12, // one show = one thank-you: another panel event within this long does not pay again
 
   // ---- player pacing ----
