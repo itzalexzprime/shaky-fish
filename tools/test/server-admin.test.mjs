@@ -224,6 +224,30 @@ test('the 15,000 D thank-you is ONLY for players who were offline for the whole 
   assert.ok((await call('GET', '/api/admin/audit?limit=300')).data.audit.some((a) => a.action === 'consolation'));
 });
 
+test('joining an event late still gets it; only missing all of it pays the thank-you', async () => {
+  await call('POST', '/api/dev/reset', { admin: null, body: {} });
+  const thanks = (r) => r.data.gifts.filter((g) => g.note === CONSOLATION_NOTE);
+  const late = await newPlayer('Lateone');
+  const missed = await newPlayer('Missedit');
+  await call('POST', '/api/admin/event/start', { body: { id: 'luckyhour', minutes: 60 } });
+  // half way through: the event is still handed out, and arriving now counts as being there
+  await call('POST', '/api/dev/time', { admin: null, body: { offsetMs: 30 * 60000 } });
+  const seen = await ping(late);
+  assert.ok(seen.data.admin.events.some((e) => e.id === 'luckyhour'), 'a late joiner gets the running event');
+  assert.equal(thanks(seen).length, 0);
+  // stopped early: whoever arrives afterwards skipped the whole event
+  await call('POST', '/api/admin/event/stop', { body: { id: 'luckyhour' } });
+  await call('POST', '/api/dev/time', { admin: null, body: { offsetMs: 31 * 60000 } });
+  assert.equal(thanks(await ping(missed)).length, 1, 'arriving after Stop means the whole event was missed');
+  // a short event is over when it is over, not five minutes later
+  await call('POST', '/api/dev/reset', { admin: null, body: {} });
+  const afterwards = await newPlayer('Afterwards');
+  await call('POST', '/api/admin/event/start', { body: { id: 'fastbites', minutes: 1 } });
+  await call('POST', '/api/dev/time', { admin: null, body: { offsetMs: 3 * 60000 } });
+  assert.equal(thanks(await ping(afterwards)).length, 1, 'a 1-minute event is missed by someone arriving at minute 3');
+  await call('POST', '/api/dev/time', { admin: null, body: { offsetMs: 0 } });
+});
+
 test('five wrong keys lock the address out, even for the right key; the key itself is never echoed', async () => {
   await call('POST', '/api/dev/reset', { admin: null, body: {} });
   for (let i = 0; i < 5; i++) assert.equal((await call('GET', '/api/admin/overview', { admin: `wrong-key-number-${i}-padding` })).status, 403);

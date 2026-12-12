@@ -22,7 +22,7 @@ const relicIds = new Set(relics.map((r) => r.id));
 const enchantIds = new Set(enchants.map((e) => e.id));
 
 export const CONSOLATION_NOTE = "You missed Itz's live event, so here is a thank-you";
-const SHOW_MIN_WINDOW_MS = 5 * 60000; // a show counts as "seen" by anyone who checks in within this long of it starting, even for a 1-minute event
+const GIFT_SHOW_WINDOW_MS = 5 * 60000; // a gift to everyone online, sent with no event running, counts as a show this long
 const fail = (error, extra = {}) => ({ error, ...extra });
 const clampMinutes = (m, fallback) => { const n = Number(m ?? fallback); return Number.isFinite(n) ? Math.min(24 * 60, Math.max(1, Math.round(n))) : fallback; };
 
@@ -81,7 +81,7 @@ export const adminMethods = {
     a.events = [...a.events.filter((e) => e.endsAt > now && e.id !== id), { id, startedAt: now, endsAt }];
     this.adminSave(a);
     this.adminAudit('event.start', { id, minutes: Math.round((endsAt - now) / 60000) }, ip);
-    this.maybeConsolation(ip, Math.max(endsAt, now + SHOW_MIN_WINDOW_MS), registered);
+    this.maybeConsolation(ip, endsAt, registered); // being there = checking in while an event is actually running
     return { ok: true, state: this.adminPublic() };
   },
 
@@ -90,6 +90,7 @@ export const adminMethods = {
     const before = a.events.length;
     a.events = id ? a.events.filter((e) => e.id !== id) : [];
     this.adminSave(a);
+    this.closeShow(a.events);
     this.adminAudit('event.stop', { id: id ?? 'all', stopped: before - a.events.length }, ip);
     return { ok: true, state: this.adminPublic() };
   },
@@ -212,12 +213,12 @@ export const adminMethods = {
     a.giftRev += 1;
     this.adminSave(a);
     this.adminAudit('gift', { id, target, player: target === 'player' ? player : undefined, recipients: ids ? ids.length : 'everyone', payload }, ip);
-    if (target === 'online') this.maybeConsolation(ip, this.now() + SHOW_MIN_WINDOW_MS, registered);
+    if (target === 'online') this.maybeConsolation(ip, this.now() + GIFT_SHOW_WINDOW_MS, registered);
     return { ok: true, id, recipients: ids ? ids.length : null };
   },
 
   // The thank-you is ONLY for players who were not online while Itz's panel event ran: when they come back they get a small money gift.
-  // Anyone who checks in while the show is on (its "window": from the first event until the last one ends, at least 5 minutes) saw it,
+  // Anyone who checks in while the show is on (its "window": from the first event until the last one ends or is stopped) saw it,
   // so they are marked as having already collected it and never see it. One thank-you per show (a new one only after the cooldown).
   // Only panel actions call this, so natural game events (a meteor shower, a Blood Moon) never pay it.
   maybeConsolation(ip, windowEnd, registered = []) {
@@ -239,6 +240,14 @@ export const adminMethods = {
     this.adminSave(a);
     this.adminAudit('consolation', { amount: payload.amount, giftId }, ip);
     return true;
+  },
+
+  // After Stop, the show lasts only as long as what is still running: arriving later means the whole event was missed.
+  closeShow(events) {
+    const show = this.kvGet('show', null);
+    if (!show) return;
+    const until = Math.max(this.now(), ...events.map((e) => e.endsAt));
+    if (until < show.until) this.kvSet('show', { ...show, until });
   },
 
   // One-off repair: a thank-you made by the first version was open to everyone, including accounts made afterwards. This closes it to the
