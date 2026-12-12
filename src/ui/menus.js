@@ -12,6 +12,7 @@ import { store } from '../systems/store.js';
 import { bus } from '../systems/bus.js';
 import { conditions, cap, formatLeft } from '../systems/world.js';
 import { friendPicker } from './tabs-invite.js';
+import { baitPanel, equippedBaitLine } from './baits.js';
 import { sellOne, sellAll, buyRod, equipRod, rodAccess, travelTo, selectBait, shelfAdd, buyBoat, equipBoat, boatAccess, setZone, locationAccess, climbStairs, SHELF_SIZE } from '../systems/actions.js';
 import { boats } from '../data/boats.js';
 import { baits } from '../data/bait.js';
@@ -87,7 +88,7 @@ const meter = (label, value, max, suffix = '') => h('div', { class: 'meter' },
   h('b', {}, `${value}${suffix}`));
 
 function rodsTab(state) {
-  return h('div', { class: 'list stagger' }, stagger(rods.map((r) => {
+  const cards = stagger(rods.map((r) => {
     const access = rodAccess(r, state);
     const equipped = state.rod === r.id;
     const owned = access.kind === 'owned';
@@ -107,8 +108,10 @@ function rodsTab(state) {
         meter('Control', r.control, MAX.control), meter('Haste', r.haste, MAX.haste, '%')),
       r.passive ? h('p', { class: 'passive' }, `${r.passive.name}: ${r.passive.text}`) : null,
       r.friendship && owned ? friendPicker(state) : null,
+      equipped ? equippedBaitLine(state) : null,
       h('div', { class: 'rod-foot' }, h('span', { class: 'muted' }, `${r.slots} mutation ${r.slots === 1 ? 'slot' : 'slots'}`), action));
-  })));
+  }));
+  return h('div', { class: 'rods-layout' }, h('div', { class: 'list stagger' }, cards), baitPanel(state));
 }
 
 // ---------- map ----------

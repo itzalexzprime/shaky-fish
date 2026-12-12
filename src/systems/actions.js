@@ -19,6 +19,7 @@ import { relicById } from '../data/relics.js';
 import { enchantById } from '../data/enchants.js';
 import { xpForNext as modelXpForNext, catchXp, questXp, achievementXp, advance } from './xp.js';
 import { rodContext } from './rodEffects.js';
+import { xpBoost } from './christmas.js';
 import { conditions } from './world.js';
 import { locationById } from '../data/locations.js';
 import { spotById } from '../../shared/world.js';
@@ -53,7 +54,7 @@ export function checkAchievements() {
       earned[a.id] = now;
       if (a.title && !titles.includes(a.title)) titles.push(a.title);
       if (a.skin && !skins.includes(a.skin)) skins.push(a.skin);
-      const gain = achievementXp(a, progress.level);
+      const gain = achievementXp(a, progress.level, xpBoost());
       progress = advance(progress, gain);
       paid.push({ ...a, xpGain: gain });
     }
@@ -153,7 +154,7 @@ export function recordCatch(f, rod, opts = {}) {
     mutations: [...new Set([...(prev?.mutations ?? []), ...mutationIds])],
   };
 
-  const xpGain = bonus ? 0 : catchXp({ tier: f.tier, secret: !!f.secret, mutations: mutationIds, size, firstCatch, level: state.level, xpMult: opts.xpMult ?? fx().xpMult });
+  const xpGain = bonus ? 0 : catchXp({ tier: f.tier, secret: !!f.secret, mutations: mutationIds, size, firstCatch, level: state.level, xpMult: opts.xpMult ?? fx().xpMult, boost: xpBoost() });
   const leveled = advance(state, xpGain);
   const book = { ...state.book, [f.id]: entry };
 
@@ -375,7 +376,7 @@ export function claimQuest(id) {
   const titles = r.title && !state.titles.includes(r.title) ? [...state.titles, r.title] : state.titles;
   const lore = q.lore && !state.lore.includes(q.lore) ? [...state.lore, q.lore] : state.lore;
   const ownedRods = r.rod && !state.ownedRods.includes(r.rod) ? [...state.ownedRods, r.rod] : state.ownedRods;
-  const xpGain = questXp(q, state.level);
+  const xpGain = questXp(q, state.level, xpBoost());
   const leveled = advance(state, xpGain);
   store.set({
     ownedRods,

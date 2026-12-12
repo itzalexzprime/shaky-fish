@@ -58,7 +58,7 @@ export const adminMethods = {
     const a = this.adminKv();
     const now = this.now();
     const world = a.world && (a.world.until == null || a.world.until > now) ? a.world : null;
-    return { rev: a.rev, giftRev: a.giftRev, events: a.events.filter((e) => e.endsAt > now).map(({ id, endsAt }) => ({ id, endsAt })), world };
+    return { rev: a.rev, giftRev: a.giftRev, events: a.events.filter((e) => e.endsAt > now).map(({ id, endsAt }) => ({ id, endsAt })), world, xmas: this.xmasPublic() };
   },
 
   adminAudit(action, detail, ip = '') {
@@ -303,20 +303,20 @@ export const adminMethods = {
   },
 
   // ---- who is playing ----
-  ping(player, name, level) {
+  ping(player, name, level, loc = null) {
     this.tick();
     // checking in while a show is on means seeing it: no thank-you for this player (they are marked as having collected it)
     const show = this.kvGet('show', null);
     if (show && this.now() < show.until) this.sql.exec('INSERT OR IGNORE INTO gift_claims (gift, player) VALUES (?, ?)', show.giftId, player);
     const now = Date.now();
-    this.presence.set(player, { name, level: Number.isInteger(level) ? level : null, at: now });
+    this.presence.set(player, { name, level: Number.isInteger(level) ? level : null, loc, at: now });
     if (this.presence.size > 2000) for (const [k, v] of this.presence) if (now - v.at > 10 * 60000) this.presence.delete(k);
     return { ok: true, admin: this.adminPublic(), gifts: this.giftsFor(player) };
   },
 
   onlinePlayers() {
     const cut = Date.now() - PRESENCE_MS;
-    return [...this.presence.entries()].filter(([, v]) => v.at >= cut).map(([id, v]) => ({ id, name: v.name, level: v.level, seenSecondsAgo: Math.round((Date.now() - v.at) / 1000) }));
+    return [...this.presence.entries()].filter(([, v]) => v.at >= cut).map(([id, v]) => ({ id, name: v.name, level: v.level, loc: v.loc, seenSecondsAgo: Math.round((Date.now() - v.at) / 1000) }));
   },
 
   adminOverview(flagged = []) {
@@ -330,6 +330,7 @@ export const adminMethods = {
       admin: this.adminPublic(),
       spawn: (() => { const sp = this.adminKv().spawn; return sp && sp.until > this.now() ? sp : null; })(),
       species: state.species, boss: state.boss, wake: state.wake,
+      xmas: this.xmasOverview(),
       usage: { requestsToday: used, freeDaily: FREE_DAILY_REQUESTS, share: used / FREE_DAILY_REQUESTS, high: used / FREE_DAILY_REQUESTS >= 0.6, note: 'An estimate from the World object only; the Cloudflare dashboard has the exact numbers.' },
     };
   },

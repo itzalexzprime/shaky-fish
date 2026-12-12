@@ -4,6 +4,7 @@ import { GLOBAL_SPECIES, speciesById, spotsAt, spotById, announce } from '../../
 import { fishById } from '../../src/data/fish.js';
 import { resolveFinalCredit, planRewards } from '../../shared/boss.js';
 import { adminMethods } from './admin-state.js';
+import { xmasMethods } from './xmas-state.js';
 
 // The shared world: how many global fish are left, where they are, the announcement feed.
 // Everything that must be exact (counters, hooks, feed) lives in SQLite. Pacing counters live in memory
@@ -46,6 +47,7 @@ export class WorldDO extends DurableObject {
       this.sql.exec('INSERT OR IGNORE INTO species (id, total, left) VALUES (?, ?, ?)', s.id, s.total, s.total);
     }
     this.initAdmin();
+    this.initXmas();
   }
 
   kvGet(k, fallback = null) {
@@ -401,7 +403,7 @@ export class WorldDO extends DurableObject {
   }
 
   devReset() {
-    this.sql.exec('DELETE FROM hooks; DELETE FROM catches; DELETE FROM feed; DELETE FROM agonoic; DELETE FROM kv; DELETE FROM boss_damage; DELETE FROM boss_rewards; DELETE FROM gifts; DELETE FROM gift_claims; DELETE FROM audit; DELETE FROM friend_gifts;');
+    this.sql.exec('DELETE FROM hooks; DELETE FROM catches; DELETE FROM feed; DELETE FROM agonoic; DELETE FROM kv; DELETE FROM boss_damage; DELETE FROM boss_rewards; DELETE FROM gifts; DELETE FROM gift_claims; DELETE FROM audit; DELETE FROM friend_gifts; DELETE FROM advent_claims;');
     this.presence.clear();
     this.credits.clear();
     for (const s of GLOBAL_SPECIES) this.sql.exec('UPDATE species SET left = total, depleted_at = NULL WHERE id = ?', s.id);
@@ -411,4 +413,4 @@ export class WorldDO extends DurableObject {
   }
 }
 
-Object.assign(WorldDO.prototype, adminMethods);
+Object.assign(WorldDO.prototype, adminMethods, xmasMethods);

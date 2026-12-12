@@ -6,6 +6,9 @@ import { toast } from './overlays.js';
 import { audio } from '../systems/audio.js';
 import { formatLeft } from '../systems/world.js';
 import * as net from '../online/net.js';
+import * as christmas from '../systems/christmas.js';
+import { XMAS } from '../../shared/christmas.js';
+import { icon } from './svg.js';
 
 // A small strip under the top bar showing which admin events are running, with a countdown.
 // The strip only ticks while there is something on it and the tab is visible.
@@ -30,13 +33,26 @@ export function initEvents() {
   const paint = () => {
     const list = activeEvents();
     const forced = activeWorld();
-    strip.replaceChildren(...list.map((e) => {
+    const xmas = christmas.isActive();
+    strip.replaceChildren(...(xmas ? [
+      h('div', { class: 'event-chip xmas', title: 'x1.5 XP and more snow' }, icon('tree', 16), h('strong', {}, XMAS.name), h('span', { class: 'event-left' }, christmas.countdown(christmas.msLeft()))),
+      h('div', { class: 'event-chip xmas-xp', title: 'Christmas XP boost' }, h('strong', {}, `x${XMAS.xpMult} XP`)),
+    ] : []), ...list.map((e) => {
       const def = eventById[e.id];
       return h('div', { class: `event-chip tier-${def.tier}`, title: def.text }, eventIcon(def.icon), h('strong', {}, def.name), h('span', { class: 'event-left' }, formatLeft(e.endsAt - Date.now())));
     }), ...(forced ? [h('div', { class: 'event-chip tier-normal', title: 'Set by Itz' }, h('strong', {}, [forced.season, forced.night == null ? null : forced.night ? 'night' : 'day', forced.weather].filter(Boolean).join(' · ')))] : []));
-    strip.hidden = !list.length && !forced;
-    if (!list.length && !forced && timer) { clearInterval(timer); timer = null; }
+    strip.hidden = !list.length && !forced && !xmas;
+    if (strip.hidden && timer) { clearInterval(timer); timer = null; }
   };
+  const tickWhile = (on) => { if (on && !timer) timer = setInterval(() => { if (!document.hidden) paint(); }, 1000); };
+
+  let wasXmas = christmas.isActive();
+  bus.on('xmas', ({ active }) => {
+    if (wasXmas && !active) toast('The Christmas Event has ended. Everything you got is yours to keep');
+    wasXmas = active;
+    paint();
+    tickWhile(active);
+  });
 
   bus.on('admin', () => {
     const now = activeEvents();
@@ -48,8 +64,9 @@ export function initEvents() {
     }
     known = new Set(now.map((e) => e.id));
     paint();
-    if ((now.length || activeWorld()) && !timer) timer = setInterval(() => { if (!document.hidden) paint(); }, 1000);
+    tickWhile(now.length || activeWorld() || christmas.isActive());
   });
   bus.on('net', () => { if (net.getStatus() !== 'online') paint(); });
-  strip.hidden = true;
+  paint(); // the event may already be running from the saved state, before the server answers
+  tickWhile(christmas.isActive());
 }

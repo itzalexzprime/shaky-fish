@@ -38,11 +38,25 @@ function seasonAt(ms) {
   return { index, name: SEASONS[index], msLeft: SEASON - (t - index * SEASON), year: Math.floor((ms - cfg.epoch) / YEAR) };
 }
 
+// An event can make snow more likely for a stretch of time (the Christmas Event). Set by the game; the maths stays pure.
+//   boost = { start, end, mult, maxShare }: blocks that START inside [start, end) use the boosted table
+let boostNow = () => null;
+export const setWeatherBoost = (fn) => { boostNow = fn; };
+
+// The Snow weight times `mult`, but never a bigger share of the whole than `maxShare` (and never less than it was).
+export function boostSnow(weights, boost) {
+  if (!weights.snow) return weights;
+  const others = Object.entries(weights).reduce((s, [name, w]) => (name === 'snow' ? s : s + w), 0);
+  const cap = (boost.maxShare * others) / (1 - boost.maxShare);
+  return { ...weights, snow: Math.max(weights.snow, Math.min(weights.snow * boost.mult, cap)) };
+}
+
 // The ordinary weather for a block, before the rainbow rule.
-function plainWeather(block) {
+function plainWeather(block, boost) {
   const startMs = cfg.epoch + block * WEATHER_BLOCK;
   const season = seasonAt(startMs).name;
-  const weights = cfg.weatherWeights[season];
+  const base = cfg.weatherWeights[season];
+  const weights = boost && startMs >= boost.start && startMs < boost.end ? boostSnow(base, boost) : base;
   const rng = mulberry32(Math.imul(block ^ 0x9e3779b9, 2654435761));
   const entries = Object.entries(weights);
   const total = entries.reduce((s, [, w]) => s + w, 0);
@@ -55,21 +69,21 @@ function plainWeather(block) {
 }
 
 // Rainbow: spring only, and only in the block straight after rain stops.
-export function weatherForBlock(block) {
-  const plain = plainWeather(block);
+export function weatherForBlock(block, boost = null) {
+  const plain = plainWeather(block, boost);
   if (plain === 'rain' || plain === 'storm') return plain;
   const startMs = cfg.epoch + block * WEATHER_BLOCK;
-  if (seasonAt(startMs).name !== 'spring' || plainWeather(block - 1) !== 'rain') return plain;
+  if (seasonAt(startMs).name !== 'spring' || plainWeather(block - 1, boost) !== 'rain') return plain;
   const rng = mulberry32(Math.imul(block ^ 0x7f4a7c15, 2246822519));
   return rng() < cfg.rainbowChance ? 'rainbow' : plain;
 }
 
-function weatherAt(ms) {
+function weatherAt(ms, boost) {
   const block = Math.floor((ms - cfg.epoch) / WEATHER_BLOCK);
-  const name = weatherForBlock(block);
+  const name = weatherForBlock(block, boost);
   // How long until it actually changes (several blocks in a row can be the same weather).
   let blocksAhead = 1;
-  while (blocksAhead <= cfg.weatherLookAheadBlocks && weatherForBlock(block + blocksAhead) === name) blocksAhead += 1;
+  while (blocksAhead <= cfg.weatherLookAheadBlocks && weatherForBlock(block + blocksAhead, boost) === name) blocksAhead += 1;
   const blockEnd = cfg.epoch + (block + 1) * WEATHER_BLOCK;
   return { name, msLeft: blockEnd - ms + (blocksAhead - 1) * WEATHER_BLOCK, block };
 }
@@ -102,10 +116,10 @@ export function eventAt(ms, msLeftOverride = null) {
 }
 
 // Pure: conditions at a given moment. `force` lets the admin panel's world overrides pin values.
-export function conditionsAt(ms, force = {}) {
+export function conditionsAt(ms, force = {}, boost = null) {
   const season = seasonAt(ms);
   const dn = dayNightAt(ms);
-  const weather = weatherAt(ms);
+  const weather = weatherAt(ms, boost);
   const seasonName = force.season ?? season.name;
   let weatherName = force.weather ?? weather.name;
   // the natural weather respects the season; a weather the admin forced is shown as asked
@@ -129,7 +143,7 @@ export function conditionsAt(ms, force = {}) {
 }
 
 export const nowMs = () => Date.now();
-export const conditions = () => conditionsAt(nowMs(), worldForce());
+export const conditions = () => conditionsAt(nowMs(), worldForce(), boostNow());
 
 export function formatLeft(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));

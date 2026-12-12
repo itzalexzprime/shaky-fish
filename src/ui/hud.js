@@ -9,6 +9,9 @@ import { openMenu, closeMenu, menuIsOpen } from './menus.js';
 import { toast, showDaily } from './overlays.js';
 import { setZone, currentBoat } from '../systems/actions.js';
 import { audio } from '../systems/audio.js';
+import { baitIcon } from './baits.js';
+import { baitById } from '../data/bait.js';
+import * as christmas from '../systems/christmas.js';
 import * as net from '../online/net.js';
 import { getIdentity } from '../online/identity.js';
 import * as titan from '../online/titan.js';
@@ -34,6 +37,7 @@ export function initHud() {
 
   const levelBadge = h('div', { class: 'lvl-badge' });
   const rodName = h('strong', {});
+  const baitChip = h('span', { class: 'hud-bait' });
   const xpFill = h('span', { class: 'xp-fill' });
   const money = h('span', { class: 'money' });
   const moneyWrap = h('div', { class: 'pill paper money-wrap' }, h('span', { class: 'coin', 'aria-hidden': 'true' }, 'D'), money);
@@ -47,10 +51,13 @@ export function initHud() {
   const eventSlot = h('div', { class: 'seg event-slot', id: 'event-slot', title: 'Special events will show up here' }, h('span', { class: 'ico' }, icon('calendar', 18)), h('div', { class: 'seg-text' }, eventName, eventLeft));
   const conditionsEl = h('div', { class: 'conditions paper', 'aria-label': 'World conditions' }, seasonSeg.el, dnSeg.el, wxSeg.el, eventSlot);
 
+  // the little tree shows while the Christmas Event runs
+  const xmasBtn = h('button', { class: 'btn ghost round gear xmas-btn', 'aria-label': 'Christmas Event', hidden: true, onclick: () => toast(`Christmas Event: ${christmas.countdown(christmas.msLeft())} left. x1.5 XP and more snow`) }, icon('tree', 22));
+
   const top = h('div', { class: 'hud-top' },
-    h('div', { class: 'player paper' }, levelBadge, h('div', { class: 'player-info' }, rodName, h('div', { class: 'xp-bar' }, xpFill))),
+    h('div', { class: 'player paper' }, levelBadge, h('div', { class: 'player-info' }, h('div', { class: 'rod-line' }, rodName, baitChip), h('div', { class: 'xp-bar' }, xpFill))),
     conditionsEl,
-    h('div', { class: 'row gap' }, moneyWrap, h('button', { class: 'btn ghost round gear', 'aria-label': 'Settings', onclick: () => openMenu('settings') }, icon('gear', 20))));
+    h('div', { class: 'row gap' }, moneyWrap, xmasBtn, h('button', { class: 'btn ghost round gear', 'aria-label': 'Settings', onclick: () => openMenu('settings') }, icon('gear', 20))));
 
   const boatLabel = h('span', {}, 'Boats');
   const boatBtn = h('button', { class: 'dock-btn', 'aria-label': 'Boat', onclick: () => {
@@ -127,6 +134,10 @@ export function initHud() {
     levelBadge.textContent = s.level;
     boatLabel.textContent = !s.boat ? 'Boats' : s.zone === 'far' ? 'Shore' : 'Row out';
     rodName.textContent = getIdentity()?.name ? `${getIdentity().name} · ${currentRod().name}` : currentRod().name;
+    const bait = s.activeBait ? baitById[s.activeBait] : null;
+    baitChip.hidden = !bait;
+    baitChip.title = bait ? `${bait.name}: ${s.bait[bait.id] ?? 0} left` : '';
+    baitChip.replaceChildren(...(bait ? [baitIcon(bait.id, 16), h('small', {}, `${s.bait[bait.id] ?? 0}`)] : []));
     const need = xpForNext(s.level);
     xpFill.style.width = `${s.level >= balance.xp.maxLevel ? 100 : Math.min(100, (s.xp / need) * 100)}%`;
     if (s.money !== lastMoney) {
@@ -147,6 +158,18 @@ export function initHud() {
   };
   store.subscribe(paint);
   paint(store.get());
+
+  const paintXmas = () => { xmasBtn.hidden = !christmas.isActive(); };
+  bus.on('xmas', paintXmas);
+  paintXmas();
+
+  // a one-time tip: baits moved somewhere easier to find
+  setTimeout(() => {
+    const s = store.get();
+    if (s.hints.baits) return;
+    toast('Baits are now in the Rods tab');
+    store.set({ hints: { ...s.hints, baits: true } });
+  }, 3200);
 
   // conditions: icons swap only when the value changes, countdowns tick every second
   const setSeg = (seg, kind, iconName, label, ms, cls) => {

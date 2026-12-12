@@ -1,12 +1,13 @@
 // One versioned save in localStorage. State is replaced, never edited in place.
-// Old saves are upgraded step by step (v1 -> v2 -> ... -> v8) every time they load.
+// Old saves are upgraded step by step (v1 -> v2 -> ... -> v9) every time they load.
 import { storageKey } from './storageKey.js';
 import { advance, maxLevel, totalXp } from './xp.js';
 import { signText, checkState, defaultFlags, defaultLedger, defaultLegit } from './integrity.js';
 import { bus } from './bus.js';
 
 const KEY = storageKey('shakyfish.save.v1'); // key stays the same so old saves are found and migrated
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
+const SIGNED_SINCE = 8; // saves from this version on carry a seal that must match
 
 const defaultStats = () => ({
   caught: 0, byLoc: {}, byZone: { near: 0, far: 0 }, sold: 0,
@@ -58,6 +59,9 @@ export const defaults = () => ({
   ledger: defaultLedger(), // everything ever earned (D, XP), so a save cannot hold more than was possible
   flags: defaultFlags(), // modified: the save failed a check. Online features stay off until a backup is restored
   legit: defaultLegit(), // gifts from the admin panel, which the checks must let through
+  // v9 (Christmas)
+  xmas: null, // the event run as last heard from the server (systems/christmas.js)
+  hints: {}, // one-time tips already shown
 });
 
 const asObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -104,6 +108,8 @@ export function migrate(raw) {
   out.daily = { ...base.daily, ...asObject(d.daily) };
   out.materials = { ...base.materials, ...asObject(d.materials) };
   out.online = { ...base.online, ...asObject(d.online) };
+  out.hints = asObject(d.hints);
+  out.xmas = d.xmas && typeof d.xmas === 'object' && Number.isFinite(d.xmas.endTime) ? d.xmas : null;
   out.relics = asObject(d.relics);
   out.enchants = asObject(d.enchants);
   out.elevator = { ...base.elevator, ...asObject(d.elevator) };
@@ -134,8 +140,9 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (!raw) return defaults();
     const parsed = JSON.parse(raw);
-    const legacy = !Number.isInteger(parsed?.version) || parsed.version < SAVE_VERSION; // saves from before signing had no seal
-    if (legacy) { try { localStorage.setItem(`${KEY}:before-v${SAVE_VERSION}`, raw); } catch { /* storage full: carry on */ } }
+    const version = Number.isInteger(parsed?.version) ? parsed.version : 1;
+    const legacy = version < SIGNED_SINCE; // saves from before signing had no seal
+    if (version < SAVE_VERSION) { try { localStorage.setItem(`${KEY}:before-v${SAVE_VERSION}`, raw); } catch { /* storage full: carry on */ } }
     let st = migrate(parsed);
     if (!legacy && localStorage.getItem(SIG_KEY) !== signText(raw)) st = withFlag(st, ['the save file was changed outside the game']);
     const problems = st.flags.modified ? [] : checkState(st);

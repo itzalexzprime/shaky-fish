@@ -263,7 +263,8 @@ const ROUTES = [
     const level = isInt(body.level, 1, 1000) ? body.level : null;
     // the heartbeat also credits real playtime and may make an invite count (see PlayersDO.touch)
     const seen = await players(env).touch(player.id, level, request.headers.get('cf-connecting-ip') ?? 'local');
-    return json({ ...(await world(env).ping(player.id, player.name, level)), invite: { counted: !!seen.counted } });
+    const loc = isId(body.loc) ? body.loc : null; // only used to count who is in Frozen Spikes
+    return json({ ...(await world(env).ping(player.id, player.name, level, loc)), invite: { counted: !!seen.counted } });
   } },
 
   // ---- invites and the Friendship Rod: everything is decided here, the game only asks ----
@@ -309,6 +310,11 @@ const ROUTES = [
     if (body.id != null && !isId(body.id)) throw new HttpError(400, 'bad_event');
     return done(await world(env).adminStopEvent(body.id ?? null, ip));
   } },
+  // the Christmas Event (see xmas-state.js)
+  { method: 'POST', path: '/api/admin/xmas/start', auth: 'admin', run: async ({ env, body, ip }) => done(await world(env).adminXmasStart(body.days, ip)) },
+  { method: 'POST', path: '/api/admin/xmas/stop', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminXmasStop(ip), 409) },
+  { method: 'POST', path: '/api/admin/xmas/extend', auth: 'admin', run: async ({ env, body, ip }) => done(await world(env).adminXmasExtend(body.days, ip)) },
+  { method: 'POST', path: '/api/admin/xmas/skip', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminXmasSkip(ip), 409) },
   { method: 'POST', path: '/api/admin/world', auth: 'admin', run: async ({ env, body, ip }) => {
     if (body.minutes != null && !isInt(body.minutes, 1, 1440)) throw new HttpError(400, 'bad_minutes');
     return done(await world(env).adminSetWorld({ season: body.season, night: body.night, weather: body.weather, minutes: body.minutes }, ip));

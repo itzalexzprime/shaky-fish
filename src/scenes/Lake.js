@@ -24,6 +24,7 @@ import * as titan from '../online/titan.js';
 import { rodContext } from '../systems/rodEffects.js';
 import { fx } from '../systems/adminState.js';
 import * as friendship from '../online/friendship.js';
+import * as christmas from '../systems/christmas.js';
 import { pStart, pEnd } from '../systems/profile.js';
 
 const BASE_TIP = { x: LAKE.rodTip.x, y: LAKE.rodTip.y };
@@ -402,6 +403,7 @@ export class Lake extends Phaser.Scene {
     const sec = Math.floor(c.ms / 1000);
     if (sec !== this.lastClockSecond) {
       this.lastClockSecond = sec;
+      christmas.tick();
       bus.emit('clock', c);
       audio.setMood({ night: c.night, weather: c.weather });
       this.checkStorm();

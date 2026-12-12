@@ -114,7 +114,7 @@ test('an old unsigned v6 save is trusted once and gets sealed, never flagged', a
   assert.equal(s.get().level, 22);
   assert.equal(s.get().money, 5000000);
   assert.deepEqual(s.get().ownedRods, v6.ownedRods);
-  assert.ok(mem.get(`${KEY}:before-v8`), 'the original file is kept next to the upgraded one');
+  assert.ok(mem.get(`${KEY}:before-v9`), 'the original file is kept next to the upgraded one');
   s.flush();
   assert.equal((await reload()).isModified(), false, 'sealed, so the next load verifies');
 });
