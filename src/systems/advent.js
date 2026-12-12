@@ -66,7 +66,7 @@ function advanceDoor(d, p, c, state) {
     case 'places': return unique(c.location, true);
     case 'fog': return one(c.weather === 'fog');
     case 'spikesEpic': return one(spikes && c.tier >= 3);
-    case 'spikesLegendary': return one(spikes && c.tier === 4);
+    case 'spikesLegendary': return { ...one(spikes && c.tier === 4), spare: p.spare + (spikes ? 1 : 0) };
     case 'spikesSpecies': return unique(c.fishId, spikes);
     default: return p;
   }
@@ -103,7 +103,7 @@ export function progressOf(d, p, state = store.get()) {
   const target = goalOf(d, p);
   const counted = d.type === 'levels' ? Math.max(0, state.level - p.base.level) : Math.min(p.main, since); // levels can also come from quests
   const alt = d.alt && p.alt > 0 ? { value: Math.min(p.alt, since, d.alt.n), target: d.alt.n } : null;
-  const spare = d.spare && p.spare > 0 ? { value: Math.min(p.spare, since, d.spare), target: d.spare } : null;
+  const spare = d.spare && p.spare > 0 && (!d.spareBelow || p.base.level < d.spareBelow) ? { value: Math.min(p.spare, since, d.spare), target: d.spare } : null;
   return { value: Math.min(counted, target), target, alt: alt ?? spare };
 }
 

@@ -4,6 +4,7 @@ import { bus } from '../systems/bus.js';
 import { run, serverNow, isActive, countdown } from '../systems/christmas.js';
 import * as quests from '../systems/advent.js';
 import { opensAt } from '../../shared/advent.js';
+import { XMAS } from '../../shared/christmas.js';
 import { claimDoor } from '../online/advent.js';
 import { cosmeticById } from '../data/cosmetics.js';
 import { skinById } from '../data/achievements.js';
@@ -83,11 +84,11 @@ function adventView(state, ctx) {
       h('b', {}, d.door), icon(art, 22), h('span', {}, note));
   }));
   return h('div', { class: 'advent' },
-    h('p', { class: 'muted pad' }, next ? `Next door opens in ${countdown(opensAt(x, next.door) - now)}.` : isActive() ? 'Every door of this run is open.' : `The event is over. Open doors can be claimed for ${countdown(x.endTime + 2 * 86400000 - now)} more.`),
+    h('p', { class: 'muted pad' }, next ? `Next door opens in ${countdown(opensAt(x, next.door) - now)}.` : isActive() ? 'Every door of this run is open.' : `The event is over. Open doors can be claimed for ${countdown(x.endTime + XMAS.claimGraceMs - now)} more.`),
     grid,
     detail(chosen, ctx));
 }
 
-registerWorldView('advent', 'Advent', adventView, { offline: true, dot: () => quests.anyReady() });
+registerWorldView('advent', 'Advent', adventView, { offline: true, dot: () => quests.anyReady(), shown: quests.visible }); // only during the event and its catch-up days
 
 bus.on('advent-ready', () => toast('An Advent door is ready. Open World, then Advent'));

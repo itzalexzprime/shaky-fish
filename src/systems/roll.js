@@ -3,6 +3,7 @@ import { fish, fishAvailable } from '../data/fish.js';
 import { mutations } from '../data/mutations.js';
 import { locationById } from '../data/locations.js';
 import { junk, treasure } from '../data/junk.js';
+import { rodById } from '../data/rods.js';
 import { fx } from './adminState.js';
 
 // Tier weights for a spot, with luck applied. Tiers with nothing to catch right now get weight 0,
@@ -112,7 +113,7 @@ export function priceOf(f, mutationIds, size = null, kg = 0) {
 }
 
 // Fish caught while it snows with the Candy Cane Rod are marked `sweet` and sell for more.
-export const SWEET_MULT = 1.1;
+export const SWEET_MULT = rodById('candycanerod').effects.snowSell; // the number lives with the rod (rods.js)
 export const itemPrice = (f, item) => Math.round(priceOf(f, item.mutations ?? [], item.size ?? null, item.kg) * (item.sweet ? SWEET_MULT : 1));
 
 // After a bite, sometimes the line brings up junk or a treasure chest instead of a fish.

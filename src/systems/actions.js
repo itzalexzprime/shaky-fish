@@ -72,6 +72,7 @@ export function checkAchievements() {
 // Can the player take this rod right now? Returns { ok, reason, kind }.
 export function rodAccess(rod, state = store.get()) {
   if (state.ownedRods.includes(rod.id)) return { ok: true, kind: 'owned' };
+  if (rod.calendar) return { ok: false, kind: 'locked', reason: 'Only from the Advent calendar' }; // never for sale
   if (rod.shop === 'christmas' && !(xmasActive() && state.location === 'spikes')) return { ok: false, kind: 'locked', reason: 'Sold in Frozen Spikes during the Christmas Event' };
   if (rod.unlock?.quest) return { ok: false, kind: 'locked', reason: rod.unlock.text };
   if (rod.unlock?.craft) {

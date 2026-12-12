@@ -17,12 +17,13 @@ const views = [];
 let current = 'population';
 let rerender = () => {};
 
-// opts: offline (the view also works without the server), dot() (show a red dot on its chip)
+// opts: offline (the view also works without the server), dot() (show a red dot on its chip), shown() (false hides its chip)
 export function registerWorldView(id, label, render, opts = {}) {
   if (!views.some((v) => v.id === id)) views.push({ id, label, render, ...opts });
 }
 export const showWorldView = (id) => { current = id; };
 export const worldViewDot = () => views.some((v) => v.dot?.());
+const shownViews = () => views.filter((v) => v.shown?.() ?? true);
 
 // ---- keeps countdowns ticking without re-drawing the screen ----
 visibleInterval(() => {
@@ -173,19 +174,20 @@ export function worldTab(state, ctx) {
   rerender = ctx.rerender;
   const root = h('div', { class: 'world-root' }, connectionBar());
   if (net.online() && !hasName()) root.append(h('div', { class: 'name-card' }, h('strong', {}, 'Choose a display name'), h('p', { class: 'muted' }, "Other players see it in announcements, leaderboards and on your profile. Most online features don't work without it."), nameForm()));
-  const offlineView = views.find((v) => v.id === current && v.offline);
+  const offlineView = shownViews().find((v) => v.id === current && v.offline);
   if (!net.online() && offlineView) {
     root.append(offlineView.render(state, ctx, net.getWorld()));
     return root;
   }
   if (!net.online()) {
-    views.filter((v) => v.offline).forEach((v) => root.append(h('button', { class: `chip-btn strong ${v.dot?.() ? 'has-dot' : ''}`, onclick: () => { current = v.id; ctx.rerender(true); } }, v.label)));
+    shownViews().filter((v) => v.offline).forEach((v) => root.append(h('button', { class: `chip-btn strong ${v.dot?.() ? 'has-dot' : ''}`, onclick: () => { current = v.id; ctx.rerender(true); } }, v.label)));
     root.append(h('div', { class: 'empty' }, h('h3', {}, net.getStatus() === 'off' ? 'Single-player mode' : net.getStatus() === 'locked' ? 'Online features are off' : 'Offline'),
       h('p', { class: 'muted' }, 'The world features need the server. Fishing, selling, quests, boats and everything else work without it.')));
     return root;
   }
-  const chips = h('div', { class: 'chips sub-tabs' }, views.map((v) => h('button', { class: `chip-btn strong ${current === v.id ? 'on' : ''} ${v.dot?.() ? 'has-dot' : ''}`, onclick: () => { current = v.id; ctx.rerender(true); } }, v.label)));
-  const view = views.find((v) => v.id === current) ?? views[0];
+  const list = shownViews();
+  const view = list.find((v) => v.id === current) ?? list[0];
+  const chips = h('div', { class: 'chips sub-tabs' }, list.map((v) => h('button', { class: `chip-btn strong ${view.id === v.id ? 'on' : ''} ${v.dot?.() ? 'has-dot' : ''}`, onclick: () => { current = v.id; ctx.rerender(true); } }, v.label)));
   root.append(chips, view.render(state, ctx, net.getWorld()));
   return root;
 }

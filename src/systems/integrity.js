@@ -44,6 +44,7 @@ export function checkState(s) {
     const rod = rodById[id];
     if (!rod) { out.push(`unknown rod ${id}`); continue; }
     if (L.baseRods.includes(id) || legit.rods.includes(id)) continue;
+    if (rod.calendar) { out.push(`rod ${id} was not given by the calendar`); continue; } // only the server hands these out
     const quest = quests.find((q) => q.reward?.rod === id);
     const ok = rod.unlock?.quest ? !!quest && !!s.quests?.[quest.id]?.claimed
       : rod.unlock?.types ? types >= rod.unlock.types

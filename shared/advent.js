@@ -25,10 +25,11 @@ export const DOORS = [
   { door: 11, type: 'places', n: [3, 3, 3], text: 'Fish in {n} different locations', alt: { when: 'fewPlaces', n: 15 } },
   { door: 12, type: 'fog', n: [1, 2, 3], text: 'Catch {n} fish in the fog', alt: { when: 'eventOver', n: 15 } },
   { door: 13, type: 'spikesEpic', n: [2, 3, 4], text: 'Catch {n} Epic or better Frozen Spikes fish', alt: { when: 'eventOver', n: 20 } },
-  { door: 14, type: 'spikesLegendary', n: [1, 1, 2], text: 'Catch {n} Legendary Frozen Spikes fish', alt: { when: 'eventOver', n: 25 } },
+  { door: 14, type: 'spikesLegendary', n: [1, 1, 2], text: 'Catch {n} Legendary Frozen Spikes fish', alt: { when: 'eventOver', n: 25 }, spare: 20, spareBelow: 20 },
   { door: 15, type: 'spikesSpecies', n: [5, 6, 7], text: 'Catch {n} different Frozen Spikes species', alt: { when: 'eventOver', n: 30 } },
 ];
-// `spare` (door 8): this many catches in Frozen Spikes also open the door, for players who keep meeting daylight.
+// `spare`: this many catches in Frozen Spikes also open the door. Door 8: for players who keep meeting daylight.
+// Door 14, only below level `spareBelow`: a starting rod can rarely land a Legendary.
 
 // What each door gives. `server` items (relics, fish, rods) are only granted after the Worker agrees.
 // The rest (cosmetics, titles, bait) can be claimed offline and is synced later.

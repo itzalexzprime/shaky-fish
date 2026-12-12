@@ -91,6 +91,15 @@ test('fallbacks: no bait, event over, and waiting for night', () => {
   assert.equal(Q.doorStatus(1), 'ready');
 });
 
+test('door 14: a beginner may also open it with 20 catches there; a stronger player may not', () => {
+  fresh(14);
+  for (let i = 0; i < 20; i++) caught({ location: 'spikes', fishId: 'iceperch' });
+  assert.equal(Q.doorStatus(14), 'ready');
+  christmas.sync(null, Date.now()); store.reset(); store.set({ level: 40, ledger: { ...store.get().ledger, xp: 1e12 } }); startRun(14);
+  for (let i = 0; i < 20; i++) caught({ location: 'spikes', fishId: 'iceperch' });
+  assert.equal(Q.doorStatus(14), 'open');
+});
+
 test('progress can never exceed the catches made since the door opened', () => {
   fresh(2);
   const s = Q.runState();
@@ -142,6 +151,15 @@ test('Candy Cane Rod: from level 60, and fish caught in snow sell for 10% more w
   const snowing = Date.now() % (15 * 60000) < 10 * 60000; // the Frozen Spikes pattern: snow, snow, fog
   assert.equal(!!sweet, snowing);
   assert.deepEqual(checkState(store.get()), []);
+});
+
+test('the Candy Cane Rod cannot be bought, and a hand-added copy is caught', () => {
+  fresh(15);
+  store.set({ level: 200, xp: 0, money: 0, ledger: { ...store.get().ledger, xp: 1e12 } });
+  assert.equal(A.rodAccess(rods.find((r) => r.id === 'candycanerod')).ok, false);
+  assert.equal(A.buyRod('candycanerod').ok, false);
+  const s = store.get();
+  assert.ok(checkState({ ...s, ownedRods: [...s.ownedRods, 'candycanerod'] }).length, 'not given by the calendar');
 });
 
 test('a relic, fish and rod given by the server pass the save check', () => {
