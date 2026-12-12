@@ -497,6 +497,26 @@ h3.section.first { margin-top: 0; }
 .shop-head { display: flex; align-items: center; gap: 12px; }
 .shop-head p { margin: 0; }
 
+/* ---------- Advent calendar and cosmetics ---------- */
+.door-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.door { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 72px; padding: 6px 2px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: 500 12px/14px var(--body); cursor: pointer; }
+.door b { font: 500 18px/20px var(--head); }
+.door span { min-height: 14px; }
+.door.locked, .door.closed { background: var(--raised); color: var(--muted); }
+.door.open { color: #2f6a45; }
+.door.ready { background: #fbe8b4; border-color: #e5a52c; }
+.door.claimed { background: var(--good-bg); color: var(--good-ink); }
+.door.today { border-color: #b5402f; }
+.door.picked { box-shadow: 0 0 0 2px var(--ink); }
+.door-detail { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+.door-detail p { margin: 4px 0 8px; }
+.door-detail > strong { font: 500 16px/20px var(--head); }
+.door-progress { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.door-progress .progress { max-width: none; }
+.has-dot, .xmas-btn.alert { position: relative; }
+.has-dot::after, .xmas-btn.alert::after { content: ''; position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: #c8303a; }
+.color-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
 /* moving a game to another device */
 .link-body { display: flex; flex-direction: column; gap: 8px; }
 .link-text { overflow-wrap: anywhere; user-select: all; text-align: center; font-size: 13px; line-height: 18px; flex: none; }

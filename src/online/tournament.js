@@ -100,6 +100,7 @@ function profileNow() {
     level: s.level, title: s.title && s.titles.includes(s.title) ? s.title : null, titles: [...s.titles],
     rarest: s.online.rarest ? claimOf(s.online.rarest) : null,
     shelf: s.shelf.slice(0, 5).map((x) => claimOf(x)),
+    nameColor: s.cosmetics.nameColor, frame: s.cosmetics.frame,
   };
 }
 

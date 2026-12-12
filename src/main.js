@@ -14,6 +14,7 @@ import { initEvents } from './ui/events.js';
 import { initGifts } from './ui/gifts.js';
 import './online/gifts.js';
 import './online/friendship.js';
+import './online/advent.js';
 import './ui/tabs-invite.js';
 import { initLink } from './ui/link.js';
 import { initSync } from './ui/sync.js';

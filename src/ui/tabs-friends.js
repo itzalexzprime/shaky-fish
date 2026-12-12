@@ -1,3 +1,4 @@
+import { cosmeticById } from '../data/cosmetics.js';
 import { h, fmt, fmtKg } from './dom.js';
 import { icon } from './svg.js';
 import { icons } from '../art/icons.js';
@@ -46,7 +47,7 @@ export async function showProfile(code) {
   const isFriend = store.get().friends.some((f) => f.id === p.id);
   body.replaceChildren(
     h('div', { class: 'profile-head' },
-      h('div', { class: 'profile-name' }, h('strong', {}, prof?.title ? `${p.name}, ${prof.title}` : p.name), h('span', { class: 'muted' }, prof ? `Level ${prof.level} of ${balance.xp.maxLevel}` : 'Has not shared a profile yet'), h('span', { class: 'muted small' }, p.code)),
+      h('div', { class: 'profile-name', style: prof?.frame ? { borderLeft: `4px solid ${cosmeticById[prof.frame]?.css}`, paddingLeft: '8px' } : null }, h('strong', { style: prof?.nameColor ? { color: cosmeticById[prof.nameColor]?.css } : null }, prof?.title ? `${p.name}, ${prof.title}` : p.name), h('span', { class: 'muted' }, prof ? `Level ${prof.level} of ${balance.xp.maxLevel}` : 'Has not shared a profile yet'), h('span', { class: 'muted small' }, p.code)),
       !mine && !isFriend ? h('button', { class: 'btn small', onclick: (e) => { if (addFriend({ id: p.id, name: p.name })) { toast(`${p.name} added`); bus.emit('friends', {}); e.target.remove(); } } }, 'Add friend') : null),
     prof ? h('div', {},
       prof.titles.length ? h('div', { class: 'chips' }, prof.titles.map((t) => h('span', { class: 'badge' }, t))) : null,

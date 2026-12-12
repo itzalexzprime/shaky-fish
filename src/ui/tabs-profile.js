@@ -9,6 +9,7 @@ import { displayName } from '../systems/roll.js';
 import { fish } from '../data/fish.js';
 import { mutationTags, sizeTag } from './overlays.js';
 import { playerPortrait } from './portraits.js';
+import { cosmeticById } from '../data/cosmetics.js';
 import { getIdentity } from '../online/identity.js';
 import { openSend, openReceive } from './link.js';
 import { isLinked } from '../online/cloud.js';
@@ -48,9 +49,9 @@ export function profileTab(state, ctx) {
   const earned = achievements.filter((a) => state.achievements[a.id]);
   return h('div', {},
     h('div', { class: 'profile-head' },
-      h('div', { class: 'avatar' }, playerPortrait(72), h('span', { class: 'lvl-badge' }, state.level)),
+      h('div', { class: 'avatar', style: state.cosmetics.frame ? { boxShadow: `0 0 0 4px ${cosmeticById[state.cosmetics.frame].css}`, borderRadius: '50%' } : null }, playerPortrait(72), h('span', { class: 'lvl-badge' }, state.level)),
       h('div', { class: 'profile-name' },
-        h('strong', {}, (() => { const n = getIdentity()?.name; return state.title ? `${n ?? 'Angler'}, ${state.title}` : (n ?? 'Angler'); })()),
+        h('strong', { style: state.cosmetics.nameColor ? { color: cosmeticById[state.cosmetics.nameColor].css } : null }, (() => { const n = getIdentity()?.name; return state.title ? `${n ?? 'Angler'}, ${state.title}` : (n ?? 'Angler'); })()),
         h('span', { class: 'muted' }, `Level ${state.level} of ${balance.xp.maxLevel} · ${fmt(state.money)} D`)),
       h('label', { class: 'title-pick' }, h('span', { class: 'muted small' }, 'Title'), select)),
     h('div', { class: 'stats-grid' },

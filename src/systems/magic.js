@@ -1,6 +1,6 @@
 import { relics } from '../data/relics.js';
 import { enchantById } from '../data/enchants.js';
-import { priceOf } from './roll.js';
+import { itemPrice } from './roll.js';
 import { fx } from './adminState.js';
 import { fishById } from '../data/fish.js';
 import { store } from './store.js';
@@ -107,7 +107,7 @@ export function useMachine(uid, rng = Math.random) {
   const id = pick(bad ? BAD : GOOD, rng, item.mutations) ?? pick(bad ? GOOD : BAD, rng, item.mutations);
   if (!id) return { ok: false, reason: 'Nothing left to add' };
   const mutations = [...item.mutations, id];
-  const price = priceOf(f, mutations, item.size ?? null, item.kg);
+  const price = itemPrice(f, { ...item, mutations });
   const entry = state.book[item.fishId];
   store.set({
     money: state.money - cost,

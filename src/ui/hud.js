@@ -13,6 +13,8 @@ import { baitIcon } from './baits.js';
 import { baitById } from '../data/bait.js';
 import * as christmas from '../systems/christmas.js';
 import { openFrostShop } from './frostshop.js';
+import { showWorldView, worldViewDot } from './tabs-world.js';
+import './tabs-advent.js';
 import { locationById } from '../data/locations.js';
 import * as net from '../online/net.js';
 import { getIdentity } from '../online/identity.js';
@@ -54,7 +56,7 @@ export function initHud() {
   const conditionsEl = h('div', { class: 'conditions paper', 'aria-label': 'World conditions' }, seasonSeg.el, dnSeg.el, wxSeg.el, eventSlot);
 
   // the little tree shows while the Christmas Event runs
-  const xmasBtn = h('button', { class: 'btn ghost round gear xmas-btn', 'aria-label': 'Christmas Event', hidden: true, onclick: () => toast(`Christmas Event: ${christmas.countdown(christmas.msLeft())} left. x1.5 XP and more snow`) }, icon('tree', 22));
+  const xmasBtn = h('button', { class: 'btn ghost round gear xmas-btn', 'aria-label': 'Christmas Event', hidden: true, onclick: () => { showWorldView('advent'); openMenu('world'); } }, icon('tree', 22));
 
   const top = h('div', { class: 'hud-top' },
     h('div', { class: 'player paper' }, levelBadge, h('div', { class: 'player-info' }, h('div', { class: 'rod-line' }, rodName, baitChip), h('div', { class: 'xp-bar' }, xpFill))),
@@ -95,9 +97,11 @@ export function initHud() {
     const reward = rw && !store.get().online.claimedBoss.includes(rw.cycle);
     const tw = tournament.getMe()?.reward;
     const prize = tw && !store.get().online.claimedWeeks.includes(tw.week);
-    worldBtn.classList.toggle('alert', !!(b && b.status === 'active') || !!reward || !!prize);
+    worldBtn.classList.toggle('alert', !!(b && b.status === 'active') || !!reward || !!prize || worldViewDot());
+    xmasBtn.classList.toggle('alert', worldViewDot());
   };
-  bus.on('world', flagWorld); bus.on('titan', flagWorld); bus.on('net', flagWorld); bus.on('tournament', flagWorld);
+  bus.on('world', flagWorld); bus.on('titan', flagWorld); bus.on('net', flagWorld); bus.on('tournament', flagWorld); bus.on('advent', flagWorld);
+  flagWorld();
 
   // Announcements from the world server scroll past here. History is in the World tab.
   const ticker = h('div', { class: 'ticker paper', hidden: true, 'aria-live': 'polite' });

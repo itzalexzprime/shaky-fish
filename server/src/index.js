@@ -4,6 +4,7 @@ import { CLOUD, parseLink } from '../../shared/link.js';
 import { validateCatch, validateProfile, HARD_REASONS } from '../../shared/validate.js';
 import { isGiftable } from '../../shared/friends.js';
 import { spotById } from '../../shared/world.js';
+import { XMAS } from '../../shared/christmas.js';
 import { HttpError, json, corsFor, withHeaders, readBody, keyFromRequest, Buckets, isId, isToken, isInt, safeEqual } from './util.js';
 
 export { WorldDO } from './world-do.js';
@@ -82,6 +83,15 @@ async function cachedPublic(request, env, ctx, produce) {
   const res = json(await produce(), 200, { 'cache-control': `public, max-age=${seconds}` });
   ctx.waitUntil(cache.put(key, res.clone()));
   return res;
+}
+
+// The leaderboard shows each player's title and name color, taken from their public profile.
+async function styledBoard(env) {
+  const board = await tournament(env).board();
+  const rows = [...board.top, ...(board.lastWeek?.top ?? [])];
+  const styles = rows.length ? await players(env).styles([...new Set(rows.map((r) => r.player))]) : {};
+  const dress = ({ player, ...row }) => ({ ...row, ...styles[player] });
+  return { ...board, top: board.top.map(dress), lastWeek: board.lastWeek ? { ...board.lastWeek, top: board.lastWeek.top.map(dress) } : null };
 }
 
 // The signed save a connected device uploads.
@@ -202,7 +212,7 @@ const ROUTES = [
   } },
 
   // ---- the weekly tournament ----
-  { method: 'GET', path: '/api/tournament', auth: 'none', run: async ({ env, ctx, request }) => cachedPublic(request, env, ctx, () => tournament(env).board()) },
+  { method: 'GET', path: '/api/tournament', auth: 'none', run: async ({ env, ctx, request }) => cachedPublic(request, env, ctx, () => styledBoard(env)) },
 
   { method: 'POST', path: '/api/tournament/submit', auth: 'player', run: async ({ env, player, body }) => {
     const v = validateCatch(body.catch);
@@ -265,6 +275,14 @@ const ROUTES = [
     const seen = await players(env).touch(player.id, level, request.headers.get('cf-connecting-ip') ?? 'local');
     const loc = isId(body.loc) ? body.loc : null; // only used to count who is in Frozen Spikes
     return json({ ...(await world(env).ping(player.id, player.name, level, loc)), invite: { counted: !!seen.counted } });
+  } },
+
+  // ---- the Advent calendar. A display name is not needed, only the player's key ----
+  { method: 'POST', path: '/api/advent/claim', auth: 'key', run: async ({ env, key, body }) => {
+    if (!isId(body.runId) || !isInt(body.door, 1, XMAS.doorCount)) throw new HttpError(400, 'bad_claim');
+    limit(`advent:${key.id}`, 20, 0.5);
+    if (await isFlagged(env, key.id)) throw new HttpError(403, 'flagged');
+    return done(await world(env).adventClaim(key.id, body.runId, body.door), 409);
   } },
 
   // ---- invites and the Friendship Rod: everything is decided here, the game only asks ----

@@ -111,6 +111,10 @@ export function priceOf(f, mutationIds, size = null, kg = 0) {
   return Math.max(balance.economy.minPrice, Math.round(price));
 }
 
+// Fish caught while it snows with the Candy Cane Rod are marked `sweet` and sell for more.
+export const SWEET_MULT = 1.1;
+export const itemPrice = (f, item) => Math.round(priceOf(f, item.mutations ?? [], item.size ?? null, item.kg) * (item.sweet ? SWEET_MULT : 1));
+
 // After a bite, sometimes the line brings up junk or a treasure chest instead of a fish.
 // Returns null (a normal fish), or { kind: 'junk', item } or { kind: 'treasure', item, money, bait }.
 export function rollJunk(rng = Math.random) {

@@ -3,7 +3,7 @@ import { fishById } from '../data/fish.js';
 import { mutations } from '../data/mutations.js';
 import { rods } from '../data/rods.js';
 import { quests } from '../data/quests.js';
-import { priceOf } from './roll.js';
+import { priceOf, SWEET_MULT } from './roll.js';
 import { xpForNext, totalXp, maxLevel } from './xp.js';
 
 // Fair play, level 1. A browser game can never be cheat-proof, so this stops casual edits and protects what is shared:
@@ -72,7 +72,8 @@ export function checkState(s) {
     const muts = Array.isArray(item.mutations) ? item.mutations : [];
     if (muts.length > slotCap || new Set(muts).size !== muts.length || muts.some((m) => !MUTATION_BY_ID[m])) { out.push(`impossible mutations on ${f.name}`); continue; }
     if (!f.secret && (typeof item.kg !== 'number' || item.kg < f.kg[0] - 0.011 || item.kg > f.kg[1] + 0.011)) { out.push(`impossible weight for ${f.name}`); continue; }
-    const expected = priceOf(f, muts, item.size ?? null, item.kg);
+    const sweet = item.sweet && owned.includes('candycanerod') ? SWEET_MULT : 1;
+    const expected = Math.round(priceOf(f, muts, item.size ?? null, item.kg) * sweet);
     if (!Number.isFinite(item.price) || Math.abs(item.price - expected) > Math.max(1, expected * 0.02)) out.push(`wrong price on ${f.name}`);
   }
   return [...new Set(out)].slice(0, 12);

@@ -9,6 +9,7 @@ import { drawFisher } from '../art/fisher.js';
 import { WeatherFx } from '../art/weatherFx.js';
 import { SkinFx } from '../art/skinFx.js';
 import { splash } from '../art/fx.js';
+import { TrailFx } from '../art/trailFx.js';
 import { conditions, conditionsHere } from '../systems/world.js';
 import { rollSecret } from '../systems/secret.js';
 import { pickFish, rollJunk } from '../systems/roll.js';
@@ -49,6 +50,7 @@ export class Lake extends Phaser.Scene {
     this.rodGfx = this.add.graphics().setDepth(5);
     this.lineGfx = this.add.graphics().setDepth(6);
     this.skinFx = new SkinFx(this);
+    this.trail = new TrailFx();
     this.weatherFx = new WeatherFx(this);
     this.state = 'idle'; // idle | casting | waiting | bite | minigame | result | travel
     this.menuOpen = false;
@@ -198,7 +200,7 @@ export class Lake extends Phaser.Scene {
         onComplete: () => {
           if (this.state !== 'casting') return;
           this.bobber.x = tx; this.bobber.y = ty; this.bobber.landed = true; this.bobber.ripple = 1;
-          splash(this, tx, ty);
+          splash(this, tx, ty, { snow: store.get().cosmetics.splash === 'snowsplash' });
           audio.play('splash');
           this.state = 'waiting';
           bus.emit('state', this.state);
@@ -296,16 +298,16 @@ export class Lake extends Phaser.Scene {
       if (!claim.ok) return this.finishHook(net.claimMessages[claim.error] ?? 'The fish slipped away.');
       globalLeft = { left: claim.left, plural: f.name + 's' };
     }
-    const main = recordCatch(f, rod, { fromGlobal: !!hook });
+    const main = recordCatch(f, rod, { fromGlobal: !!hook, bait: this.bait });
     if (!hook) friendship.maybeSendCopy(main.item, f, rod); // Friendship Rod: sometimes a copy goes to the linked friend
     if (main.item.mutations.includes('agonoic')) net.reportAgonoic(f.id);
     if (f.secret) net.reportSecret(f.id);
     const bonuses = [];
-    if (fx().doubleCatch && !f.secret) bonuses.push({ f, ...recordCatch(f, rod, {}) }); // Double Trouble: every catch counts twice
+    if (fx().doubleCatch && !f.secret) bonuses.push({ f, ...recordCatch(f, rod, { bait: this.bait }) }); // Double Trouble: every catch counts twice
     if (rod.effects.bonusFish && Math.random() < balance.economy.bonusFishChance) {
       const c = conditionsHere(this.loc);
       const bf = pickFish({ luck: rodContext(rod, c, this.loc).luck, location: this.loc, zone: this.zone, conditions: c, maxTier: 1 });
-      bonuses.push({ f: bf, ...recordCatch(bf, rod, { bonus: true }) });
+      bonuses.push({ f: bf, ...recordCatch(bf, rod, { bonus: true, bait: this.bait }) });
     }
     this.state = 'result';
     bus.emit('state', this.state);
@@ -514,6 +516,7 @@ export class Lake extends Phaser.Scene {
       const k = (time % 2400) / 2400;
       l.lineStyle(2, 0xffffff, (1 - k) * 0.35); l.strokeEllipse(b.x, b.y + 5, 26 + k * 60, 8 + k * 16);
     }
+    if (this.state !== 'idle' && this.state !== 'travel') this.trail.draw(l, time, store.get().cosmetics.trail, b, flying);
     l.fillStyle(0x0b1a24, 0.3); l.fillCircle(b.x + 2, by + 3, 9);
     l.fillStyle(PAL.rust, 1); l.fillCircle(b.x, by, 9);
     l.fillStyle(0xffffff, 1); l.fillRect(b.x - 9, by - 2, 18, 4);

@@ -7,6 +7,7 @@ import { formatLeft } from '../systems/world.js';
 import { DEFAULTS } from '../../shared/config.js';
 import { TOURNAMENT_TITLES } from '../../shared/titles.js';
 import { skinById } from '../data/achievements.js';
+import { cosmeticById } from '../data/cosmetics.js';
 import { registerWorldView, toLocal } from './tabs-world.js';
 import { toast } from './overlays.js';
 import { bus } from '../systems/bus.js';
@@ -27,7 +28,7 @@ function catchCell(claim) {
 function boardRow(row, mineName) {
   return h('div', { class: `board-row ${row.name === mineName ? 'mine' : ''} ${row.rank <= 3 ? `top-${row.rank}` : ''}` },
     h('b', { class: 'rank' }, row.rank),
-    h('div', { class: 'board-name' }, h('strong', {}, row.name), catchCell(row.fish)),
+    h('div', { class: 'board-name' }, h('strong', { style: row.nameColor ? { color: cosmeticById[row.nameColor]?.css } : null }, row.name), row.title ? h('span', { class: 'muted small' }, row.title) : null, catchCell(row.fish)),
     h('strong', { class: 'board-score' }, `${fmt(row.score)} D`));
 }
 

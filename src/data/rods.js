@@ -113,3 +113,8 @@ rods.push(
   rod({ id: 'aurorarod', name: 'Aurora Rod', luck: 340, lure: 78, control: 38, haste: 26, slots: 3, price: 14000000, level: 250, shop: 'christmas', look: { shaft: 0x2f6a5a, tip: 0xd8a8ff },
     passive: { id: 'northernLights', name: 'Northern Lights', text: '+15% mutation chance at night' }, effects: { nightMutAll: 1.15 } }),
 );
+// calendar: true  only from door 15 of the Advent calendar. It can be used from level 60.
+rods.push(
+  rod({ id: 'candycanerod', name: 'Candy Cane Rod', luck: 130, lure: 52, control: 24, haste: 14, slots: 2, price: 0, level: 60, calendar: true, look: { shaft: 0xd8303a, tip: 0xffffff },
+    passive: { id: 'sweetTooth', name: 'Sweet Tooth', text: '+10% sell price on fish caught while it snows' }, effects: { snowSell: 1.1 } }),
+);

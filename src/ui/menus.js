@@ -14,6 +14,7 @@ import { bus } from '../systems/bus.js';
 import { conditions, cap, formatLeft } from '../systems/world.js';
 import { friendPicker } from './tabs-invite.js';
 import { baitPanel, equippedBaitLine } from './baits.js';
+import { cosmeticsView } from './tabs-cosmetics.js';
 import { sellOne, sellAll, buyRod, equipRod, rodAccess, travelTo, selectBait, shelfAdd, buyBoat, equipBoat, boatAccess, setZone, locationAccess, climbStairs, SHELF_SIZE } from '../systems/actions.js';
 import { boats } from '../data/boats.js';
 import { baits } from '../data/bait.js';
@@ -68,7 +69,14 @@ function baitStrip(state) {
       })]));
 }
 
-function bagTab(state) {
+let bagView = 'catch'; // catch | cosmetics
+function bagTab(state, ctx) {
+  const chips = h('div', { class: 'chips sub-tabs' }, [['catch', 'Catch'], ['cosmetics', 'Cosmetics']].map(([id, label]) =>
+    h('button', { class: `chip-btn strong ${bagView === id ? 'on' : ''}`, onclick: () => { bagView = id; ctx.rerender(true); } }, label)));
+  return h('div', {}, chips, bagView === 'cosmetics' ? cosmeticsView(state) : catchView(state));
+}
+
+function catchView(state) {
   const items = [...state.bag].sort((a, b) => b.price - a.price);
   const total = items.reduce((s, i) => s + i.price, 0);
   const head = h('div', {}, baitStrip(state));
@@ -94,6 +102,7 @@ export function rodCard(r, state) {
     const owned = access.kind === 'owned';
     let action;
     if (equipped) action = h('span', { class: 'badge new' }, 'In your hands');
+    else if (owned && r.calendar && state.level < r.level) action = h('span', { class: 'badge' }, `Usable from level ${r.level}`);
     else if (owned) action = h('button', { class: 'btn small', onclick: () => equipRod(r.id) }, 'Equip');
     else if (access.kind === 'craft') action = h('button', { class: 'btn small', onclick: () => { const res = buyRod(r.id); toast(res.ok ? `${r.name} crafted` : res.reason); } }, 'Craft it');
     else if (access.kind === 'unlock') action = h('button', { class: 'btn small', onclick: () => { buyRod(r.id); toast(`${r.name} unlocked`); } }, 'Take it');

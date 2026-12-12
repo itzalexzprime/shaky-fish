@@ -1,4 +1,6 @@
 import { XMAS, DAY_MS, cleanDays } from '../../shared/christmas.js';
+import { REWARDS, claimable } from '../../shared/advent.js';
+import { fish } from '../../src/data/fish.js';
 
 // The Christmas Event on the server, mixed into WorldDO. One record holds the current (or last) run:
 //   { eventId, runId, startTime, endTime, active }
@@ -65,6 +67,24 @@ export const xmasMethods = {
     this.xmasSave({ ...x, startTime: x.startTime - XMAS.skipMs, endTime: x.endTime - XMAS.skipMs });
     this.adminAudit('xmas.skip', { runId: x.runId }, ip);
     return { ok: true, xmas: this.xmasOverview() };
+  },
+
+  // One claim per player, door and run. The reward is stored with the claim, so asking again (a lost answer, a wiped
+  // save) returns exactly the same items. Relics, fish and rods are built by the same checks as admin gifts.
+  adventClaim(player, runId, door) {
+    const x = this.xmasKv();
+    if (!x || x.runId !== runId) return fail('old_run');
+    const row = this.sql.exec('SELECT reward FROM advent_claims WHERE run = ? AND player = ? AND door = ?', runId, player, door).toArray()[0];
+    if (row) return { ok: true, door, reward: JSON.parse(row.reward), again: true };
+    if (!claimable(x, door, this.now())) return fail('locked');
+    const reward = (REWARDS[door]?.server ?? []).map((item) => {
+      if (item.kind !== 'spikesFish') return this.buildGift(item);
+      const pool = fish.filter((f) => f.loc.includes('spikes') && f.tier === item.tier);
+      return this.buildGift({ kind: 'fish', fishId: pool[Math.floor(Math.random() * pool.length)].id });
+    });
+    if (reward.some((g) => g.error)) return fail('bad_reward');
+    this.sql.exec('INSERT INTO advent_claims (run, player, door, ts, reward) VALUES (?, ?, ?, ?, ?)', runId, player, door, Date.now(), JSON.stringify(reward));
+    return { ok: true, door, reward };
   },
 
   // For the panel card.

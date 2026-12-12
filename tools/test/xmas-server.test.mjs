@@ -83,3 +83,46 @@ if (process.env.XMAS_RESTART === 'check') {
     for (const a of ['xmas.start', 'xmas.extend', 'xmas.skip', 'xmas.stop']) assert.ok(actions.includes(a), a);
   });
 }
+
+// ---------------- the Advent calendar ----------------
+if (process.env.XMAS_RESTART !== 'check') {
+  const claim = (key, runId, door) => call('POST', '/api/advent/claim', { key, admin: null, body: { runId, door } });
+  const runNow = async () => (await state()).admin.xmas;
+
+  test('every door opens on its day, is claimed once, and repeats return the same reward', async () => {
+    await xmas('stop');
+    await xmas('start', { days: 15 });
+    const key = randomKey(); // no display name needed
+    let run = await runNow();
+    assert.equal((await claim(key, run.runId, 2)).status, 409, 'door 2 is still locked');
+    for (let door = 1; door <= 15; door++) {
+      if (door > 1) await xmas('skip');
+      run = await runNow();
+      const first = await claim(key, run.runId, door);
+      assert.equal(first.status, 200, `door ${door}: ${JSON.stringify(first.data)}`);
+      const again = await claim(key, run.runId, door);
+      assert.equal(again.data.again, true);
+      assert.deepEqual(again.data.reward, first.data.reward);
+      if (door === 1) assert.deepEqual(first.data.reward.map((g) => g.kind), ['relic', 'fish']);
+      if (door === 15) assert.deepEqual(first.data.reward.map((g) => g.kind), ['relic', 'fish', 'rod']);
+      if (door < 15) assert.equal((await claim(key, run.runId, door + 1)).status, 409);
+    }
+    const o = (await call('GET', '/api/admin/overview')).data;
+    assert.deepEqual(o.xmas.claims, Array(15).fill(1));
+  });
+
+  test('late players catch up after the event; bad doors and old runs are refused; a new run is fresh', async () => {
+    await xmas('stop');
+    const run = await runNow();
+    const late = randomKey();
+    assert.equal((await claim(late, run.runId, 1)).status, 200);
+    assert.equal((await claim(late, run.runId, 14)).status, 200);
+    assert.equal((await claim(late, run.runId, 16)).status, 400);
+    await xmas('start', { days: 7 });
+    assert.equal((await claim(late, run.runId, 1)).status, 409, 'the old run is gone');
+    const next = await runNow();
+    assert.equal((await claim(late, next.runId, 1)).status, 200);
+    assert.equal((await claim(late, next.runId, 5)).status, 409, 'fresh doors');
+    assert.equal((await claim('not-a-key', next.runId, 1)).status, 401);
+  });
+}

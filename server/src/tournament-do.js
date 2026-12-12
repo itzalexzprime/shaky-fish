@@ -114,13 +114,13 @@ export class TournamentDO extends DurableObject {
     this.settle();
     const now = this.now();
     const week = weekIdOf(now);
-    const rows = this.sql.exec('SELECT name, score, fish FROM scores WHERE week = ? AND player NOT IN (SELECT player FROM hidden) ORDER BY score DESC, ts LIMIT ?', week, this.cfg.tournamentBoardSize).toArray();
+    const rows = this.sql.exec('SELECT player, name, score, fish FROM scores WHERE week = ? AND player NOT IN (SELECT player FROM hidden) ORDER BY score DESC, ts LIMIT ?', week, this.cfg.tournamentBoardSize).toArray();
     const entries = this.sql.exec('SELECT COUNT(*) AS n FROM scores WHERE week = ? AND player NOT IN (SELECT player FROM hidden)', week).one().n;
-    const prev = this.sql.exec('SELECT name, score, rank, fish FROM results WHERE week = ? AND rank <= 3 ORDER BY rank', week - 1).toArray();
+    const prev = this.sql.exec('SELECT player, name, score, rank, fish FROM results WHERE week = ? AND rank <= 3 ORDER BY rank', week - 1).toArray();
     return {
       week, startsAt: weekStartOf(week) - this.offset, endsAt: weekEndOf(week) - this.offset, serverTime: Date.now(), entries,
-      top: rows.map((r, i) => ({ rank: i + 1, name: r.name, score: r.score, fish: JSON.parse(r.fish) })),
-      lastWeek: prev.length ? { week: week - 1, top: prev.map((r) => ({ rank: r.rank, name: r.name, score: r.score, fish: JSON.parse(r.fish) })) } : null,
+      top: rows.map((r, i) => ({ rank: i + 1, player: r.player, name: r.name, score: r.score, fish: JSON.parse(r.fish) })),
+      lastWeek: prev.length ? { week: week - 1, top: prev.map((r) => ({ rank: r.rank, player: r.player, name: r.name, score: r.score, fish: JSON.parse(r.fish) })) } : null,
     };
   }
 

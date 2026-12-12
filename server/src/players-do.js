@@ -166,6 +166,18 @@ export class PlayersDO extends DurableObject {
     return { ok: true };
   }
 
+  // Title and name color of these players, for the leaderboard. { id: { title, nameColor } }
+  styles(ids) {
+    const out = {};
+    for (const id of ids.slice(0, 40)) {
+      const row = this.sql.exec('SELECT profile FROM players WHERE id = ? AND flagged = 0', id).toArray()[0];
+      if (!row?.profile) continue;
+      const p = JSON.parse(row.profile);
+      out[id] = { title: p.title ?? null, nameColor: p.nameColor ?? null };
+    }
+    return out;
+  }
+
   // ---- fair play ----
   // A strike is one claim an honest game can never send. Several inside the window flag the player; one slip never does.
   strike(id, reason, now = Date.now()) {

@@ -9,7 +9,7 @@ const pools = new WeakMap();
 function poolOf(scene) {
   let p = pools.get(scene);
   if (!p) {
-    p = { circles: [], rects: [], rings: [], live: 0 };
+    p = { circles: [], rects: [], rings: [], flakes: [], live: 0 };
     pools.set(scene, p);
     scene.events.once('shutdown', () => pools.delete(scene));
   }
@@ -32,7 +32,23 @@ const room = (scene, n) => poolOf(scene).live + n <= MAX_LIVE;
 const circle = (scene, x, y, r, color, alpha, depth) => take(scene, 'circles', () => scene.add.circle(0, 0, 1, 0xffffff)).setPosition(x, y).setRadius(r).setFillStyle(color, alpha).setDepth(depth);
 const rect = (scene, x, y, w, h, color, depth) => take(scene, 'rects', () => scene.add.rectangle(0, 0, 1, 1, 0xffffff)).setPosition(x, y).setSize(w, h).setFillStyle(color).setDepth(depth);
 
-export function splash(scene, x, y, { size = 1, depth = 7 } = {}) {
+// The "Snowflake Splash" cast effect: the drops are six-armed flakes that drift down slowly instead.
+function flakeBurst(scene, x, y, size, depth) {
+  const n = Math.max(3, Math.round(9 * quality()));
+  if (!room(scene, n)) return;
+  for (let i = 0; i < n; i++) {
+    const f = take(scene, 'flakes', () => {
+      const g = scene.add.graphics();
+      g.lineStyle(2, 0xffffff, 1);
+      for (let k = 0; k < 3; k++) { const a = (k * Math.PI) / 3; g.lineBetween(-Math.cos(a) * 6, -Math.sin(a) * 6, Math.cos(a) * 6, Math.sin(a) * 6); }
+      return g;
+    }).setPosition(x, y).setDepth(depth).setScale(size * (0.7 + Math.random() * 0.6));
+    scene.tweens.add({ targets: f, x: x + Phaser.Math.Between(-60, 60) * size, angle: Phaser.Math.Between(-180, 180), duration: 900, ease: 'Sine.Out' });
+    scene.tweens.add({ targets: f, y: [y - Phaser.Math.Between(34, 74) * size, y + 4], alpha: { from: 1, to: 0 }, duration: 900, ease: 'Sine.InOut', onComplete: () => give(scene, 'flakes', f) });
+  }
+}
+
+export function splash(scene, x, y, { size = 1, depth = 7, snow = false } = {}) {
   const ring = take(scene, 'rings', () => scene.add.graphics()).setDepth(depth);
   ring.clear();
   const t = { v: 0 };
@@ -47,6 +63,7 @@ export function splash(scene, x, y, { size = 1, depth = 7 } = {}) {
     },
     onComplete: () => { ring.clear(); give(scene, 'rings', ring); },
   });
+  if (snow) return flakeBurst(scene, x, y, size, depth);
   const drops = Math.max(2, Math.round(7 * quality()));
   if (!room(scene, drops)) return;
   for (let i = 0; i < drops; i++) {

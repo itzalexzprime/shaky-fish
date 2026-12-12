@@ -4,6 +4,7 @@ import { balance } from '../src/data/balance.js';
 import { priceOf } from '../src/systems/roll.js';
 import { KNOWN_TITLES } from './titles.js';
 import { rods } from '../src/data/rods.js';
+import { cosmeticOf } from '../src/data/cosmetics.js';
 
 // The server cannot see how a catch was rolled, but it can check that what a client claims is possible:
 // a real fish, a weight inside its range, valid mutations, and the right price for them.
@@ -72,5 +73,7 @@ export function validateProfile(p) {
     if (!r.ok) return fail('shelf');
     shelf.push({ ...r.claim, price: r.price });
   }
-  return { ok: true, profile: { level, title, titles, rarest, shelf } };
+  const nameColor = cosmeticOf('nameColor', p.nameColor);
+  const frame = cosmeticOf('frame', p.frame);
+  return { ok: true, profile: { level, title, titles, rarest, shelf, ...(nameColor ? { nameColor } : {}), ...(frame ? { frame } : {}) } };
 }

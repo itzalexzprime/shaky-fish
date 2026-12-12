@@ -12,7 +12,10 @@ import { achievements, skinById } from '../data/achievements.js';
 import { dailyRewards, MUTATION_SURPRISE_CHANCE } from '../data/daily.js';
 import { store } from './store.js';
 import { bus } from './bus.js';
-import { priceOf, rollMutations, rollSize, displayName } from './roll.js';
+import { priceOf, itemPrice, rollMutations, rollSize, displayName } from './roll.js';
+import * as advent from './advent.js';
+import { cosmeticById } from '../data/cosmetics.js';
+import { skinById as skinNames } from '../data/achievements.js';
 import { fx } from './adminState.js';
 import { chaosRod } from './chaos.js';
 import { relicById } from '../data/relics.js';
@@ -125,6 +128,8 @@ export function buyRod(id) {
 export function equipRod(id) {
   const state = store.get();
   if (!state.ownedRods.includes(id)) return false;
+  const rod = rodById(id);
+  if (rod.calendar && state.level < rod.level) return false; // a gift from the calendar, usable from its level
   store.set({ rod: id });
   return true;
 }
@@ -142,10 +147,11 @@ export function recordCatch(f, rod, opts = {}) {
   const kg = rolled.kg, size = f.secret ? null : rolled.size;
   const rc = rodContext(rod, c, state.location);
   const mutationIds = f.secret ? [] : rollMutations(rod.slots, { tier: f.tier, location: state.location, boosts: rc.boosts, fixed: rc.fixed });
-  const price = priceOf(f, mutationIds, size, kg);
+  const sweet = !!rod.effects?.snowSell && c.weather === 'snow';
+  const price = itemPrice(f, { mutations: mutationIds, size, kg, sweet });
   const drops = { ...rollMaterialDrops({ location: state.location, tier: f.tier, size }), ...(GLOBAL_DROPS[f.id] && opts.fromGlobal ? { [GLOBAL_DROPS[f.id]]: 1 } : {}) };
   const relicDrops = bonus ? {} : rollRelicDrops({ tier: f.tier, c });
-  const item = { uid: state.nextUid, fishId: f.id, kg, size, mutations: mutationIds, price };
+  const item = { uid: state.nextUid, fishId: f.id, kg, size, mutations: mutationIds, price, ...(sweet ? { sweet } : {}) };
 
   const prev = state.book[f.id];
   const firstCatch = !prev;
@@ -189,6 +195,7 @@ export function recordCatch(f, rod, opts = {}) {
     relics: Object.entries(relicDrops).reduce((m, [k, n]) => ({ ...m, [k]: (m[k] ?? 0) + n }), state.relics ?? {}),
   });
   const achievementsEarned = checkAchievements();
+  advent.onCatch({ location: state.location, weather: c.weather, night: c.night, tier: f.tier, mutated: mutationIds.length > 0, bait: !!opts.bait, size, fishId: f.id });
 
   return {
     item, firstCatch, newBest: !firstCatch && kg > (prev?.bestKg ?? 0), xpGain,
@@ -492,6 +499,33 @@ export function applyReward(r = {}) {
   for (const [k, n] of Object.entries(r.materials ?? {})) materials[k] = (materials[k] ?? 0) + n;
   store.set({ money: s.money + (r.money ?? 0), bait, titles, skins, materials, title: s.title ?? titles[0] ?? null });
   return checkAchievements();
+}
+
+// ---------------- the Advent calendar: titles, bait, rod skins and cosmetics ----------------
+// Returns one line per thing given, for the popup.
+export function applyAdventExtras(reward) {
+  const s = store.get();
+  const bait = { ...s.bait };
+  for (const [id, n] of Object.entries(reward.bait ?? {})) bait[id] = (bait[id] ?? 0) + n;
+  const titles = [...new Set([...s.titles, ...(reward.titles ?? [])])];
+  const skins = [...new Set([...s.skins, ...(reward.skins ?? [])])];
+  const owned = [...new Set([...s.cosmetics.owned, ...(reward.cosmetics ?? [])])];
+  store.set({ bait, titles, skins, cosmetics: { ...s.cosmetics, owned }, title: s.title ?? titles[0] ?? null });
+  return [
+    ...(reward.titles ?? []).map((t) => `Title: ${t}`),
+    ...(reward.skins ?? []).map((id) => `Rod skin: ${skinNames[id]?.name ?? id}`),
+    ...(reward.cosmetics ?? []).map((id) => `${cosmeticById[id]?.name ?? id}`),
+    ...Object.entries(reward.bait ?? {}).map(([id, n]) => `${n} ${baitById[id]?.name ?? id}`),
+  ];
+}
+
+// One item per category can be worn; tapping the worn one takes it off.
+export function wearCosmetic(id) {
+  const s = store.get();
+  const item = cosmeticById[id];
+  if (!item || !s.cosmetics.owned.includes(id)) return false;
+  store.set({ cosmetics: { ...s.cosmetics, [item.kind]: s.cosmetics[item.kind] === id ? null : id } });
+  return true;
 }
 
 // ---------------- friends (kept in your save; the code is public, never your secret key) ----------------

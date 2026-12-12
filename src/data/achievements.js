@@ -47,6 +47,10 @@ export const skins = [
   // prizes for the top 3 of the weekly tournament
   { id: 'champion', name: 'Champion', shaft: 0xe5a52c, tip: 0xfff0b8, particles: [0xf2b84b, 0xfff0b8, 0xffffff], kind: 'star', prize: 'Weekly tournament, 1st place' },
   { id: 'runnerup', name: 'Runner-up', shaft: 0xb8c2cc, tip: 0xffffff, particles: [0xffffff, 0xcdd6de], kind: 'spark', prize: 'Weekly tournament, 2nd place' },
+  // from the Christmas Advent calendar
+  { id: 'frostedwood', name: 'Frosted Wood', shaft: 0x8a7a6a, tip: 0xe8f6ff, particles: [0xffffff, 0xcdeffc], kind: 'fall', prize: 'Advent calendar, door 3' },
+  { id: 'candystripe', name: 'Candy Stripe', shaft: 0xd8303a, tip: 0xffffff, particles: [0xffffff, 0xd8303a], kind: 'rise', prize: 'Advent calendar, door 8' },
+  { id: 'gingerbread', name: 'Gingerbread', shaft: 0xb06a32, tip: 0xfff0d8, particles: [0xfff0d8, 0xc8303a, 0x4a9a5a], kind: 'spark', prize: 'Advent calendar, door 13' },
   { id: 'third', name: 'Bronze', shaft: 0xb87333, tip: 0xf3c08a, particles: [0xf3c08a, 0xd9985a], kind: 'rise', prize: 'Weekly tournament, 3rd place' },
 ];
 

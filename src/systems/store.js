@@ -62,6 +62,8 @@ export const defaults = () => ({
   // v9 (Christmas)
   xmas: null, // the event run as last heard from the server (systems/christmas.js)
   hints: {}, // one-time tips already shown
+  advent: {}, // runId -> quest progress and claimed doors (systems/advent.js)
+  cosmetics: { owned: [], trail: null, frame: null, nameColor: null, splash: null },
 });
 
 const asObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -109,6 +111,9 @@ export function migrate(raw) {
   out.materials = { ...base.materials, ...asObject(d.materials) };
   out.online = { ...base.online, ...asObject(d.online) };
   out.hints = asObject(d.hints);
+  out.advent = asObject(d.advent);
+  out.cosmetics = { ...base.cosmetics, ...asObject(d.cosmetics) };
+  out.cosmetics.owned = asArray(out.cosmetics.owned);
   out.xmas = d.xmas && typeof d.xmas === 'object' && Number.isFinite(d.xmas.endTime) ? d.xmas : null;
   out.relics = asObject(d.relics);
   out.enchants = asObject(d.enchants);
