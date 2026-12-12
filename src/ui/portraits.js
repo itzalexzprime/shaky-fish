@@ -49,6 +49,16 @@ export function npcPortrait(npc, size = 72) {
       add('path', { d: 'M39 36h3', stroke: INK, 'stroke-width': 1.6 });
       add('path', { d: 'M22 30c0-9 8-14 20-14s18 5 17 14z', fill: '#6b6a60' });
       add('path', { d: 'M40 30h22q0 4-4 5H40z', fill: '#55554c' });
+    } else if (npc.id === 'frosttrader') {
+      // red fur-trimmed hat, white beard
+      body(add, '#b5402f', '#8a2a1c');
+      face(add, 'none');
+      add('path', { d: 'M27 44q13 6 26 0 1 18-13 18T27 44z', fill: '#f4efe6' });
+      add('circle', { cx: 35, cy: 36, r: 2, fill: INK });
+      add('circle', { cx: 46, cy: 36, r: 2, fill: INK });
+      add('path', { d: 'M24 29c2-13 14-20 26-12l10 12z', fill: '#c8303a' });
+      add('rect', { x: 22, y: 27, width: 36, height: 7, rx: 3.5, fill: '#f4efe6' });
+      add('circle', { cx: 61, cy: 30, r: 5, fill: '#f4efe6' });
     } else if (npc.id === 'greta') {
       // beanie with pom, goggles on the forehead, yellow scarf
       body(add, '#dfe9f0', '#b3c6d4');

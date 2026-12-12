@@ -23,7 +23,7 @@ export const achievements = [
   { id: 'giant', name: 'Big one', text: 'Catch a Giant fish.', title: 'Big Fish', test: (s) => s.stats.giants >= 1 },
   { id: 'catch100', name: 'Regular', text: 'Catch 100 fish.', title: 'Regular', test: (s) => s.stats.caught >= 100 },
   { id: 'catch1000', name: 'Veteran', text: 'Catch 1,000 fish.', title: 'Veteran', skin: 'gold', test: (s) => s.stats.caught >= 1000 },
-  { id: 'wanderer', name: 'Wanderer', text: 'Visit every location.', title: 'Wanderer', test: (s) => locations.every((l) => s.visited.includes(l.id)) },
+  { id: 'wanderer', name: 'Wanderer', text: 'Visit every location.', title: 'Wanderer', test: (s) => locations.filter((l) => !l.eventOnly).every((l) => s.visited.includes(l.id)) }, // event places come and go, so they are not required
   { id: 'skipper', name: 'Skipper', text: 'Buy a boat.', title: 'Skipper', test: (s) => s.boats.length > 0 },
   { id: 'treasure', name: 'X marks the spot', text: 'Find a treasure chest.', title: 'Treasure Hunter', test: (s) => s.stats.treasure >= 1 },
   { id: 'junk20', name: 'Trash collector', text: 'Fish up 20 pieces of junk.', title: 'Trash Collector', test: (s) => s.stats.junk >= 20 },

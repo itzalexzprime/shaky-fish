@@ -11,6 +11,7 @@ export const tierLabel = (f) => (f.secret ? 'Secret' : balance.tiers[f.tier]);
 const F = (id, name, tier, price, kg, loc, look, desc, extra = {}) => ({ id, name, tier, price, kg, loc, look, desc, ...extra });
 const SH = ['shore'], FR = ['frost'], MU = ['murk'];
 const AB = ['abyss'], DP = ['depths'], OW = ['owl'], EV = ['shore', 'frost', 'murk'];
+const SP = ['spikes'];
 const RB = ['rainbow'], OL = ['olymp'], FO = ['forge'], HE = ['helios'], UW = ['underworld'], PA = ['palace'];
 
 export const fish = [
@@ -222,6 +223,19 @@ export const fish = [
   F('coralbass', 'Coral Bass', 4, 48000, [30, 200], PA, { shape: 'fusiform', color: 0xe8806a, accent: 0xfff0e0, extras: ['spots'] }, 'Pink from the palace gardens.', { v4c: true }),
   F('nautilusmarlin', 'Nautilus Marlin', 5, 260000, [120, 800], PA, { shape: 'long', color: 0x4a8ac8, accent: 0xf0e8d0, extras: ['stripes'] }, 'Fast, curly, and a little shell-shocked.', { v4c: true }),
   F('seakingshark', 'Sea King Shark', 6, 1500000, [3000, 15000], PA, { shape: 'shark', color: 0x1a6a8a, accent: 0xf2e06a, extras: ['plates'], scale: 1.6 }, 'Wears the palace’s spare crown.', { v4c: true }),
+  // ---------------- Christmas: Frozen Spikes. `w` is the base spawn weight in percent, before luck. ----------------
+  // Prices are the rarity's usual band plus about 20% as an event premium.
+  F('iceperch', 'Ice Perch', 1, 90, [0.5, 3], SP, { shape: 'fusiform', color: 0x8fd0e8, accent: 0xf0fbff, extras: ['stripes', 'ice'] }, 'Wears its stripes frozen on.', { w: 10 }),
+  F('frozencod', 'Frozen Cod', 2, 460, [2, 12], SP, { shape: 'fusiform', color: 0xaac4d8, accent: 0xffffff, extras: ['ice'] }, 'Already frozen. Saves you a step.', { w: 9 }),
+  F('icicleeel', 'Icicle Eel', 3, 2400, [3, 20], SP, { shape: 'long', color: 0xbfe8ff, accent: 0xffffff, extras: ['ice', 'glow'] }, 'Snaps if you bend it. It will not let you bend it.', { w: 10 }),
+  F('snowdrifttrout', 'Snowdrift Trout', 3, 2500, [2, 15], SP, { shape: 'fusiform', color: 0xe6eff6, accent: 0x9cc0d6, extras: ['spots'] }, 'Hides in the snow by standing very still.', { w: 10 }),
+  F('candycanecarp', 'Candy Cane Carp', 3, 2700, [5, 30], SP, { shape: 'round', color: 0xf4f0f0, accent: 0xd83a3a, extras: ['stripes', 'whiskers'] }, 'Tastes of peppermint. Please do not check.', { w: 10 }),
+  F('ornamentpuffer', 'Ornament Pufferfish', 3, 2900, [1, 6], SP, { shape: 'puffer', color: 0xc8303a, accent: 0xf2c14b, extras: ['glow'] }, 'Puffs up into a bauble and waits to be hung.', { w: 10 }),
+  F('gingerbreadgoby', 'Gingerbread Goby', 3, 2300, [0.3, 2], SP, { shape: 'fusiform', color: 0xb06a32, accent: 0xfff0d8, extras: ['spots'], scale: 0.8 }, 'Iced by hand. Whose hand, nobody says.', { w: 10 }),
+  F('polarauroraray', 'Polar Aurora Ray', 4, 14500, [20, 120], SP, { shape: 'ray', color: 0x6fe0c0, accent: 0xd8a8ff, extras: ['glow', 'ice'], scale: 1.3 }, 'A piece of the night sky that fell in.', { w: 10, req: { night: true } }),
+  F('santaclawscrab', 'Santa Claws Crab', 4, 13500, [5, 40], SP, { shape: 'crab', color: 0xc8302a, accent: 0xffffff }, 'Red coat, white trim, very firm handshake.', { w: 10 }),
+  F('snowglobejelly', 'Snowglobe Jelly', 4, 14000, [2, 25], SP, { shape: 'jelly', color: 0xcfeaff, accent: 0xffffff, extras: ['glow'] }, 'It only comes up while it snows. It brought its own.', { w: 10, req: { weather: ['snow'] } }),
+  F('frostspikewyrm', 'Frost Spike Wyrm', 5, 73000, [100, 600], SP, { shape: 'long', color: 0x5aa8d8, accent: 0xffffff, extras: ['ice', 'glow', 'plates'], scale: 1.5 }, 'The spikes around the lake are its relatives.', { w: 1, reel: { behavior: 'chill' } }),
   // ---------------- v4c: Secret (about 1 in 5,000,000 casts; worth 100,000 D per kg, no mutations) ----------------
   F('sashaturtle', 'Sasha', 6, 0, [8, 9], [], { shape: 'turtle', color: 0x4a9a6a, accent: 0xf8d870, extras: ['patches', 'glow'], scale: 1.4 }, 'A very calm turtle. Knows exactly what she is worth.', { v4c: true, secret: true, perKg: 100000 }),
   F('mashaturtle', 'Masha', 6, 0, [8, 9], [], { shape: 'turtle', color: 0x5a7ac8, accent: 0xf8a8d0, extras: ['patches', 'glow'], scale: 1.4 }, 'Sasha’s best friend. Equally unbothered.', { v4c: true, secret: true, perKg: 100000 }),

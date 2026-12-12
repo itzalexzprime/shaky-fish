@@ -12,6 +12,8 @@ import { audio } from '../systems/audio.js';
 import { baitIcon } from './baits.js';
 import { baitById } from '../data/bait.js';
 import * as christmas from '../systems/christmas.js';
+import { openFrostShop } from './frostshop.js';
+import { locationById } from '../data/locations.js';
 import * as net from '../online/net.js';
 import { getIdentity } from '../online/identity.js';
 import * as titan from '../online/titan.js';
@@ -81,7 +83,10 @@ export function initHud() {
       boatBtn,
       dockBtn('trophy', 'Profile', () => openMenu('profile'))));
 
-  ui.append(top, bottom);
+  // the Frost Trader, only while you stand in Frozen Spikes
+  const shopBtn = h('button', { class: 'btn small shop-btn', hidden: true, onclick: openFrostShop }, icon('tree', 16), 'Frost Trader');
+
+  ui.append(top, bottom, shopBtn);
 
   // A small dot on World while the Titan is awake or a reward is waiting.
   const flagWorld = () => {
@@ -159,8 +164,12 @@ export function initHud() {
   store.subscribe(paint);
   paint(store.get());
 
-  const paintXmas = () => { xmasBtn.hidden = !christmas.isActive(); };
+  const paintXmas = () => {
+    xmasBtn.hidden = !christmas.isActive();
+    shopBtn.hidden = !(christmas.isActive() && locationById(store.get().location).eventOnly);
+  };
   bus.on('xmas', paintXmas);
+  store.subscribe(paintXmas);
   paintXmas();
 
   // a one-time tip: baits moved somewhere easier to find

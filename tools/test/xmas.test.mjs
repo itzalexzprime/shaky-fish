@@ -114,3 +114,110 @@ test('baits: equip, one is used per cast, unequip, and none left', () => {
   assert.equal(store.get().activeBait, null, 'the last one unequips itself');
   assert.equal(A.consumeBait(), null);
 });
+
+// ---------------- Frozen Spikes ----------------
+const R = await import('../../src/systems/roll.js');
+const { rodContext } = await import('../../src/systems/rodEffects.js');
+const { makeReelParams, makeReelState, stepReel } = await import('../../src/systems/reelSim.js');
+const { checkState } = await import('../../src/systems/integrity.js');
+const { validateCatch } = await import('../../shared/validate.js');
+const { locationById } = await import('../../src/data/locations.js');
+const { achievements } = await import('../../src/data/achievements.js');
+const { locations } = await import('../../src/data/locations.js');
+
+const spikes = locationById('spikes');
+const open = () => christmas.sync(event(), Date.now());
+const shut = () => christmas.sync(null, Date.now());
+const sky = (night, weather) => ({ night, weather, season: 'winter', event: null });
+const percent = (c, extra = {}) => {
+  const list = R.fishWeightsFor({ location: 'spikes', conditions: c, ...extra });
+  const total = list.reduce((s, x) => s + x.weight, 0);
+  return Object.fromEntries(list.map((x) => [x.fish.id, (x.weight / total) * 100]));
+};
+
+test('Frozen Spikes is reachable only while the event runs', () => {
+  store.reset(); shut();
+  assert.equal(A.travelTo('spikes').ok, false);
+  open();
+  assert.equal(A.travelTo('spikes').ok, true, 'a level 1 player can go');
+  shut();
+  assert.equal(A.locationAccess(spikes).ok, false);
+});
+
+test('spawn weights: the proposed percentages at night in snow', () => {
+  const p = percent(sky(true, 'snow'));
+  const near = (id, v) => assert.ok(Math.abs(p[id] - v) < 1e-9, `${id} ${p[id]}`);
+  near('iceperch', 10); near('frozencod', 9); near('icicleeel', 10); near('gingerbreadgoby', 10);
+  near('polarauroraray', 10); near('santaclawscrab', 10); near('snowglobejelly', 10); near('frostspikewyrm', 1);
+});
+
+test('a night-only or snow-only fish gives its share to the others when it cannot bite', () => {
+  const day = percent(sky(false, 'snow'));
+  assert.equal(day.polarauroraray, undefined);
+  assert.ok(Math.abs(day.iceperch - 100 / 9) < 1e-9, `${day.iceperch}`);
+  const fog = percent(sky(true, 'fog'));
+  assert.equal(fog.snowglobejelly, undefined);
+  const dayFog = percent(sky(false, 'fog'));
+  assert.ok(Math.abs(Object.values(dayFog).reduce((a, b) => a + b, 0) - 100) < 1e-9);
+  assert.ok(Math.abs(dayFog.iceperch - 12.5) < 1e-9);
+});
+
+test('the roll follows the weights, and luck pushes toward the rarer tiers', () => {
+  const n = 40000;
+  const counts = {};
+  for (let i = 0; i < n; i++) { const f = R.pickFish({ location: 'spikes', conditions: sky(true, 'snow') }); counts[f.id] = (counts[f.id] ?? 0) + 1; }
+  assert.ok(Math.abs(counts.iceperch / n - 0.10) < 0.01);
+  assert.ok(Math.abs(counts.frostspikewyrm / n - 0.01) < 0.004);
+  assert.ok(percent(sky(true, 'snow'), { luck: 300 }).frostspikewyrm > 1);
+});
+
+test('always winter there, Snow with some Fog, on a fixed pattern that guarantees both within 15 minutes', () => {
+  const t0 = Date.UTC(2026, 11, 20);
+  const seen = [0, 5, 10].map((m) => W.atPlace(W.conditionsAt(t0 + m * 60000), 'spikes', {}));
+  assert.deepEqual(seen.map((c) => c.season), ['winter', 'winter', 'winter']);
+  assert.deepEqual([...seen.map((c) => c.weather)].sort(), ['fog', 'snow', 'snow']);
+  assert.ok(seen.every((c) => c.weatherMsLeft > 0 && c.weatherMsLeft <= 10 * 60000));
+  assert.equal(W.atPlace(W.conditionsAt(t0), 'shore', {}).season, W.conditionsAt(t0).season, 'other places keep the shared clock');
+});
+
+test('the shop: only in Frozen Spikes, level gates apply, and owners keep the rod after the event', () => {
+  store.reset(); open();
+  store.set({ level: 120, money: 800000, ledger: { ...store.get().ledger, earned: 800000, xp: 1e12 } });
+  const rod = rods.find((r) => r.id === 'iciclerod');
+  assert.equal(A.rodAccess(rod).ok, false, 'not from somewhere else');
+  A.travelTo('spikes');
+  assert.equal(A.buyRod('iciclerod').ok, true);
+  assert.equal(A.buyRod('aurorarod').ok, false, 'level 250 first');
+  shut();
+  assert.equal(A.rodAccess(rod).kind, 'owned');
+  assert.equal(A.buyRod('snowstormrod').ok, false, 'the shop is closed');
+  A.travelTo('shore');
+  assert.equal(A.equipRod('iciclerod'), true);
+  assert.deepEqual(checkState(store.get()), []);
+});
+
+test('rod passives: winter, snow and night mutations', () => {
+  const get = (id) => rods.find((r) => r.id === id);
+  assert.equal(rodContext(get('iciclerod'), sky(false, 'clear'), 'shore').luck, Math.round(85 * 1.25));
+  assert.equal(rodContext(get('iciclerod'), { ...sky(false, 'clear'), season: 'summer' }, 'shore').luck, 85);
+  assert.equal(rodContext(get('snowstormrod'), sky(false, 'snow'), 'shore').luck, Math.round(190 * 1.4));
+  assert.equal(rodContext(get('aurorarod'), sky(true, 'clear'), 'shore').boosts.golden, 1.15);
+  assert.equal(rodContext(get('aurorarod'), sky(false, 'clear'), 'shore').boosts.golden, undefined);
+});
+
+test('Frost Spike Wyrm chills the bar but never drains progress below 10%', () => {
+  const p = makeReelParams(fishById.frostspikewyrm, { control: 30 });
+  assert.equal(p.behavior, 'chill');
+  const s = makeReelState(p, () => 0.99);
+  s.grace = 0; s.chill = { phase: 'on', t: 0, next: 6 }; s.progress = 0.11; s.fish = 0.97; s.bar = 0.2;
+  for (let i = 0; i < 100; i++) stepReel(s, p, true, 0.016);
+  assert.ok(s.progress >= 0.1 - 1e-9 && s.result === null, `${s.progress}`);
+});
+
+test('the new fish are valid everywhere: server checks, weights, book and achievements', () => {
+  for (const f of ['iceperch', 'frostspikewyrm', 'santaclawscrab']) {
+    assert.equal(validateCatch({ fishId: f, kg: fishById[f].kg[0], size: null, mutations: [], rod: 'iciclerod' }).ok, true, f);
+  }
+  const wanderer = achievements.find((a) => a.id === 'wanderer');
+  assert.equal(wanderer.test({ visited: locations.filter((l) => !l.eventOnly).map((l) => l.id) }), true);
+});

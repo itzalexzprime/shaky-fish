@@ -9,7 +9,7 @@ import { drawFisher } from '../art/fisher.js';
 import { WeatherFx } from '../art/weatherFx.js';
 import { SkinFx } from '../art/skinFx.js';
 import { splash } from '../art/fx.js';
-import { conditions } from '../systems/world.js';
+import { conditions, conditionsHere } from '../systems/world.js';
 import { rollSecret } from '../systems/secret.js';
 import { pickFish, rollJunk } from '../systems/roll.js';
 import { biteWait } from '../systems/bite.js';
@@ -25,6 +25,8 @@ import { rodContext } from '../systems/rodEffects.js';
 import { fx } from '../systems/adminState.js';
 import * as friendship from '../online/friendship.js';
 import * as christmas from '../systems/christmas.js';
+import { STALL } from '../art/spikesArt.js';
+import { openFrostShop } from '../ui/frostshop.js';
 import { pStart, pEnd } from '../systems/profile.js';
 
 const BASE_TIP = { x: LAKE.rodTip.x, y: LAKE.rodTip.y };
@@ -66,7 +68,11 @@ export class Lake extends Phaser.Scene {
 
     this.spaceKey = this.input.keyboard.addKey('SPACE');
     this.spaceKey.on('down', () => this.press());
-    this.input.on('pointerdown', () => { if (this.state === 'idle' || this.state === 'waiting') this.press(); });
+    this.input.on('pointerdown', (p) => {
+      // tapping the trader's stall opens the shop instead of casting
+      if (this.state === 'idle' && !this.menuOpen && this.loc === 'spikes' && this.zone === 'near' && christmas.isActive() && STALL.contains(p.worldX, p.worldY)) return openFrostShop();
+      if (this.state === 'idle' || this.state === 'waiting') this.press();
+    });
 
     this.offs = [
       bus.on('cast', () => this.press()),
@@ -216,7 +222,7 @@ export class Lake extends Phaser.Scene {
 
   rollHooked() {
     const rod = currentRod();
-    const c = conditions();
+    const c = conditionsHere(this.loc);
     const ctx = rodContext(rod, c, this.loc);
     const secret = rollSecret(Math.random, fx().secretOdds ?? undefined);
     if (secret) return secret;
@@ -297,7 +303,8 @@ export class Lake extends Phaser.Scene {
     const bonuses = [];
     if (fx().doubleCatch && !f.secret) bonuses.push({ f, ...recordCatch(f, rod, {}) }); // Double Trouble: every catch counts twice
     if (rod.effects.bonusFish && Math.random() < balance.economy.bonusFishChance) {
-      const bf = pickFish({ luck: rodContext(rod, conditions(), this.loc).luck, location: this.loc, zone: this.zone, conditions: conditions(), maxTier: 1 });
+      const c = conditionsHere(this.loc);
+      const bf = pickFish({ luck: rodContext(rod, c, this.loc).luck, location: this.loc, zone: this.zone, conditions: c, maxTier: 1 });
       bonuses.push({ f: bf, ...recordCatch(bf, rod, { bonus: true }) });
     }
     this.state = 'result';
@@ -375,6 +382,15 @@ export class Lake extends Phaser.Scene {
     toast("The sun came up and the elevator took you home");
   }
 
+  // Frozen Spikes closes with the event: whoever is there goes back to the start, keeping everything.
+  checkEventOver() {
+    if (!locationById(this.loc).eventOnly || christmas.isActive()) return;
+    if (this.state !== 'idle' && this.state !== 'waiting') return; // a fish on the line is finished first
+    if (this.state === 'waiting') this.reelBackIn();
+    travelTo('shore');
+    toast('The Christmas Event is over, so Frozen Spikes has closed. You are back at Shaky Shore with everything you got');
+  }
+
   // A rowboat cannot stay out in a storm.
   checkStorm() {
     const boat = currentBoat();
@@ -389,7 +405,7 @@ export class Lake extends Phaser.Scene {
     const dt = delta / 1000;
     const saved = store.get();
     let tp = pStart();
-    this.env = { ...conditions(), location: this.loc, zone: this.zone, boat: saved.boat };
+    this.env = { ...conditionsHere(this.loc), location: this.loc, zone: this.zone, boat: saved.boat };
     pEnd('lake.conditions', tp);
     if (locationById(this.loc).deep) this.env = { ...this.env, weather: 'clear', night: false, nightness: 0, season: 'summer' };
     const c = this.env;
@@ -408,6 +424,7 @@ export class Lake extends Phaser.Scene {
       audio.setMood({ night: c.night, weather: c.weather });
       this.checkStorm();
       this.checkDaybreak();
+      this.checkEventOver();
     }
 
     tp = pStart();

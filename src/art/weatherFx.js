@@ -1,9 +1,12 @@
 import { W, H } from './lakeArt.js';
 import { quality } from '../systems/power.js';
+import { locationById, locations } from '../data/locations.js';
 
 // Weather and season particles drawn over the whole scene. Flat shapes only.
 // intensity (0..1) is the player's "shake intensity" setting; it scales lightning flashes.
 const rand = (a, b) => a + Math.random() * (b - a);
+const SNOWFALL = 150; // flakes in ordinary snow; a place may ask for more (locations.js `snowflakes`)
+const POOL = Math.max(SNOWFALL, ...locations.map((l) => l.snowflakes ?? 0));
 
 export class WeatherFx {
   constructor(scene) {
@@ -13,7 +16,18 @@ export class WeatherFx {
     const q = quality();
     this.q = q;
     this.rain = Array.from({ length: Math.round(220 * q) }, () => ({ x: rand(0, W), y: rand(0, H), v: rand(0.8, 1.2) }));
-    this.snow = Array.from({ length: Math.round(150 * q) }, () => ({ x: rand(0, W), y: rand(0, H), v: rand(0.5, 1.2), r: rand(1.5, 3.6), p: rand(0, 6) }));
+    // Snowflakes are pooled sprites sharing one texture, so hundreds of them cost a single draw call
+    if (!scene.textures.exists('flake')) {
+      const dot = scene.make.graphics({ x: 0, y: 0, add: false });
+      dot.fillStyle(0xffffff, 1); dot.fillCircle(8, 8, 8);
+      dot.generateTexture('flake', 16, 16);
+      dot.destroy();
+    }
+    this.snow = Array.from({ length: Math.round(POOL * q) }, () => {
+      const f = { x: rand(0, W), y: rand(0, H), v: rand(0.5, 1.2), r: rand(1.5, 3.6), p: rand(0, 6) };
+      return { ...f, img: scene.add.image(f.x, f.y, 'flake').setDepth(8).setScale(f.r / 8).setAlpha(0.92).setVisible(false) };
+    });
+    this.shown = 0;
     this.leaves = Array.from({ length: Math.round(26 * q) }, () => ({ x: rand(0, W), y: rand(-H, H), v: rand(0.5, 1.1), p: rand(0, 6), s: rand(4, 8) }));
     this.ripples = [];
     this.flash = 0;
@@ -34,12 +48,13 @@ export class WeatherFx {
     if (this.dark > 0.005) { g.fillStyle(0x0b1a24, this.dark); g.fillRect(0, 0, W, H); }
 
     if (weather === 'rain' || weather === 'storm') this.drawRain(g, dt, weather === 'storm');
-    if (weather === 'snow') this.drawSnow(g, time, dt);
+    const falling = locationById(location).snowflakes ?? (weather === 'snow' ? SNOWFALL : 0); // it never stops snowing in some places
+    this.drawSnow(time, dt, Math.min(this.snow.length, Math.round(falling * this.q)));
     if (weather === 'fog' || location === 'murk') this.drawFog(g, time, weather === 'fog' ? 1 : 0.4, night);
     if (weather === 'storm') this.drawLightning(g, dt, intensity);
 
     // seasonal drifting bits
-    if (weather !== 'snow') {
+    if (!falling) {
       if (season === 'autumn' && location !== 'frost') this.drawLeaves(g, time, dt, [0xd9722e, 0xc8553d, 0xe5a52c]);
       if (season === 'spring' && location === 'shore') this.drawLeaves(g, time, dt, [0xf0a8c0, 0xf8d0dc], 0.6);
     }
@@ -70,15 +85,18 @@ export class WeatherFx {
     });
   }
 
-  drawSnow(g, time, dt) {
-    g.fillStyle(0xffffff, 0.92);
-    this.snow.forEach((f) => {
+  drawSnow(time, dt, count) {
+    for (let i = count; i < this.shown; i++) this.snow[i].img.setVisible(false);
+    for (let i = this.shown; i < count; i++) this.snow[i].img.setVisible(true);
+    this.shown = count;
+    for (let i = 0; i < count; i++) {
+      const f = this.snow[i];
       f.y += 46 * f.v * dt + f.r * 2 * dt;
       f.x += Math.sin(time / 900 + f.p) * 18 * dt - 6 * dt;
       if (f.y > H + 6) { f.y = -6; f.x = rand(0, W); }
       if (f.x < -6) f.x = W + 6;
-      g.fillCircle(f.x, f.y, f.r);
-    });
+      f.img.setPosition(f.x, f.y);
+    }
   }
 
   drawFog(g, time, amount, night) {

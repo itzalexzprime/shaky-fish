@@ -16,11 +16,13 @@ export function rodContext(rod, c, location) {
   if (e.rainbowLuck && c.weather === 'rainbow') luck *= e.rainbowLuck;
   if (e.locLuck?.[location]) luck *= e.locLuck[location];
   if (e.seasonLuck?.[c.season]) luck *= e.seasonLuck[c.season];
+  if (e.snowLuck && c.weather === 'snow') luck *= e.snowLuck;
   if (e.luckBonus) luck *= e.luckBonus;
   const boosts = { ...(e.mutBoost ?? {}), ...(c.night ? e.nightBoost ?? {} : {}) };
   if (c.event?.id === 'bloodmoon') boosts.cursed = (boosts.cursed ?? 0) + 12; // the Blood Moon brings out Cursed fish
   // admin events (see shared/events.js)
   const ev = fx();
+  if (e.nightMutAll && c.night) for (const m of mutations) if (!m.needsBoost) boosts[m.id] = (boosts[m.id] ?? 1) * (m.kind === 'good' ? e.nightMutAll : 1);
   luck += ev.luckAdd;
   for (const [id, n] of Object.entries(ev.mutMult)) boosts[id] = (boosts[id] ?? 1) * n;
   if (ev.goodMutMult !== 1) for (const m of mutations) if (m.kind === 'good' && !m.needsBoost) boosts[m.id] = (boosts[m.id] ?? 1) * ev.goodMutMult;

@@ -3,7 +3,7 @@ import { balance } from '../data/balance.js';
 // The reel rules as plain maths with no drawing, so they can be tuned and tested.
 // Positions are 0..1 down the track.
 //   stats: { control, haste, slowDrift, deepFreeze, wobble, immuneLightning, intensity }
-//   fish.reel.behavior: 'lightning' | 'freeze' | 'flip'
+//   fish.reel.behavior: 'lightning' | 'freeze' | 'flip' | 'chill'
 
 export function makeReelParams(fish, stats = {}, overrides = {}) {
   const R = balance.reel;
@@ -25,6 +25,7 @@ export function makeReelParams(fish, stats = {}, overrides = {}) {
     immuneLightning: !!stats.immuneLightning,
     freeze: behavior === 'freeze' ? R.freeze : null,
     flip: behavior === 'flip' ? R.flip : null,
+    chill: behavior === 'chill' ? R.chill : null,
     deepFreeze: stats.deepFreeze ? R.deepFreezeSeconds : 0,
     wobble: stats.wobble ? R.wobbleAccel * (stats.intensity ?? 1) : 0,
     startProgress: overrides.startProgress ?? R.startProgress,
@@ -49,7 +50,7 @@ export function makeReelState(p, rng = Math.random) {
     progress: p.startProgress,
     inBar: false, grace: 0.7, time: 0,
     fishFrozen: p.deepFreeze, // counted down after the grace period
-    freeze: phase(p.freeze?.every ?? 0), flip: phase(p.flip?.every ?? 0),
+    freeze: phase(p.freeze?.every ?? 0), flip: phase(p.flip?.every ?? 0), chill: phase(p.chill?.every ?? 0),
     bolt: null, boltIn: p.lightning ? p.bolt.interval : 0, invuln: 0, hitFlash: 0, blocked: 0,
     result: null, rng,
   };
@@ -86,20 +87,23 @@ export function stepReel(s, p, holding, dt) {
   if (s.grace <= 0) {
     stepTimed(s.freeze, p.freeze, dt, s.rng);
     stepTimed(s.flip, p.flip, dt, s.rng);
+    stepTimed(s.chill, p.chill, dt, s.rng);
     if (s.fishFrozen > 0) s.fishFrozen = Math.max(0, s.fishFrozen - dt);
   }
   const barFrozen = s.freeze.phase === 'on';
   const flipped = s.flip.phase === 'on';
+  const chilled = s.chill.phase === 'on';
+  const power = chilled ? p.chill.power : 1; // a chilled bar answers more weakly
   const pressing = flipped ? !holding : holding;
 
   // bar
   if (barFrozen) {
     s.barV = 0;
   } else {
-    s.barV += (pressing ? -p.lift : p.gravity) * dt;
+    s.barV += (pressing ? -p.lift * power : p.gravity) * dt;
     if (p.wobble) s.barV += (Math.sin(s.time * 11.3) + 0.7 * Math.sin(s.time * 19.7 + 1.3)) * p.wobble * dt;
     s.barV -= s.barV * p.drag * dt;
-    s.barV = clamp(s.barV, -p.maxSpeed, p.maxSpeed);
+    s.barV = clamp(s.barV, -p.maxSpeed * power, p.maxSpeed * power);
     s.bar += s.barV * dt;
     const lo = barNow(s, p) / 2;
     const hi = 1 - barNow(s, p) / 2;
@@ -171,7 +175,10 @@ export function stepReel(s, p, holding, dt) {
   // progress
   s.inBar = s.fade > 0.5 && Math.abs(s.fish - s.bar) <= barNow(s, p) / 2 + 0.012;
   if (s.grace > 0) s.grace -= dt;
-  else s.progress += (s.inBar ? p.fill : -p.drain) * dt;
+  else {
+    const floor = chilled && s.progress >= p.chill.floor ? p.chill.floor : 0;
+    s.progress = Math.max(floor, s.progress + (s.inBar ? p.fill : -p.drain) * dt);
+  }
   if (s.progress >= 1) { s.progress = 1; s.result = 'caught'; }
   if (s.progress <= 0) { s.progress = 0; s.result = 'escaped'; }
   return s;

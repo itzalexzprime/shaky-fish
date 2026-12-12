@@ -41,7 +41,7 @@ function rng32(seed) {
 }
 
 const rodScore = (r) => r.luck + P.rodScoreSlotWeight * r.slots;
-const buyable = (r) => !r.unlock && !r.friendship && r.price > 0;
+const buyable = (r) => !r.unlock && !r.friendship && !r.shop && !r.calendar && r.price > 0; // event rods are not part of the normal pace
 
 function run(model, seed) {
   const rng = rng32(seed);

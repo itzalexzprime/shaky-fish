@@ -1,0 +1,36 @@
+import { h } from './dom.js';
+import { icon } from './svg.js';
+import { rods } from '../data/rods.js';
+import { store } from '../systems/store.js';
+import { bus } from '../systems/bus.js';
+import { isActive } from '../systems/christmas.js';
+import { npcPortrait } from './portraits.js';
+import { rodCard } from './menus.js';
+
+// The Frost Trader's limited rods. Open only while the Christmas Event runs; bought rods stay yours.
+let close = null;
+
+export function openFrostShop() {
+  if (close || !isActive()) return;
+  const list = h('div', { class: 'list' });
+  const paint = () => list.replaceChildren(...rods.filter((r) => r.shop === 'christmas').map((r) => rodCard(r, store.get())));
+  const shut = () => {
+    if (!close) return;
+    close = null;
+    offStore(); offEvent();
+    card.classList.add('out'); veil.classList.add('out');
+    setTimeout(() => { card.remove(); veil.remove(); bus.emit('menu', false); }, 170);
+  };
+  const card = h('div', { class: 'modal menu', role: 'dialog', 'aria-label': 'Frost Trader' },
+    h('div', { class: 'menu-head' },
+      h('div', { class: 'shop-head' }, npcPortrait({ id: 'frosttrader' }, 56), h('div', {}, h('h2', {}, 'Frost Trader'), h('p', { class: 'muted small' }, 'Rods for this winter only. Once bought they are yours, everywhere.'))),
+      h('button', { class: 'btn ghost small round', 'aria-label': 'Close', onclick: shut }, icon('close', 18))),
+    h('div', { class: 'menu-body' }, list));
+  const veil = h('div', { class: 'veil', onclick: shut });
+  close = shut;
+  const offStore = store.subscribe(paint);
+  const offEvent = bus.on('xmas', ({ active }) => { if (!active) shut(); });
+  paint();
+  bus.emit('menu', true);
+  document.getElementById('ui').append(veil, card);
+}

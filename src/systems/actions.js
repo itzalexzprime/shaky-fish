@@ -19,8 +19,8 @@ import { relicById } from '../data/relics.js';
 import { enchantById } from '../data/enchants.js';
 import { xpForNext as modelXpForNext, catchXp, questXp, achievementXp, advance } from './xp.js';
 import { rodContext } from './rodEffects.js';
-import { xpBoost } from './christmas.js';
-import { conditions } from './world.js';
+import { xpBoost, isActive as xmasActive } from './christmas.js';
+import { conditions, conditionsHere } from './world.js';
 import { locationById } from '../data/locations.js';
 import { spotById } from '../../shared/world.js';
 
@@ -69,6 +69,7 @@ export function checkAchievements() {
 // Can the player take this rod right now? Returns { ok, reason, kind }.
 export function rodAccess(rod, state = store.get()) {
   if (state.ownedRods.includes(rod.id)) return { ok: true, kind: 'owned' };
+  if (rod.shop === 'christmas' && !(xmasActive() && state.location === 'spikes')) return { ok: false, kind: 'locked', reason: 'Sold in Frozen Spikes during the Christmas Event' };
   if (rod.unlock?.quest) return { ok: false, kind: 'locked', reason: rod.unlock.text };
   if (rod.unlock?.craft) {
     const needs = Object.entries(rod.unlock.craft);
@@ -136,7 +137,7 @@ const GLOBAL_DROPS = { orca: 'orcaTooth', megalodon: 'megalodonTooth', narwhal: 
 export function recordCatch(f, rod, opts = {}) {
   const { bonus = false } = opts;
   const state = store.get();
-  const c = conditions();
+  const c = conditionsHere(state.location);
   const rolled = rollSize(f);
   const kg = rolled.kg, size = f.secret ? null : rolled.size;
   const rc = rodContext(rod, c, state.location);
@@ -242,6 +243,7 @@ export function locationAccess(loc, state = store.get()) {
     if (conditions().weather === 'rainbow') return { ok: false, kind: 'stairs', stairs: true, reason: 'The Rainbow Stairs are up right now' };
     return { ok: false, kind: 'weather', reason: 'Climb the Rainbow Stairs when they appear: spring, right after rain' };
   }
+  if (r.event && !xmasActive()) return { ok: false, kind: 'event', reason: r.text };
   if (r.area && !locationAccess(locationById(r.area), state).ok) return { ok: false, kind: 'area', reason: r.text };
   if (r.level && state.level < r.level) return { ok: false, kind: 'level', reason: r.text ?? `Reach level ${r.level}` };
   if (r.night && !conditions().night) return { ok: false, kind: 'night', reason: `${loc.name} is only open at night` };

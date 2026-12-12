@@ -60,6 +60,7 @@ export class Reel extends Phaser.Scene {
       lightning: ['Dodge the lightning!', '#f2e06a'],
       freeze: ['Watch for the freeze!', '#9fe4ff'],
       flip: ['Controls can flip!', '#d9a8ff'],
+      chill: ['Its breath chills your bar!', '#9fe4ff'],
     };
     const w = warnings[this.p.behavior];
     if (w) line(w[0], 22, w[1], 12, { fontStyle: '500' });
@@ -103,7 +104,11 @@ export class Reel extends Phaser.Scene {
     if (s.flip.phase === 'warn' && this.lastFlip !== 'warn') audio.play('flip');
     this.lastFreeze = s.freeze.phase; this.lastFlip = s.flip.phase;
     const flipOn = s.flip.phase === 'on', flipWarn = s.flip.phase === 'warn';
-    const frzOn = s.freeze.phase === 'on', frzWarn = s.freeze.phase === 'warn';
+    // a chill looks like a freeze (ice on the bar), but the bar still moves, only weakly
+    const chillOn = s.chill.phase === 'on';
+    const frzOn = s.freeze.phase === 'on' || chillOn, frzWarn = s.freeze.phase === 'warn' || s.chill.phase === 'warn';
+    if (s.chill.phase === 'warn' && this.lastChill !== 'warn') audio.play('freeze');
+    this.lastChill = s.chill.phase;
 
     // track
     g.fillStyle(0x000000, 0.3); g.fillRoundedRect(TX + 5, TY + 6, TW, TH, 10);
@@ -170,7 +175,7 @@ export class Reel extends Phaser.Scene {
         o.fillRect(x - 3, y - 18, 6, 36);
       });
     }
-    this.note.setText(frzOn ? 'Frozen!' : frzWarn ? 'Freezing…' : flipOn ? 'Flipped!' : flipWarn ? 'Flipping…' : s.fishFrozen > 0 && p.deepFreeze ? 'Fish frozen' : '');
+    this.note.setText(chillOn ? 'Chilled!' : frzOn ? 'Frozen!' : frzWarn ? 'Freezing…' : flipOn ? 'Flipped!' : flipWarn ? 'Flipping…' : s.fishFrozen > 0 && p.deepFreeze ? 'Fish frozen' : '');
     this.note.setColor(frzOn || frzWarn ? '#bfefff' : flipOn || flipWarn ? '#e6c8ff' : '#ffffff');
 
     // lightning

@@ -17,6 +17,6 @@ export const PRICE_CURVE = [[3, 100], [6, 400], [10, 1500], [15, 4000], [50, 250
 // A price should be about this many hours of the typical player's income at its gate.
 export const PRICE_HOURS = [1, 3];
 // Rods pinned to an exact price (the curve never touches them). Add { rodId: price } here.
-export const FIXED_PRICES = { rowboat: 5000, friendshiprod: 2000 };
+export const FIXED_PRICES = { rowboat: 5000, friendshiprod: 2000, iciclerod: 20000, snowstormrod: 750000, aurorarod: 14000000 }; // event rods: curve price + up to 20%
 // Rods and boats with a gate below this level keep their hand-set prices.
 export const CURVE_FROM_LEVEL = 1;

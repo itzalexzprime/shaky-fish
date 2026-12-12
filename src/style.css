@@ -491,6 +491,11 @@ h3.section.first { margin-top: 0; }
 .xmas-btn { color: #2f6a45; }
 .event-chip.xmas { border-color: #b5402f; color: #8a2a1c; }
 .event-chip.xmas-xp { border-color: #2f6a45; color: #2f6a45; padding-left: 10px; }
+.shop-btn { position: absolute; left: 50%; translate: -50% 0; bottom: 72px; z-index: 6; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; pointer-events: auto; }
+.shop-btn[hidden] { display: none; }
+#ui.minigame .shop-btn { display: none; }
+.shop-head { display: flex; align-items: center; gap: 12px; }
+.shop-head p { margin: 0; }
 
 /* moving a game to another device */
 .link-body { display: flex; flex-direction: column; gap: 8px; }

@@ -1,4 +1,5 @@
 import { balance } from '../data/balance.js';
+import { locationById } from '../data/locations.js';
 
 // Shared conditions (season, day/night, weather) worked out from the real clock.
 // No server: every player computes the same answer from the same fixed start time.
@@ -144,6 +145,20 @@ export function conditionsAt(ms, force = {}, boost = null) {
 
 export const nowMs = () => Date.now();
 export const conditions = () => conditionsAt(nowMs(), worldForce(), boostNow());
+
+// Some places have a climate of their own (Frozen Spikes is always winter). Day, night and night events stay shared.
+export function atPlace(c, location, forced = worldForce()) {
+  const climate = locationById(location).climate;
+  if (!climate) return c;
+  const blockMs = climate.blockMinutes * MIN;
+  const since = c.ms - cfg.epoch;
+  const block = Math.floor(since / blockMs);
+  const at = (b) => climate.cycle[positiveMod(b, climate.cycle.length)];
+  let ahead = 1;
+  while (ahead < climate.cycle.length && at(block + ahead) === at(block)) ahead += 1;
+  return { ...c, season: climate.season, weather: forced.weather ?? at(block), weatherMsLeft: (block + ahead) * blockMs - since };
+}
+export const conditionsHere = (location) => atPlace(conditions(), location);
 
 export function formatLeft(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));

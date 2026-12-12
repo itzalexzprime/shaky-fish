@@ -84,6 +84,18 @@ export const locations = [
     requires: { level: 300, elevator: true, night: true, text: "Reach level 300. Owl's Land opens at night, by elevator" },
     far: { name: 'Moon pool', tierWeights: [0, 0, 0, 10, 34, 34, 22] },
   },
+  // ---------------- Christmas: only while the event runs ----------------
+  {
+    id: 'spikes', name: 'Frozen Spikes', tagline: 'Christmas only: ice, snow and aurora',
+    blurb: 'A frozen lake ringed with ice spikes, open only during the Christmas Event. It always snows, the water is full of rare things, and a trader sells rods you cannot get anywhere else.',
+    tierWeights: null, art: 'spikes', music: 'frost', eventOnly: true,
+    requires: { event: true, text: 'Open only during the Christmas Event' },
+    far: { name: 'Black ice', tierWeights: null },
+    weightedFish: true, // each fish here has its own spawn weight (fish.js, `w`) instead of the tier table
+    // always winter, with its own weather pattern: blocks of `blockMinutes` following `cycle`, the same for every player
+    climate: { season: 'winter', blockMinutes: 5, cycle: ['snow', 'snow', 'fog'] },
+    snowflakes: 230, // falling flakes drawn here (half in Battery Saver)
+  },
 ];
 
 export const locationById = (id) => locations.find((l) => l.id === id) ?? locations[0];

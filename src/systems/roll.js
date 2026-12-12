@@ -26,8 +26,25 @@ export function rollTier(weights, rng = Math.random) {
   return weights.findIndex((w) => w > 0);
 }
 
+// Places with `weightedFish` give every fish its own base weight. Luck raises a fish by its tier exactly as it
+// raises a tier elsewhere; a fish whose conditions are not met is simply left out, so the others share its weight.
+export function fishWeightsFor(ctx) {
+  const { luck = 0, rareBoost = 1, exoticBoost = 1, maxTier = null } = ctx;
+  const tierMult = fx().tierMult;
+  return fish.filter((f) => f.w && fishAvailable(f, ctx) && (maxTier == null || f.tier <= maxTier)).map((f) => ({
+    fish: f,
+    weight: f.w * (1 + (luck / 100) * f.tier * balance.luckTierScale) * (f.tier >= 2 ? rareBoost : 1) * (f.tier === 6 ? exoticBoost : 1) * (tierMult[f.tier] ?? 1),
+  }));
+}
+
 // ctx: { luck, location, conditions, revealHidden, maxTier, zone }
 export function pickFish(ctx, rng = Math.random) {
+  if (locationById(ctx.location).weightedFish) {
+    const list = fishWeightsFor(ctx);
+    let r = rng() * list.reduce((s, x) => s + x.weight, 0);
+    const hit = list.find((x) => (r -= x.weight) <= 0) ?? list[0];
+    if (hit) return hit.fish;
+  }
   const weights = tierWeightsFor(ctx);
   if (ctx.maxTier != null) weights.forEach((_, i) => { if (i > ctx.maxTier) weights[i] = 0; });
   const tier = rollTier(weights, rng);

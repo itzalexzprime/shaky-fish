@@ -102,3 +102,14 @@ rods.push(
     passive: { id: 'friendship', name: 'Power of Friendship', text: 'Sometimes a copy of your catch goes to your linked friend. You keep yours.' }, effects: { friendship: true },
     friendship: { invitedLevel: 25, inviterLevel: 40 } }),
 );
+
+// ---------------- Christmas ----------------
+// shop: 'christmas'  sold by the Frost Trader in Frozen Spikes while the event runs; owners keep and use them everywhere.
+rods.push(
+  rod({ id: 'iciclerod', name: 'Icicle Rod', luck: 85, lure: 48, control: 22, haste: 10, slots: 2, price: 20000, level: 40, shop: 'christmas', look: { shaft: 0x8fd0e8, tip: 0xffffff },
+    passive: { id: 'coldSnap', name: 'Cold Snap', text: '+25% Luck in Winter' }, effects: { seasonLuck: { winter: 1.25 } } }),
+  rod({ id: 'snowstormrod', name: 'Snowstorm Rod', luck: 190, lure: 62, control: 30, haste: 18, slots: 2, price: 750000, level: 120, shop: 'christmas', look: { shaft: 0xdfe9f5, tip: 0x5ab8e8 },
+    passive: { id: 'blizzardLuck', name: 'Blizzard Luck', text: '+40% Luck while it snows' }, effects: { snowLuck: 1.4 } }),
+  rod({ id: 'aurorarod', name: 'Aurora Rod', luck: 340, lure: 78, control: 38, haste: 26, slots: 3, price: 14000000, level: 250, shop: 'christmas', look: { shaft: 0x2f6a5a, tip: 0xd8a8ff },
+    passive: { id: 'northernLights', name: 'Northern Lights', text: '+15% mutation chance at night' }, effects: { nightMutAll: 1.15 } }),
+);

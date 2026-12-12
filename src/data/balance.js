@@ -49,6 +49,8 @@ export const balance = {
     // Special fish behaviours (set on a fish as reel.behavior).
     freeze: { every: 6.5, warn: 0.7, duration: 1.0 }, // freezes the white bar
     flip: { every: 7.5, warn: 0.8, duration: 1.6 }, // swaps hold and release
+    // Frost Spike Wyrm: the bar goes sluggish (30% less control) for 2 s; meanwhile progress cannot drain below 10%
+    chill: { every: 6, warn: 0.7, duration: 2, power: 0.7, floor: 0.1 },
     // Rod effects
     deepFreezeSeconds: 1.0, // Frostbite Rod: the fish is frozen at the start
     gustGrow: 1.6, // Cloud Dancer: the bar is this much bigger for its first seconds

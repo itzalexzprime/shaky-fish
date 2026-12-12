@@ -44,6 +44,9 @@ const TRACKS = {
   'murk:night': { root: 48, scale: [0, 1, 5, 7, 10], bpm: 60, wave: 'sawtooth', density: 0.3, pad: [0, 5, 8], seed: 32, drone: true, crickets: true },
 };
 
+TRACKS['spikes:day'] = TRACKS['frost:day'];
+TRACKS['spikes:night'] = TRACKS['frost:night'];
+
 let ctx = null;
 let master = null, musicGain = null, sfxGain = null, rainGain = null, noiseBuf = null;
 let mood = { location: 'shore', night: false, weather: 'clear' };

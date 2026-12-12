@@ -9,6 +9,7 @@ import { rods } from '../data/rods.js';
 import { locations, locationById } from '../data/locations.js';
 import { balance } from '../data/balance.js';
 import { store } from '../systems/store.js';
+import { isActive as xmasActive } from '../systems/christmas.js';
 import { bus } from '../systems/bus.js';
 import { conditions, cap, formatLeft } from '../systems/world.js';
 import { friendPicker } from './tabs-invite.js';
@@ -87,8 +88,7 @@ const meter = (label, value, max, suffix = '') => h('div', { class: 'meter' },
   h('span', { class: 'bar' }, h('i', { style: { width: `${Math.max(3, Math.sqrt(value / max) * 100)}%` } })),
   h('b', {}, `${value}${suffix}`));
 
-function rodsTab(state) {
-  const cards = stagger(rods.map((r) => {
+export function rodCard(r, state) {
     const access = rodAccess(r, state);
     const equipped = state.rod === r.id;
     const owned = access.kind === 'owned';
@@ -110,7 +110,11 @@ function rodsTab(state) {
       r.friendship && owned ? friendPicker(state) : null,
       equipped ? equippedBaitLine(state) : null,
       h('div', { class: 'rod-foot' }, h('span', { class: 'muted' }, `${r.slots} mutation ${r.slots === 1 ? 'slot' : 'slots'}`), action));
-  }));
+}
+
+// Event rods are sold (or given) elsewhere, so they appear here only once they are yours.
+function rodsTab(state) {
+  const cards = stagger(rods.filter((r) => !(r.shop || r.calendar) || state.ownedRods.includes(r.id)).map((r) => rodCard(r, state)));
   return h('div', { class: 'rods-layout' }, h('div', { class: 'list stagger' }, cards), baitPanel(state));
 }
 
@@ -137,6 +141,7 @@ function placeArt(loc, c) {
     add('polygon', { points: '30,70 80,36 140,70', fill: hex(p.hill2) });
     add('polygon', { points: '100,70 160,30 215,70', fill: hex(p.hill1) });
   }
+  if (loc.id === 'spikes') [[24, 34], [46, 20], [66, 40], [150, 26], [172, 44]].forEach(([x, top]) => add('polygon', { points: `${x - 9},72 ${x},${top} ${x + 9},72`, fill: '#eaf8ff' }));
   add('rect', { y: 68, width: 200, height: 42, fill: hex(p.lake1) });
   add('rect', { y: 84, width: 200, height: 26, fill: hex(p.lake2) });
   add('rect', { y: 92, width: 70, height: 5, fill: hex(p.pier) });
@@ -150,7 +155,7 @@ function mapTab(state, ctx) {
     h('span', { class: 'ico' }, icon('stairs', 24)),
     h('div', {}, h('strong', {}, 'Rainbow Stairs'), h('span', { class: 'muted' }, `A rainbow staircase leads up to the Rainbow Islands. It folds away when the weather changes (in about ${formatLeft(c.weatherMsLeft)}), but the islands stay yours once you have climbed.`)),
     h('button', { class: 'btn', onclick: () => { const r = climbStairs(); if (r.ok) { toast('You climb above the clouds'); closeMenu(); } else toast(r.reason); } }, state.unlocked.includes('rainbow') ? 'Climb again' : 'Climb')) : null;
-  const cards = locations.filter((loc) => !(loc.requires?.stairs && !state.unlocked.includes(loc.id) && c.weather === 'rainbow')).map((loc) => {
+  const cards = locations.filter((loc) => !(loc.eventOnly && !xmasActive())).filter((loc) => !(loc.requires?.stairs && !state.unlocked.includes(loc.id) && c.weather === 'rainbow')).map((loc) => {
     const here = state.location === loc.id;
     const access = locationAccess(loc, state);
     const pool = fish.filter((f) => f.loc.includes(loc.id));
