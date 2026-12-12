@@ -1,3 +1,4 @@
+import { sha256 } from './sha256.js';
 // Player identity helpers. There are no accounts: a random secret key lives in the browser, and the
 // shareable public ID ("friend code") is a hash of it, so sharing the code never shares the key.
 
@@ -29,7 +30,11 @@ function base32(bytes, length) {
 // publicId (12 characters) from the secret key.
 export async function publicIdFromKey(key) {
   const data = new TextEncoder().encode(`shaky-fish:${key}`);
-  const hash = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', data));
+  // Browsers only offer crypto.subtle on https and localhost. Elsewhere (a phone testing over Wi-Fi) the bundled
+  // SHA-256 gives the same bytes, so the id does not change.
+  const hash = globalThis.crypto.subtle
+    ? new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', data))
+    : Uint8Array.from(sha256(`shaky-fish:${key}`).match(/../g), (h) => parseInt(h, 16));
   return base32(hash, 12);
 }
 

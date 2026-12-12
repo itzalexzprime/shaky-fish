@@ -534,6 +534,13 @@ h3.section.first { margin-top: 0; }
 @media (max-width: 720px) { .event-strip { top: 118px; } .ticker { top: 152px; } }
 /* short screens: smaller doors, so the whole calendar and the chosen door fit with little scrolling */
 @media (max-height: 460px) { .door { min-height: 52px; padding: 3px 2px; gap: 0; } .door svg { width: 18px; height: 18px; } .door-grid { gap: 6px; } .advent .pad { margin: 0 0 6px; } .door-detail { margin-top: 8px; padding: 8px; } }
+/* notched phones (the page fills the whole screen): keep the controls clear of the Dynamic Island and the home bar */
+:root { --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px); }
+.hud-top, .hud-bottom { left: max(12px, var(--safe-l)); right: max(12px, var(--safe-r)); }
+.hud-top { top: max(12px, var(--safe-t)); }
+.hud-bottom { bottom: max(12px, var(--safe-b)); }
+.shop-btn { bottom: calc(60px + max(12px, var(--safe-b))); }
+.event-strip { margin-top: var(--safe-t); }
 
 /* moving a game to another device */
 .link-body { display: flex; flex-direction: column; gap: 8px; }
