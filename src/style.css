@@ -517,6 +517,16 @@ h3.section.first { margin-top: 0; }
 .has-dot::after, .xmas-btn.alert::after { content: ''; position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: #c8303a; }
 .color-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
 
+/* snow settled on the bottom buttons in Frozen Spikes */
+.snowy .hud-bottom .dock, .snowy .cast { position: relative; }
+.snowy .hud-bottom .dock::before, .snowy .cast::before, .snowy .shop-btn::before {
+  content: ''; position: absolute; left: 4px; right: 4px; top: -6px; height: 14px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14'%3E%3Cpath d='M0 7Q4 1 11 4Q17 0 24 3Q31 0 37 4Q44 2 48 7Q45 10 41 8Q39 13 35 9Q29 7 25 9Q21 8 17 9Q14 14 11 9Q6 7 0 7Z' fill='white'/%3E%3C/svg%3E") repeat-x;
+  filter: drop-shadow(0 1px 1px rgba(11, 26, 36, 0.35));
+}
+.shop-baits { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.menu-body .list > h3.section { margin: 4px 0 0; }
+
 /* moving a game to another device */
 .link-body { display: flex; flex-direction: column; gap: 8px; }
 .link-text { overflow-wrap: anywhere; user-select: all; text-align: center; font-size: 13px; line-height: 18px; flex: none; }

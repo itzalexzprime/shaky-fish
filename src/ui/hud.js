@@ -85,8 +85,8 @@ export function initHud() {
       boatBtn,
       dockBtn('trophy', 'Profile', () => openMenu('profile'))));
 
-  // the Frost Trader, only while you stand in Frozen Spikes
-  const shopBtn = h('button', { class: 'btn small shop-btn', hidden: true, onclick: openFrostShop }, icon('tree', 16), 'Frost Trader');
+  // Santa's shop, only while you stand in Frozen Spikes
+  const shopBtn = h('button', { class: 'btn small shop-btn', hidden: true, onclick: openFrostShop }, icon('gift', 16), "Santa's Shop");
 
   ui.append(top, bottom, shopBtn);
 
@@ -170,7 +170,9 @@ export function initHud() {
 
   const paintXmas = () => {
     xmasBtn.hidden = !christmas.isActive();
-    shopBtn.hidden = !(christmas.isActive() && locationById(store.get().location).eventOnly);
+    const atSpikes = christmas.isActive() && !!locationById(store.get().location).eventOnly;
+    shopBtn.hidden = !atSpikes;
+    ui.classList.toggle('snowy', atSpikes); // snow settles on the buttons there
   };
   bus.on('xmas', paintXmas);
   store.subscribe(paintXmas);

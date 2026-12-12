@@ -87,7 +87,7 @@ export const locations = [
   // ---------------- Christmas: only while the event runs ----------------
   {
     id: 'spikes', name: 'Frozen Spikes', tagline: 'Christmas only: ice, snow and aurora',
-    blurb: 'A frozen lake ringed with ice spikes, open only during the Christmas Event. It always snows, the water is full of rare things, and a trader sells rods you cannot get anywhere else.',
+    blurb: 'A frozen lake ringed with ice spikes, open only during the Christmas Event. It always snows, the water is full of rare things, and Santa sells rods and baits you cannot get anywhere else.',
     tierWeights: null, art: 'spikes', music: 'frost', eventOnly: true,
     requires: { event: true, text: 'Open only during the Christmas Event' },
     far: { name: 'Black ice', tierWeights: null },

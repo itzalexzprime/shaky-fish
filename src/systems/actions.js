@@ -350,6 +350,17 @@ export function consumeBait() {
   return baitById[id];
 }
 
+// Santa's limited baits, sold by the pack in Frozen Spikes while the event runs.
+export function buyBait(id) {
+  const state = store.get();
+  const b = baitById[id];
+  if (!b?.shop) return { ok: false, reason: 'That bait is not for sale' };
+  if (!(xmasActive() && state.location === 'spikes')) return { ok: false, reason: 'Sold in Frozen Spikes during the Christmas Event' };
+  if (state.money < b.price) return { ok: false, reason: 'Not enough D' };
+  store.set({ money: state.money - b.price, bait: { ...state.bait, [id]: (state.bait[id] ?? 0) + b.pack } });
+  return { ok: true, pack: b.pack };
+}
+
 // ---------------- quests and lore ----------------
 export function questProgress(q, state = store.get()) {
   switch (q.type) {

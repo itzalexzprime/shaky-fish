@@ -221,3 +221,21 @@ test('the new fish are valid everywhere: server checks, weights, book and achiev
   const wanderer = achievements.find((a) => a.id === 'wanderer');
   assert.equal(wanderer.test({ visited: locations.filter((l) => !l.eventOnly).map((l) => l.id) }), true);
 });
+
+test('Santa\'s baits: sold by the pack in Frozen Spikes only, and kept after the event', () => {
+  store.reset(); open();
+  store.set({ money: 2000, ledger: { ...store.get().ledger, earned: 2000 } });
+  assert.equal(A.buyBait('candycanebait').ok, false, 'only in Frozen Spikes');
+  A.travelTo('spikes');
+  assert.equal(A.buyBait('worm').ok, false, 'ordinary bait is not sold');
+  assert.equal(A.buyBait('gingercrumb').ok, false, 'not enough D');
+  assert.equal(A.buyBait('candycanebait').ok, true);
+  assert.equal(store.get().money, 500);
+  assert.equal(store.get().bait.candycanebait, 5);
+  shut();
+  assert.equal(A.buyBait('candycanebait').ok, false);
+  assert.equal(A.selectBait('candycanebait'), true);
+  assert.equal(A.consumeBait().luck, 60);
+  assert.equal(store.get().bait.candycanebait, 4);
+  assert.deepEqual(checkState(store.get()), []);
+});

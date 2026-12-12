@@ -50,15 +50,18 @@ export function npcPortrait(npc, size = 72) {
       add('path', { d: 'M22 30c0-9 8-14 20-14s18 5 17 14z', fill: '#6b6a60' });
       add('path', { d: 'M40 30h22q0 4-4 5H40z', fill: '#55554c' });
     } else if (npc.id === 'frosttrader') {
-      // red fur-trimmed hat, white beard
-      body(add, '#b5402f', '#8a2a1c');
+      // Santa: red coat, big fluffy beard, hat with a pompom
+      body(add, '#c8303a', '#9c222c');
       face(add, 'none');
-      add('path', { d: 'M27 44q13 6 26 0 1 18-13 18T27 44z', fill: '#f4efe6' });
-      add('circle', { cx: 35, cy: 36, r: 2, fill: INK });
-      add('circle', { cx: 46, cy: 36, r: 2, fill: INK });
-      add('path', { d: 'M24 29c2-13 14-20 26-12l10 12z', fill: '#c8303a' });
-      add('rect', { x: 22, y: 27, width: 36, height: 7, rx: 3.5, fill: '#f4efe6' });
-      add('circle', { cx: 61, cy: 30, r: 5, fill: '#f4efe6' });
+      [[26, 46, 7], [54, 46, 7], [31, 54, 9], [49, 54, 9], [40, 58, 11]].forEach(([cx, cy, r]) => add('circle', { cx, cy, r, fill: '#fdfaf4' }));
+      add('ellipse', { cx: 34, cy: 46, rx: 8, ry: 4.5, fill: '#fdfaf4', stroke: '#e3ddd0', 'stroke-width': 1 });
+      add('ellipse', { cx: 46, cy: 46, rx: 8, ry: 4.5, fill: '#fdfaf4', stroke: '#e3ddd0', 'stroke-width': 1 });
+      add('path', { d: 'M36 51q4 3 8 0', stroke: '#b5402f', 'stroke-width': 2.2, fill: 'none', 'stroke-linecap': 'round' });
+      [34, 46].forEach((cx) => { add('circle', { cx, cy: 37, r: 2.2, fill: INK }); add('ellipse', { cx, cy: 32.5, rx: 4.5, ry: 1.6, fill: '#fdfaf4' }); });
+      add('circle', { cx: 40, cy: 42, r: 3.6, fill: '#e58a78' });
+      add('path', { d: 'M24 28C27 12 40 6 52 12c8 4 11 11 12 18l-8-7v5z', fill: '#c8303a' });
+      add('rect', { x: 22, y: 24, width: 36, height: 8, rx: 4, fill: '#fdfaf4' });
+      add('circle', { cx: 64, cy: 31, r: 5.5, fill: '#fdfaf4' });
     } else if (npc.id === 'greta') {
       // beanie with pom, goggles on the forehead, yellow scarf
       body(add, '#dfe9f0', '#b3c6d4');

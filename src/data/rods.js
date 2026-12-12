@@ -104,7 +104,7 @@ rods.push(
 );
 
 // ---------------- Christmas ----------------
-// shop: 'christmas'  sold by the Frost Trader in Frozen Spikes while the event runs; owners keep and use them everywhere.
+// shop: 'christmas'  sold by Santa in Frozen Spikes while the event runs; owners keep and use them everywhere.
 rods.push(
   rod({ id: 'iciclerod', name: 'Icicle Rod', luck: 85, lure: 48, control: 22, haste: 10, slots: 2, price: 20000, level: 40, shop: 'christmas', look: { shaft: 0x8fd0e8, tip: 0xffffff },
     passive: { id: 'coldSnap', name: 'Cold Snap', text: '+25% Luck in Winter' }, effects: { seasonLuck: { winter: 1.25 } } }),

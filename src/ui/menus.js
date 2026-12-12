@@ -13,11 +13,10 @@ import { isActive as xmasActive } from '../systems/christmas.js';
 import { bus } from '../systems/bus.js';
 import { conditions, cap, formatLeft } from '../systems/world.js';
 import { friendPicker } from './tabs-invite.js';
-import { baitPanel, equippedBaitLine } from './baits.js';
+import { baitPanel, equippedBaitLine, shownBaits } from './baits.js';
 import { cosmeticsView } from './tabs-cosmetics.js';
 import { sellOne, sellAll, buyRod, equipRod, rodAccess, travelTo, selectBait, shelfAdd, buyBoat, equipBoat, boatAccess, setZone, locationAccess, climbStairs, SHELF_SIZE } from '../systems/actions.js';
 import { boats } from '../data/boats.js';
-import { baits } from '../data/bait.js';
 import { junkById } from '../data/junk.js';
 import { bookTab } from './tabs-book.js';
 import { questsTab } from './tabs-quests.js';
@@ -63,7 +62,7 @@ function baitStrip(state) {
   return h('div', { class: 'bait-strip' }, h('span', { class: 'muted small' }, 'Bait (one is used per cast)'),
     h('div', { class: 'chips' }, [
       h('button', { class: `chip-btn ${!state.activeBait ? 'on' : ''}`, onclick: () => selectBait(null) }, 'None'),
-      ...baits.map((b) => {
+      ...shownBaits(state).map((b) => {
         const n = state.bait[b.id] ?? 0;
         return h('button', { class: `chip-btn ${state.activeBait === b.id ? 'on' : ''} ${n ? '' : 'dim'}`, title: b.desc, onclick: () => { if (!selectBait(b.id)) toast(`You have no ${b.name}`); } }, `${b.name} x${n}`);
       })]));

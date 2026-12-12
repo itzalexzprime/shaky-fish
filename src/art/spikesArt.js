@@ -3,7 +3,7 @@ import { mix } from './theme.js';
 // Scenery for Frozen Spikes, drawn with the same flat shapes as the other places.
 
 // The trader's stall on the pier. contains() lets a tap on it open the shop.
-export const STALL = { x: 70, y: 214, w: 130, h: 92, contains(px, py) { return px >= this.x && px <= this.x + this.w && py >= this.y && py <= this.y + this.h; } };
+export const STALL = { x: 70, y: 192, w: 130, h: 114, contains(px, py) { return px >= this.x && px <= this.x + this.w && py >= this.y && py <= this.y + this.h; } };
 
 // Three slow ribbons in the night sky.
 export function drawAurora(g, time, night) {
@@ -19,6 +19,32 @@ export function drawAurora(g, time, night) {
     g.fillStyle(color, 0.2 * night);
     g.fillPoints([...top, ...bottom], true);
   }
+}
+
+// Santa, from the waist up behind the counter. cx: his middle, top: the counter's top edge.
+function drawSanta(g, cx, top, bob) {
+  const red = 0xc8303a, dark = 0x9c222c, white = 0xfdfaf4, skin = 0xf0c9a0;
+  const hy = top - 30 + bob; // the middle of his face
+  // coat and arms, with white trim
+  g.fillStyle(red, 1); g.fillRoundedRect(cx - 24, top - 22, 48, 26, { tl: 16, tr: 16, bl: 0, br: 0 });
+  g.fillStyle(dark, 1); g.fillEllipse(cx - 24, top - 8, 14, 22); g.fillEllipse(cx + 24, top - 8, 14, 22);
+  g.fillStyle(white, 1); g.fillRect(cx - 3, top - 8, 6, 10);
+  // face
+  g.fillStyle(skin, 1); g.fillCircle(cx, hy, 13); g.fillCircle(cx - 13, hy + 1, 3.5); g.fillCircle(cx + 13, hy + 1, 3.5);
+  // fluffy beard and hair
+  g.fillStyle(white, 1);
+  [[-14, 8, 6], [14, 8, 6], [-9, 14, 8], [9, 14, 8], [0, 18, 9], [-14, -2, 4], [14, -2, 4]].forEach(([dx, dy, r]) => g.fillCircle(cx + dx, hy + dy, r));
+  g.fillEllipse(cx - 6, hy + 7, 13, 7); g.fillEllipse(cx + 6, hy + 7, 13, 7); // moustache
+  g.fillStyle(0xb5402f, 1); g.fillEllipse(cx, hy + 11, 6, 3); // a smile under it
+  // eyes, brows, rosy cheeks and nose
+  g.fillStyle(0x1b2b36, 1); g.fillCircle(cx - 5, hy - 2, 1.8); g.fillCircle(cx + 5, hy - 2, 1.8);
+  g.fillStyle(white, 1); g.fillEllipse(cx - 5.5, hy - 6, 7, 2.5); g.fillEllipse(cx + 5.5, hy - 6, 7, 2.5);
+  g.fillStyle(0xe8807a, 0.55); g.fillCircle(cx - 8, hy + 3, 3); g.fillCircle(cx + 8, hy + 3, 3);
+  g.fillStyle(0xe58a78, 1); g.fillCircle(cx, hy + 2.5, 3.2);
+  // hat, flopping to the right with a pompom
+  g.fillStyle(red, 1);
+  g.fillPoints([{ x: cx - 13, y: hy - 10 }, { x: cx - 7, y: hy - 23 }, { x: cx + 5, y: hy - 27 }, { x: cx + 17, y: hy - 21 }, { x: cx + 23, y: hy - 9 }, { x: cx + 14, y: hy - 16 }, { x: cx + 13, y: hy - 10 }], true);
+  g.fillStyle(white, 1); g.fillRoundedRect(cx - 15, hy - 14, 30, 7, 3.5); g.fillCircle(cx + 23, hy - 8, 4.5);
 }
 
 const spike = (g, x, baseY, h, w, color) => {
@@ -60,24 +86,23 @@ export function drawSpikes(g, c, night) {
 }
 
 export function drawStall(g, time, night) {
-  const { x, y, w } = STALL;
-  g.fillStyle(0x5e4636, 1); g.fillRect(x + 8, y + 22, 6, 70); g.fillRect(x + w - 14, y + 22, 6, 70);
-  // the trader: fur-trimmed hat and white beard
-  const bob = Math.sin(time / 700) * 1.5;
-  g.fillStyle(0xf0c9a0, 1); g.fillCircle(x + 64, y + 44 + bob, 11);
-  g.fillStyle(0xf4efe6, 1); g.fillTriangle(x + 53, y + 46 + bob, x + 75, y + 46 + bob, x + 64, y + 68 + bob);
-  g.fillStyle(0xc8303a, 1); g.fillTriangle(x + 52, y + 38 + bob, x + 64, y + 20 + bob, x + 80, y + 40 + bob);
-  g.fillStyle(0xf4efe6, 1); g.fillRect(x + 52, y + 35 + bob, 25, 5);
-  g.fillStyle(0x1b2b36, 1); g.fillCircle(x + 60, y + 43 + bob, 1.6); g.fillCircle(x + 69, y + 43 + bob, 1.6);
-  // counter and striped awning
-  g.fillStyle(0x8a6a52, 1); g.fillRect(x, y + 66, w, 26);
-  g.fillStyle(0x6b4a36, 1); g.fillRect(x, y + 66, w, 5);
+  const x = STALL.x, w = STALL.w, roof = 196, top = 280; // the awning's top edge and the counter's top edge
+  g.fillStyle(0x5e4636, 1); g.fillRect(x + 8, roof + 14, 6, 96); g.fillRect(x + w - 14, roof + 14, 6, 96);
+  drawSanta(g, x + 60, top, Math.sin(time / 700) * 1.2);
+  // counter, then his mittens resting on it
+  g.fillStyle(0x8a6a52, 1); g.fillRect(x, top, w, 26);
+  g.fillStyle(0x6b4a36, 1); g.fillRect(x, top, w, 5);
+  g.fillStyle(0xfdfaf4, 1); g.fillRoundedRect(x + 29, top - 6, 13, 6, 3); g.fillRoundedRect(x + 78, top - 6, 13, 6, 3);
+  g.fillStyle(0x2f6a45, 1); g.fillCircle(x + 35, top + 1, 5.5); g.fillCircle(x + 85, top + 1, 5.5);
+  // striped awning, high enough to leave his hat clear
+  const stripe = (w + 12) / 6;
   for (let i = 0; i < 6; i++) {
     g.fillStyle(i % 2 ? 0xf4efe6 : 0xb5402f, 1);
-    g.fillRect(x - 6 + i * ((w + 12) / 6), y + 8, (w + 12) / 6, 16);
-    g.fillCircle(x - 6 + (i + 0.5) * ((w + 12) / 6), y + 24, (w + 12) / 12);
+    g.fillRect(x - 6 + i * stripe, roof, stripe, 12);
+    g.fillCircle(x - 6 + (i + 0.5) * stripe, roof + 12, stripe / 4);
   }
+  g.fillStyle(0xffffff, 0.96); g.fillRoundedRect(x - 8, roof - 5, w + 16, 8, 4); // snow on the roof
   // a lantern that warms up at night
-  g.fillStyle(0xf2b84b, 0.25 + 0.3 * night); g.fillCircle(x + w - 24, y + 52, 13);
-  g.fillStyle(0xf2b84b, 1); g.fillRect(x + w - 28, y + 46, 8, 11);
+  g.fillStyle(0xf2b84b, 0.25 + 0.3 * night); g.fillCircle(x + w - 22, top - 12, 13);
+  g.fillStyle(0xf2b84b, 1); g.fillRect(x + w - 26, top - 18, 8, 11);
 }
