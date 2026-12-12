@@ -517,7 +517,7 @@ h3.section.first { margin-top: 0; }
 .has-dot::after, .xmas-btn.alert::after { content: ''; position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: #c8303a; }
 .color-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
 
-/* snow settled on the bottom buttons in Frozen Spikes */
+/* snow settled on the bottom buttons while the Christmas Event runs */
 .snowy .hud-bottom .dock, .snowy .cast { position: relative; }
 .snowy .hud-bottom .dock::before, .snowy .cast::before, .snowy .shop-btn::before {
   content: ''; position: absolute; left: 4px; right: 4px; top: -6px; height: 14px; pointer-events: none;
@@ -526,6 +526,14 @@ h3.section.first { margin-top: 0; }
 }
 .shop-baits { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .menu-body .list > h3.section { margin: 4px 0 0; }
+/* phones: the gear and tree keep their card behind them (they can sit over the dark side bars) */
+.btn.ghost.gear { background: var(--card); }
+/* mid-size screens have no room beside the conditions bar, so the tree sits under the gear */
+@media (min-width: 721px) and (max-width: 900px) { .hud-top .xmas-btn, .hud-top .xmas-btn.alert { position: absolute; right: 0; top: 56px; } }
+/* small phones: the conditions bar wraps to a second row, so the event banner and ticker move below it */
+@media (max-width: 720px) { .event-strip { top: 118px; } .ticker { top: 152px; } }
+/* short screens: smaller doors, so the whole calendar and the chosen door fit with little scrolling */
+@media (max-height: 460px) { .door { min-height: 52px; padding: 3px 2px; gap: 0; } .door svg { width: 18px; height: 18px; } .door-grid { gap: 6px; } .advent .pad { margin: 0 0 6px; } .door-detail { margin-top: 8px; padding: 8px; } }
 
 /* moving a game to another device */
 .link-body { display: flex; flex-direction: column; gap: 8px; }

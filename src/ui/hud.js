@@ -172,7 +172,7 @@ export function initHud() {
     xmasBtn.hidden = !christmas.isActive();
     const atSpikes = christmas.isActive() && !!locationById(store.get().location).eventOnly;
     shopBtn.hidden = !atSpikes;
-    ui.classList.toggle('snowy', atSpikes); // snow settles on the buttons there
+    ui.classList.toggle('snowy', christmas.isActive()); // snow settles on the buttons for the whole event
   };
   bus.on('xmas', paintXmas);
   store.subscribe(paintXmas);

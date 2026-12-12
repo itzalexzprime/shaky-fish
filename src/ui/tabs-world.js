@@ -172,8 +172,10 @@ registerWorldView('feed', 'Feed', feedView);
 
 export function worldTab(state, ctx) {
   rerender = ctx.rerender;
-  const root = h('div', { class: 'world-root' }, connectionBar());
-  if (net.online() && !hasName()) root.append(h('div', { class: 'name-card' }, h('strong', {}, 'Choose a display name'), h('p', { class: 'muted' }, "Other players see it in announcements, leaderboards and on your profile. Most online features don't work without it."), nameForm()));
+  // a view that works on its own (the Advent calendar) gets the whole screen: no connection bar, no name card
+  const solo = shownViews().some((v) => v.id === current && v.offline);
+  const root = h('div', { class: 'world-root' }, solo ? null : connectionBar());
+  if (!solo && net.online() && !hasName()) root.append(h('div', { class: 'name-card' }, h('strong', {}, 'Choose a display name'), h('p', { class: 'muted' }, "Other players see it in announcements, leaderboards and on your profile. Most online features don't work without it."), nameForm()));
   const offlineView = shownViews().find((v) => v.id === current && v.offline);
   if (!net.online() && offlineView) {
     root.append(offlineView.render(state, ctx, net.getWorld()));
