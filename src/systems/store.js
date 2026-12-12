@@ -152,6 +152,7 @@ const listeners = new Set();
 let dirty = false;
 let writeTimer = null;
 let lastBackupAt = 0;
+let frozen = false; // set once the save in storage belongs to someone else: nothing more may be written
 try { lastBackupAt = JSON.parse(localStorage.getItem(BACKUP_KEY))?.at ?? 0; } catch { lastBackupAt = 0; }
 
 // Writes the save with its seal. A save that passes every check is also copied to a backup every couple of minutes.
@@ -159,6 +160,7 @@ function write() {
   clearTimeout(writeTimer);
   writeTimer = null;
   dirty = false;
+  if (frozen) return;
   try {
     const text = JSON.stringify(state);
     const sig = signText(text);
@@ -182,6 +184,34 @@ function persist(now = false) {
 }
 
 const notify = () => listeners.forEach((fn) => fn(state));
+
+// Keeps the current save and its backup under another name, and clears the backup so it cannot be restored over a
+// different game.
+function setAside(suffix) {
+  const raw = localStorage.getItem(KEY), sig = localStorage.getItem(SIG_KEY), backup = localStorage.getItem(BACKUP_KEY);
+  const undo = () => {
+    for (const [k, v] of [[KEY, raw], [SIG_KEY, sig], [BACKUP_KEY, backup]]) {
+      if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+    }
+    frozen = false;
+  };
+  try {
+    if (raw && suffix) localStorage.setItem(`${KEY}:${suffix}`, JSON.stringify({ at: Date.now(), text: raw, sig, backup }));
+    localStorage.removeItem(BACKUP_KEY);
+  } catch (err) { undo(); throw err; }
+  return undo;
+}
+
+// Why a save from another device cannot be used here, or null if it can.
+export function incomingProblem({ save, sig } = {}) {
+  if (typeof save !== 'string' || signText(save) !== sig) return 'damaged';
+  try {
+    const data = JSON.parse(save);
+    if (data.version > SAVE_VERSION) return 'newer_game';
+    if (data.flags?.modified) return 'modified';
+    return null;
+  } catch { return 'damaged'; }
+}
 const IMPORTANT = ['ownedRods', 'boats', 'flags', 'achievements', 'quests'];
 
 export const store = {
@@ -216,6 +246,24 @@ export const store = {
     return state.flags;
   },
   isModified: () => !!state.flags.modified,
+
+  // A shared account (online/cloud.js). exportSave is what gets uploaded. importSave takes another device's save
+  // and stops all further writing, because the page reloads right after; it returns an undo.
+  exportSave() {
+    write();
+    return { save: localStorage.getItem(KEY), sig: localStorage.getItem(SIG_KEY) };
+  },
+  // keep: leave the game that was here under another name (joining an account, choosing the other game after both were played).
+  importSave({ save, sig }, { keep = false } = {}) {
+    write();
+    frozen = true;
+    const undo = setAside(keep ? 'replaced' : null);
+    try {
+      localStorage.setItem(KEY, save);
+      localStorage.setItem(SIG_KEY, sig);
+    } catch (err) { undo(); throw err; }
+    return undo;
+  },
   // The last save that passed every check, or null. The game offers it when a save has been modified.
   backupInfo() {
     try { const b = JSON.parse(localStorage.getItem(BACKUP_KEY)); return b && signText(b.text) === b.sig ? { at: b.at } : null; } catch { return null; }

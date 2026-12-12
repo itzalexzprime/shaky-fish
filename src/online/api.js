@@ -12,7 +12,7 @@ let blockedUntil = 0;
 
 export const isBlocked = () => Date.now() < blockedUntil;
 
-export async function request(method, path, { body, auth = true } = {}) {
+export async function request(method, path, { body, auth = true, keepalive = false } = {}) {
   if (store.isModified()) return { ok: false, status: 0, data: { error: 'locked' } }; // a modified save never reaches the server
   const base = getServerUrl();
   if (!base) return { ok: false, status: 0, data: { error: 'no_server' } };
@@ -26,7 +26,8 @@ export async function request(method, path, { body, auth = true } = {}) {
   let payload;
   if (body !== undefined) { payload = JSON.stringify(body); headers['content-type'] = 'application/json'; }
   try {
-    const res = await fetch(base + path, { method, headers, body: payload, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    // keepalive lets an upload finish while the page is being left; browsers only allow it for small bodies.
+    const res = await fetch(base + path, { method, headers, body: payload, signal: AbortSignal.timeout(TIMEOUT_MS), keepalive: keepalive && (payload?.length ?? 0) < 60000 });
     let data = null;
     try { data = await res.json(); } catch { data = null; }
     if (res.status === 429) {

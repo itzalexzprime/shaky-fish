@@ -15,6 +15,8 @@ import { initGifts } from './ui/gifts.js';
 import './online/gifts.js';
 import './online/friendship.js';
 import './ui/tabs-invite.js';
+import { initLink } from './ui/link.js';
+import { initSync } from './ui/sync.js';
 import { start as startOnline } from './online/net.js';
 import { S, LOGICAL_W, LOGICAL_H, sharpText } from './art/scale.js';
 import { fpsLimit } from './systems/power.js';
@@ -43,5 +45,7 @@ initIntegrity();
 initEvents();
 initGifts();
 initBatterySuggest();
+initLink();
+initSync();
 startOnline();
 

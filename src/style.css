@@ -471,3 +471,11 @@ h3.section.first { margin-top: 0; }
   .hero-wrap .hero-fish { height: 52px; }
   .catch-card p.muted { display: none; }
 }
+
+/* moving a game to another device */
+.link-body { display: flex; flex-direction: column; gap: 8px; }
+.link-text { overflow-wrap: anywhere; user-select: all; text-align: center; font-size: 13px; line-height: 18px; flex: none; }
+.link-body .btn { animation: none; margin-top: 0; flex: none; }
+.link-time { font-weight: 500; }
+.link-body .text-input { flex: none; }
+.link-actions { flex-wrap: wrap; }

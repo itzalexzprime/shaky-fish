@@ -1,0 +1,87 @@
+// Keeping a linked account's devices in step. Each device remembers which server revision its game came from and
+// what it looked like then, so it can tell "the other device moved on" from "I moved on" without trusting clocks.
+// Devices that never linked send nothing. No screens here (see ui/sync.js).
+import { request } from './api.js';
+import { ensureIdentity } from './identity.js';
+import { store, incomingProblem, migrate, SAVE_VERSION } from '../systems/store.js';
+import { signText } from '../systems/integrity.js';
+import { storageKey } from '../systems/storageKey.js';
+import { CLOUD } from '../../shared/link.js';
+
+const SYNC = storageKey('shakyfish.sync'); // { rev, mark, sent }
+const OTHER = storageKey('shakyfish.other-game'); // the game not chosen when both devices had played
+
+const read = () => { try { return JSON.parse(localStorage.getItem(SYNC)); } catch { return null; } };
+const write = (value) => localStorage.setItem(SYNC, JSON.stringify(value));
+export const isLinked = () => !!read();
+export const syncedRev = () => read()?.rev ?? null;
+export const rememberSync = (rev, mark) => write({ rev, mark });
+
+// A fingerprint of progress. Things the server or the screen change by themselves do not count as playing.
+const markOf = ({ xmas, hints, friendship, flags, ...progress }) => signText(JSON.stringify(progress));
+export const readSave = (save) => migrate(JSON.parse(save));
+export const markOfSave = (save) => markOf(readSave(save));
+export const hasChanges = () => isLinked() && markOf(store.get()) !== read().mark;
+
+export function snapshot() {
+  const { save, sig } = store.exportSave();
+  return { body: { save, sig, version: SAVE_VERSION }, mark: markOf(store.get()) };
+}
+
+// 'pushed' | 'behind' (the server has something newer) | 'old_game' | 'too_big' | 'offline'
+export let lastUploadAt = 0;
+async function upload({ keepalive = false } = {}) {
+  await ensureIdentity();
+  lastUploadAt = Date.now();
+  const at = read();
+  const { body, mark } = snapshot();
+  write({ ...at, sent: mark }); // if the answer is lost, the next check recognises its own upload
+  const res = await request('POST', '/api/cloud/push', { body: { ...body, baseRev: at.rev }, keepalive });
+  if (res.ok) { rememberSync(res.data.rev, mark); return 'pushed'; }
+  if (res.data?.error === 'conflict') return 'behind';
+  if (body.save.length > CLOUD.maxSaveChars) return 'too_big';
+  return res.data?.error === 'old_game' ? 'old_game' : 'offline';
+}
+
+// Takes the other device's game. The page must reload afterwards. Returns false if this device has no room to store it.
+export function applyRemote(remote, { keep = false } = {}) {
+  try {
+    const mark = markOfSave(remote.save);
+    store.importSave(remote, { keep });
+    rememberSync(remote.rev, mark);
+    return true;
+  } catch (err) {
+    console.warn('Could not store the other device\'s game', err);
+    return false;
+  }
+}
+
+// Both devices played: this device's game becomes the shared one. The other is kept here, not thrown away.
+export async function keepMine(remote) {
+  try { localStorage.setItem(OTHER, JSON.stringify({ at: Date.now(), save: remote.save, sig: remote.sig })); } catch { /* no room: the choice still stands */ }
+  write({ rev: remote.rev, mark: '' });
+  return upload();
+}
+
+async function check() {
+  await ensureIdentity();
+  const at = read();
+  const res = await request('POST', '/api/cloud/pull', { body: { haveRev: at.rev } });
+  if (!res.ok) return { status: 'offline' };
+  const remote = res.data;
+  if (remote.save === undefined) return { status: hasChanges() ? await upload() : 'current' };
+  const problem = incomingProblem(remote);
+  if (problem) return { status: problem };
+  const theirs = markOfSave(remote.save), mine = markOf(store.get());
+  if (theirs === mine) { rememberSync(remote.rev, mine); return { status: 'current' }; }
+  if (theirs === at.sent) { rememberSync(remote.rev, theirs); return { status: await upload() }; }
+  if (mine === at.mark) return { status: applyRemote(remote) ? 'pulled' : 'storage' };
+  return { status: 'conflict', remote };
+}
+
+// One exchange with the server at a time.
+let busy = null;
+const single = (job) => { busy ??= job().finally(() => { busy = null; }); return busy; };
+
+export const sync = () => (isLinked() ? single(check) : Promise.resolve({ status: 'off' }));
+export const pushChanges = (options) => (hasChanges() ? single(async () => ({ status: await upload(options) })) : Promise.resolve({ status: 'current' }));

@@ -10,6 +10,8 @@ import { fish } from '../data/fish.js';
 import { mutationTags, sizeTag } from './overlays.js';
 import { playerPortrait } from './portraits.js';
 import { getIdentity } from '../online/identity.js';
+import { openSend, openReceive } from './link.js';
+import { isLinked } from '../online/cloud.js';
 
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 
@@ -54,6 +56,13 @@ export function profileTab(state, ctx) {
     h('div', { class: 'stats-grid' },
       stat('Fish caught', fmt(s.caught)), stat('Fish types', `${typesCaught(state)} / ${fish.length}`), stat('Sold for', `${fmt(s.sold)} D`),
       stat('Giants', fmt(s.giants)), stat('Mutated', fmt(s.mutated)), stat('Treasure', fmt(s.treasure)), stat('Titan Scales', fmt(state.materials?.titanScale ?? 0))),
+    h('h3', { class: 'section' }, 'Play on another device'),
+    h('p', { class: 'muted' }, isLinked()
+      ? 'This device is connected. Your game is shared with your other devices.'
+      : 'Use the same account on a phone, tablet or computer. Connect it with a link that works for one minute.'),
+    h('div', { class: 'row gap link-actions' },
+      h('button', { class: 'btn', onclick: () => { ctx.close(); openSend(); } }, 'Connect a device'),
+      h('button', { class: 'btn ghost', onclick: () => { ctx.close(); openReceive(); } }, 'I have a link')),
     h('h3', { class: 'section' }, 'Trophy shelf'),
     h('div', { class: 'shelf' }, shelfSlots),
     h('h3', { class: 'section' }, 'Rod skins'),

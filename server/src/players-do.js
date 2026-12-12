@@ -3,6 +3,8 @@ import { readConfig } from '../../shared/config.js';
 import { formatCode } from '../../shared/names.js';
 import { maxPlausibleLevel } from '../../shared/friends.js';
 import { rods } from '../../src/data/rods.js';
+import { initLinks, createLink, claimLink, finishLink, linkStatus, cancelLink } from './link-store.js';
+import { initCloud, openCloud, pushCloud, pullCloud } from './cloud-store.js';
 
 const FRIEND_ROD = rods.find((r) => r.friendship);
 
@@ -35,8 +37,20 @@ export class PlayersDO extends DurableObject {
       add('rod_friend', 'TEXT');
       this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
       this.sql.exec('CREATE INDEX IF NOT EXISTS players_invited_by ON players (invited_by)');
+      initLinks(this.sql);
+      initCloud(this.sql);
     });
   }
+
+  // A shared account across devices (link-store.js, cloud-store.js).
+  cloudOpen(owner, data, baseRev) { return openCloud(this.sql, owner, data, baseRev); }
+  cloudPush(owner, data) { return pushCloud(this.sql, owner, data); }
+  cloudPull(owner, haveRev) { return pullCloud(this.sql, owner, haveRev); }
+  linkCreate(owner, data) { return createLink(this.sql, owner, data); }
+  linkClaim(code) { return claimLink(this.sql, code); }
+  linkFinish(code) { return finishLink(this.sql, code); }
+  linkStatus(code, owner) { return linkStatus(this.sql, code, owner); }
+  linkCancel(code, owner) { return cancelLink(this.sql, code, owner); }
 
   // Network addresses are only ever stored as a salted hash, used to spot alt accounts and to cap invites per address.
   async hashIp(ip) {
@@ -213,6 +227,8 @@ export class PlayersDO extends DurableObject {
 
   devReset() {
     this.sql.exec('DELETE FROM players');
+    this.sql.exec('DELETE FROM links');
+    this.sql.exec('DELETE FROM cloud');
     return { ok: true };
   }
 }

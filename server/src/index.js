@@ -1,5 +1,6 @@
 import { readConfig } from '../../shared/config.js';
 import { validateName, formatCode, parseCode } from '../../shared/names.js';
+import { CLOUD, parseLink } from '../../shared/link.js';
 import { validateCatch, validateProfile, HARD_REASONS } from '../../shared/validate.js';
 import { isGiftable } from '../../shared/friends.js';
 import { spotById } from '../../shared/world.js';
@@ -83,8 +84,49 @@ async function cachedPublic(request, env, ctx, produce) {
   return res;
 }
 
+// The signed save a connected device uploads.
+function savedGame({ save, sig, version }) {
+  if (typeof save !== 'string' || typeof sig !== 'string' || !save || save.length > CLOUD.maxSaveChars || sig.length > 128 || !Number.isInteger(version)) throw new HttpError(400, 'bad_save');
+  return { save, sig, version };
+}
+
 const ROUTES = [
   { method: 'GET', path: '/api/health', auth: 'none', run: async () => json({ ok: true, time: Date.now() }) },
+
+  // A shared account: a one-minute, one-time code connects another device. It hands over the account key, and the
+  // save stored for the account (cloud-store.js) keeps the devices in step.
+  { method: 'POST', path: '/api/link/create', auth: 'key', maxBody: CLOUD.maxSaveChars * 2, run: async ({ env, key, body, request }) => {
+    const data = savedGame(body);
+    limit(`link:${key.id}`, 8, 1 / 30);
+    limit(`linkip:${request.headers.get('cf-connecting-ip') ?? 'local'}`, 20, 1 / 60); // caps how much new data one address can store
+    const { rev } = await players(env).cloudOpen(key.id, data, Number.isInteger(body.baseRev) ? body.baseRev : null);
+    const name = (await players(env).getPlayer(key.id))?.name ?? null;
+    return done({ ...await players(env).linkCreate(key.id, JSON.stringify({ key: key.key, name, owner: key.id })), rev }, 409);
+  } },
+  // Whoever holds the code may connect once, so these two need no player key.
+  { method: 'POST', path: '/api/link/claim', auth: 'none', run: async ({ env, body, request }) => {
+    limit(`claim:${request.headers.get('cf-connecting-ip') ?? 'local'}`, 8, 1 / 10);
+    const res = await players(env).linkClaim(parseLink(body.code) ?? '');
+    if (res.error) throw new HttpError(404, res.error);
+    const { key, name, owner } = JSON.parse(res.data);
+    const { save, sig, rev } = await players(env).cloudPull(owner, 0);
+    return json({ bundle: { key, name, save, sig, rev } });
+  } },
+  { method: 'POST', path: '/api/link/done', auth: 'none', run: async ({ env, body }) => done(await players(env).linkFinish(parseLink(body.code) ?? ''), 404) },
+  { method: 'POST', path: '/api/link/status', auth: 'key', run: async ({ env, key, body }) => json({ state: await players(env).linkStatus(parseLink(body.code) ?? '', key.id) }) },
+  { method: 'POST', path: '/api/link/cancel', auth: 'key', run: async ({ env, key, body }) => json({ state: await players(env).linkCancel(parseLink(body.code) ?? '', key.id) }) },
+
+  { method: 'POST', path: '/api/cloud/push', auth: 'key', maxBody: CLOUD.maxSaveChars * 2, run: async ({ env, key, body }) => {
+    const data = savedGame(body);
+    limit(`cloud:${key.id}`, 20, 1 / 3);
+    const res = await players(env).cloudPush(key.id, { ...data, baseRev: body.baseRev });
+    if (res.error) throw new HttpError(res.error === 'slow_down' ? 429 : 409, res.error, { rev: res.rev, retryMs: res.retryMs });
+    return json(res);
+  } },
+  { method: 'POST', path: '/api/cloud/pull', auth: 'key', run: async ({ env, key, body }) => {
+    limit(`cloud:${key.id}`, 20, 1 / 3);
+    return done(await players(env).cloudPull(key.id, Number.isInteger(body.haveRev) ? body.haveRev : 0), 404);
+  } },
 
   { method: 'POST', path: '/api/register', auth: 'key', run: async ({ env, key, body, request }) => {
     const v = validateName(body.name);
@@ -340,7 +382,7 @@ async function handle(request, env, ctx) {
     limit(`p:${player.id}`, 40, 2);
   }
 
-  const body = request.method === 'GET' ? {} : await readBody(request, cfg.maxBodyBytes);
+  const body = request.method === 'GET' ? {} : await readBody(request, route.maxBody ?? cfg.maxBodyBytes);
   return route.run({ env, ctx, request, url, body, key, player, ip });
 }
 
