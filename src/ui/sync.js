@@ -4,7 +4,7 @@ import { toast } from './overlays.js';
 import { modal, screenOpen, say, button } from './link.js';
 import { store } from '../systems/store.js';
 import { visibleInterval } from '../systems/lifecycle.js';
-import { sync, pushChanges, hasChanges, isLinked, applyRemote, keepMine, readSave, lastUploadAt } from '../online/cloud.js';
+import { sync, pushChanges, hasChanges, isLinked, applyRemote, keepMine, readSave, lastUploadAt, rebase } from '../online/cloud.js';
 import { leaveNote } from '../online/link.js';
 import { CLOUD } from '../../shared/link.js';
 
@@ -51,6 +51,7 @@ function check(minGap = 0) {
 }
 
 export function initSync() {
+  rebase();
   check();
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) check();

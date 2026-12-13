@@ -12,16 +12,37 @@ const SYNC = storageKey('shakyfish.sync'); // { rev, mark, sent }
 const OTHER = storageKey('shakyfish.other-game'); // the game not chosen when both devices had played
 
 const read = () => { try { return JSON.parse(localStorage.getItem(SYNC)); } catch { return null; } };
-const write = (value) => localStorage.setItem(SYNC, JSON.stringify(value));
+// v: the save version the fingerprint was taken with (see rebase)
+const write = (value) => localStorage.setItem(SYNC, JSON.stringify({ ...value, v: SAVE_VERSION }));
 export const isLinked = () => !!read();
 export const syncedRev = () => read()?.rev ?? null;
 export const rememberSync = (rev, mark) => write({ rev, mark });
 
 // A fingerprint of progress. Things the server or the screen change by themselves do not count as playing.
-const markOf = ({ xmas, hints, friendship, flags, ...progress }) => signText(JSON.stringify(progress));
+// The Advent calendar writes an empty entry by itself when a door opens, so only doors with progress or a claim count.
+const touched = (p) => p.main > 0 || p.alt > 0 || p.spare > 0 || p.seen?.length > 0;
+function playedDoors(advent = {}) {
+  const runs = Object.entries(advent).map(([id, r]) => [id, { ...r, doors: Object.fromEntries(Object.entries(r.doors ?? {}).filter(([, p]) => touched(p))) }])
+    .filter(([, r]) => [r.doors, r.claimed, r.pending].some((x) => Object.keys(x ?? {}).length));
+  return runs.length ? Object.fromEntries(runs) : null;
+}
+const markOf = ({ xmas, hints, friendship, flags, advent, ...progress }) => {
+  const doors = playedDoors(advent);
+  return signText(JSON.stringify(doors ? { ...progress, advent: doors } : progress));
+};
 export const readSave = (save) => migrate(JSON.parse(save));
 export const markOfSave = (save) => markOf(readSave(save));
 export const hasChanges = () => isLinked() && markOf(store.get()) !== read().mark;
+
+// After a game update the save has a new shape, so the stored fingerprint no longer matches anything. The copy kept
+// from before the update tells whether this device had anything the account had not seen.
+export function rebase() {
+  const at = read();
+  if (!at || at.v === SAVE_VERSION) return;
+  const before = store.beforeUpgrade();
+  const unplayed = before && markOf(JSON.parse(before)) === at.mark;
+  write({ ...at, mark: unplayed ? markOfSave(before) : at.mark });
+}
 
 export function snapshot() {
   const { save, sig } = store.exportSave();

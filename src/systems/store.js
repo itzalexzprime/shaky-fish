@@ -259,6 +259,9 @@ export const store = {
   },
   isModified: () => !!state.flags.modified,
 
+  // The save as the previous version of the game left it, kept when this version first loaded it.
+  beforeUpgrade: () => localStorage.getItem(`${KEY}:before-v${SAVE_VERSION}`),
+
   // A shared account (online/cloud.js). exportSave is what gets uploaded. importSave takes another device's save
   // and stops all further writing, because the page reloads right after; it returns an undo.
   exportSave() {
