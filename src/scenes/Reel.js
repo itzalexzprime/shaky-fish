@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isHeld, clearHold } from '../systems/hold.js';
 import { tierLabel } from '../data/fish.js';
 import { fitCamera } from '../art/scale.js';
 import { PAL, FONT_HEAD } from '../art/theme.js';
@@ -29,6 +30,7 @@ export class Reel extends Phaser.Scene {
 
   create() {
     fitCamera(this);
+    clearHold(); // a finger still down from the last tap must not count as holding
     this.p = makeReelParams(this.fishDef, this.stats, this.overrides);
     this.s = makeReelState(this.p);
     this.ended = false;
@@ -82,7 +84,7 @@ export class Reel extends Phaser.Scene {
   }
 
   holding() {
-    return this.input.manager.pointers.some((p) => p.isDown) || this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown;
+    return isHeld() || this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown;
   }
 
   update(_, delta) {

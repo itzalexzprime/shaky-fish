@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isHeld, clearHold } from '../systems/hold.js';
 import { fitCamera } from '../art/scale.js';
 import { PAL, FONT_HEAD } from '../art/theme.js';
 import { W, H } from '../art/lakeArt.js';
@@ -35,6 +36,7 @@ export class Titan extends Phaser.Scene {
 
   create() {
     fitCamera(this);
+    clearHold(); // a finger still down from the last tap must not count as holding
     this.moveIdx = 0;
     this.strikes = 0;
     this.ended = false;
@@ -85,7 +87,7 @@ export class Titan extends Phaser.Scene {
   }
 
   holding() {
-    return this.input.manager.pointers.some((p) => p.isDown && p.y > 0) || this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown;
+    return isHeld() || this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown;
   }
 
   move() { return MOVES[this.moveIdx % MOVES.length]; }
