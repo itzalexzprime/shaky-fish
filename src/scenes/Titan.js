@@ -85,7 +85,7 @@ export class Titan extends Phaser.Scene {
   }
 
   holding() {
-    return (this.input.activePointer.isDown && this.input.activePointer.y > 0) || this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown;
+    return this.input.manager.pointers.some((p) => p.isDown && p.y > 0) || this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown;
   }
 
   move() { return MOVES[this.moveIdx % MOVES.length]; }

@@ -43,7 +43,7 @@ body { font-family: var(--body); font-size: 14px; line-height: 20px; color: var(
 #ui { position: absolute; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }
 #rotate { display: none; position: absolute; inset: 0; background: #14232d; color: var(--page); font: 500 24px var(--head); align-items: center; justify-content: center; text-align: center; padding: 24px; z-index: 50; }
-@media (orientation: portrait) and (max-width: 800px) { #rotate { display: flex; } }
+@media (orientation: portrait) and (max-width: 800px), (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
 
 svg { display: block; }
 .muted { color: var(--muted); }
@@ -64,23 +64,23 @@ svg { display: block; }
   height: 40px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
   transition: background-color 150ms var(--ease), transform 150ms var(--ease), color 150ms var(--ease);
 }
-.btn:hover { background: var(--raised-2); }
+@media (hover: hover) { .btn:hover { background: var(--raised-2); } }
 .btn:active { transform: scale(0.98); }
 .btn:focus-visible, .tab:focus-visible, .dock-btn:focus-visible, .chip-btn:focus-visible, .skin:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .btn.small { height: 32px; padding: 0 12px; font-size: 13px; }
 .btn.round { width: 40px; padding: 0; border-radius: 50%; }
 .btn.small.round { width: 32px; }
 .btn.ghost { background: transparent; border-color: transparent; }
-.btn.ghost:hover { background: var(--raised); }
+@media (hover: hover) { .btn.ghost:hover { background: var(--raised); } }
 .btn.busy { color: var(--muted); }
 /* the main action on a surface */
 .btn.big, .head-line .btn:not(.small), .place .btn, .quest .btn, .boat-intro .btn, .daily .btn {
   background: var(--accent); border-color: transparent; color: var(--on-accent);
 }
-.btn.big:hover, .head-line .btn:not(.small):hover, .place .btn:hover, .quest .btn:hover, .boat-intro .btn:hover, .daily .btn:hover { background: var(--accent-hover); }
+@media (hover: hover) { .btn.big:hover, .head-line .btn:not(.small):hover, .place .btn:hover, .quest .btn:hover, .boat-intro .btn:hover, .daily .btn:hover { background: var(--accent-hover); } }
 .btn.big { height: 48px; padding: 0 32px; font-size: 18px; line-height: 24px; border-radius: 12px; }
 .lab .row.between .btn:not(.ghost) { background: var(--accent); border-color: transparent; }
-.lab .row.between .btn:not(.ghost):hover { background: var(--accent-hover); }
+@media (hover: hover) { .lab .row.between .btn:not(.ghost):hover { background: var(--accent-hover); } }
 .btn.busy:not(.big) { background: var(--raised); }
 .btn.big.busy { background: var(--raised); color: var(--muted); }
 
@@ -107,7 +107,7 @@ svg { display: block; }
 .money.bump { display: inline-block; animation: pop 240ms var(--ease); }
 .float-gain { position: absolute; right: 0; top: 100%; margin-top: 8px; font: 500 14px/20px var(--head); color: var(--good-ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; animation: float-up 1200ms var(--ease) forwards; pointer-events: none; white-space: nowrap; }
 .gear { flex: none; width: 48px; height: 48px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-s); }
-.gear:hover { background: var(--raised); }
+@media (hover: hover) { .gear:hover { background: var(--raised); } }
 
 /* world conditions: icons in the text colour, countdowns muted */
 .conditions { display: flex; align-items: stretch; padding: 4px; height: 48px; }
@@ -123,7 +123,7 @@ svg { display: block; }
 
 .dock { display: flex; gap: 4px; padding: 4px; }
 .dock-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 56px; height: 48px; border: 0; background: transparent; border-radius: 8px; color: var(--ink-2); font: 500 12px/12px var(--head); cursor: pointer; transition: background-color 150ms var(--ease), color 150ms var(--ease), transform 150ms var(--ease); }
-.dock-btn:hover { background: var(--raised); color: var(--ink); }
+@media (hover: hover) { .dock-btn:hover { background: var(--raised); color: var(--ink); } }
 .dock-btn:active { transform: scale(0.97); }
 .hud-bottom .dock { justify-self: start; }
 .hud-bottom .dock.end { justify-self: end; }
@@ -139,7 +139,7 @@ svg { display: block; }
 .menu-head .tabs { overflow-x: auto; scrollbar-width: none; max-width: calc(100% - 52px); }
 .menu-head .tabs::-webkit-scrollbar { display: none; }
 .tab { position: relative; z-index: 1; font: 500 14px/20px var(--head); color: var(--ink-2); background: transparent; border: 0; border-radius: 8px; padding: 6px 12px; height: 32px; cursor: pointer; white-space: nowrap; transition: color 150ms var(--ease); }
-.tab:hover { color: var(--ink); }
+@media (hover: hover) { .tab:hover { color: var(--ink); } }
 .tab.on { color: var(--ink); }
 .tab-pill { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; border-radius: 8px; background: var(--card); box-shadow: var(--shadow-s); transition: transform 240ms var(--ease), width 240ms var(--ease); }
 .menu-body { overflow-y: auto; touch-action: pan-y; padding: 0 4px 12px 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
@@ -199,7 +199,7 @@ svg { display: block; }
 /* chips and sub-tabs */
 .chips { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 0 12px; }
 .chip-btn { font: 500 13px/16px var(--head); color: var(--ink-2); background: var(--raised); border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
-.chip-btn:hover { background: var(--raised-2); }
+@media (hover: hover) { .chip-btn:hover { background: var(--raised-2); } }
 .chip-btn.on { background: var(--ink); color: var(--page); }
 .chip-btn.dim { opacity: 0.5; }
 .bait-strip { display: flex; flex-direction: column; gap: 8px; padding: 0 0 8px; }
@@ -266,10 +266,10 @@ h3.section.first { margin-top: 0; }
 .shelf-slot .tags { justify-content: center; }
 .skins { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
 .skin { font-family: var(--body); color: var(--ink); padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; cursor: pointer; transition: background-color 150ms var(--ease), box-shadow 150ms var(--ease); }
-.skin:hover { background: var(--raised); }
+@media (hover: hover) { .skin:hover { background: var(--raised); } }
 .skin.on { box-shadow: inset 0 0 0 2px var(--ink); }
 .skin.locked { opacity: 0.55; cursor: default; }
-.skin.locked:hover { background: var(--card); }
+@media (hover: hover) { .skin.locked:hover { background: var(--card); } }
 .skin strong { font: 500 14px/16px var(--head); }
 .swatch { display: flex; border-radius: 4px; overflow: hidden; width: 48px; height: 12px; }
 .swatch i { flex: 1; }
@@ -474,7 +474,7 @@ h3.section.first { margin-top: 0; }
 
 /* ---------- baits ---------- */
 .rods-layout { display: grid; grid-template-columns: minmax(0, 1fr) 208px; gap: 8px; align-items: start; }
-.bait-panel { position: sticky; top: 0; max-height: calc(100vh - 140px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.bait-panel { position: sticky; top: 0; max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .bait-panel strong { font: 500 15px/20px var(--head); }
 .bait-panel p { margin: 0 0 8px; }
 .bait-grid { display: grid; gap: 8px; }
@@ -551,3 +551,6 @@ h3.section.first { margin-top: 0; }
 .link-time { font-weight: 500; }
 .link-body .text-input { flex: none; }
 .link-actions { flex-wrap: wrap; }
+
+/* touch screens: iOS zooms the page when a field under 16px is focused */
+@media (pointer: coarse) { .text-input, .title-pick select, .setting select, .lab-row select, input, select, textarea { font-size: 16px; } }

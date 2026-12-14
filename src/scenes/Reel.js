@@ -82,7 +82,7 @@ export class Reel extends Phaser.Scene {
   }
 
   holding() {
-    return this.input.activePointer.isDown || this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown;
+    return this.input.manager.pointers.some((p) => p.isDown) || this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown;
   }
 
   update(_, delta) {

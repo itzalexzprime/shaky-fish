@@ -57,6 +57,12 @@ const game = new Phaser.Game({
 // dev server and profile builds only: the performance overlay (absent from the production build)
 if (import.meta.env.DEV || import.meta.env.MODE === 'profile') import('./dev/perf.js').then((m) => m.installPerfOverlay(game));
 
+// A call, notification or app switch can swallow the finger-up, leaving a pointer "held" (the reel would keep pulling): release everything.
+const releasePointers = () => game.input?.manager?.pointers?.forEach((p) => { if (p.isDown) { p.isDown = false; p.primaryDown = false; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) releasePointers(); });
+window.addEventListener('blur', releasePointers);
+window.addEventListener('pagehide', releasePointers);
+
 initHud();
 initIntegrity();
 initEvents();
