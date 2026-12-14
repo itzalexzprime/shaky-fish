@@ -25,6 +25,22 @@ import { initBatterySuggest } from './ui/battery.js';
 
 sharpText(Phaser);
 
+// In-app browsers (Google app, etc.) ignore user-scalable=no, so fast taps in the shake minigame zoomed the page. Block page zoom ourselves.
+{
+  const opt = { passive: false };
+  let lastTouchEnd = 0;
+  const stop = (e) => { if (e.cancelable) e.preventDefault(); };
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, stop, opt));
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || !e.target.closest?.('.modal, .menu-body')) stop(e); }, opt);
+  document.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastTouchEnd < 350 && e.target.tagName === 'CANVAS') stop(e); // only the game canvas: stopping touchend elsewhere would eat button clicks
+    lastTouchEnd = now;
+  }, opt);
+  document.addEventListener('dblclick', stop, opt);
+  document.addEventListener('wheel', (e) => { if (e.ctrlKey) stop(e); }, opt);
+}
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',

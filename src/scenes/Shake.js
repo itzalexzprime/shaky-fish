@@ -33,6 +33,14 @@ export class Shake extends Phaser.Scene {
     this.add.text(W / 2, 86, 'Tap each disc before its ring closes', { fontFamily: FONT_HEAD, fontSize: '20px', color: '#ede9e0' }).setOrigin(0.5);
     this.pips = this.add.graphics();
     this.drawPips();
+    this.target = null;
+    this.input.addPointer(2);
+    this.input.on('pointerdown', (p) => {
+      const t = this.target;
+      if (!t || this.finished) return;
+      const w = this.cameras.main.getWorldPoint(p.x, p.y);
+      if (Phaser.Math.Distance.Between(w.x, w.y, t.x, t.y) <= t.r) t.tap();
+    });
     this.cameras.main.fadeIn(150, 0, 0, 0);
     this.time.delayedCall(350, () => this.spawn());
   }
@@ -71,7 +79,6 @@ export class Shake extends Phaser.Scene {
     const shadow = this.add.circle(x + 4, y + 6, r, 0x000000, 0.3);
     const disc = this.add.circle(x, y, r, PAL.lantern).setStrokeStyle(4, PAL.bone);
     const label = this.add.text(x, y, '!', { fontFamily: FONT_HEAD, fontSize: '40px', color: '#1f3b4d', fontStyle: '500' }).setOrigin(0.5);
-    disc.setInteractive({ useHandCursor: true });
     const state = { t: 0, done: false };
     [disc, label, shadow].forEach((o) => o.setScale(0));
     this.tweens.add({ targets: [disc, label, shadow], scale: 1, duration: 260, ease: 'Back.Out' });
@@ -85,18 +92,22 @@ export class Shake extends Phaser.Scene {
         ring.clear();
         ring.lineStyle(5, PAL.bone, 0.9);
         ring.strokeCircle(x, y, r + (1 - k) * r * 1.4);
-        if (k >= 1 && !state.done) { state.done = true; tick.remove(); cleanup(); this.miss(); }
+        if (k >= 1 && !state.done) { state.done = true; state.release(); tick.remove(); cleanup(); this.miss(); }
       },
     });
-    disc.on('pointerdown', () => {
+    // Hit-tested by the scene (see create), not by the disc: a disc scaling up from 0 has no hit area yet, which ate early taps
+    this.target = { x, y, r: r * 1.4, tap: () => {
       if (state.done) return;
       state.done = true;
+      this.target = null;
       tick.remove();
       burst(this, x, y, PAL.lantern, 10);
       this.tweens.add({ targets: [disc, label, shadow], scale: 1.5, alpha: 0, duration: 160, ease: 'Cubic.Out', onComplete: cleanup });
       ring.destroy();
       this.hit();
-    });
+    } };
+    const cur = this.target;
+    state.release = () => { if (this.target === cur) this.target = null; };
   }
 
   hit() {
