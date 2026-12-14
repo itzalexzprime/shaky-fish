@@ -2,6 +2,8 @@
 // Order: the saved setting, then the build-time VITE_SERVER_URL. (In dev mode only, ?server=URL in the page address
 // is remembered too. Production builds ignore page-address switches.) Set the build-time one for the GitHub Pages build so players need to do nothing.
 const KEY = 'shakyfish.server';
+// The public world server every player uses by default (the address is not a secret). A saved or typed address still wins.
+const DEFAULT_SERVER = 'https://shaky-fish-world.alex-sasha00012.workers.dev';
 
 export function cleanUrl(input) {
   const raw = String(input ?? '').trim();
@@ -22,7 +24,7 @@ export function getServerUrl() {
     const saved = cleanUrl(localStorage.getItem(KEY));
     if (saved) return saved;
   } catch { /* storage blocked: fall through */ }
-  return cleanUrl(import.meta.env?.VITE_SERVER_URL ?? '');
+  return cleanUrl(import.meta.env?.VITE_SERVER_URL ?? '') || DEFAULT_SERVER;
 }
 
 export function setServerUrl(url) {
