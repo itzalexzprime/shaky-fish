@@ -24,7 +24,7 @@ function rollPosition(f, kg) {
 
 export function validateCatch(c) {
   if (!c || typeof c !== 'object') return fail('shape');
-  const f = fishById[c.fishId];
+  const f = typeof c.fishId === 'string' && Object.hasOwn(fishById, c.fishId) ? fishById[c.fishId] : null; // hasOwn: 'constructor' and friends are not fish
   if (!f) return fail('fish');
   const kg = c.kg;
   if (typeof kg !== 'number' || !Number.isFinite(kg) || kg < f.kg[0] - 0.01 || kg > f.kg[1] + 0.01) return fail('weight');
@@ -32,7 +32,7 @@ export function validateCatch(c) {
   const size = c.size ?? null;
   if (size !== null && size !== 'tiny' && size !== 'giant' && size !== 'colossal') return fail('size');
   const muts = c.mutations ?? [];
-  if (c.rod != null && !(c.rod in ROD_SLOTS)) return fail('rod');
+  if (c.rod != null && !(typeof c.rod === 'string' && Object.hasOwn(ROD_SLOTS, c.rod))) return fail('rod'); // not `in`: 'toString' would pass and turn the slot cap into NaN
   // the rod that made the catch limits the mutations (an older game sends no rod, so it only gets the global cap)
   const cap = c.rod != null ? Math.max(ROD_SLOTS[c.rod], MACHINE_MAX_MUTATIONS) : 5;
   if (!Array.isArray(muts) || muts.length > cap) return fail('mutations');

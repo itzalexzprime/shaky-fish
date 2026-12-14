@@ -77,7 +77,8 @@ async function cachedPublic(request, env, ctx, produce) {
   const seconds = Number(env.STATE_CACHE_SECONDS ?? 3);
   if (!(seconds > 0) || typeof caches === 'undefined') return json(await produce());
   const cache = caches.default;
-  const key = new Request(new URL(request.url).origin + new URL(request.url).pathname + new URL(request.url).search);
+  const u = new URL(request.url);
+  const key = new Request(u.origin + u.pathname); // no query string: these routes take none, and ?x=1, ?x=2 would each skip the cache
   const hit = await cache.match(key);
   if (hit) return hit;
   const res = json(await produce(), 200, { 'cache-control': `public, max-age=${seconds}` });

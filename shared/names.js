@@ -51,14 +51,20 @@ export const NAME_MIN = 3;
 export const NAME_MAX = 16;
 const NAME_RE = /^[A-Za-z0-9](?:[A-Za-z0-9 _-]*[A-Za-z0-9])?$/;
 
-// Very basic filter: a short blocklist checked after undoing common letter swaps. It will miss clever
-// spellings and can catch innocent names. It is a speed bump, not a guarantee.
-const BLOCKED = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fagg', 'dick', 'cock', 'pussy', 'slut', 'whore', 'rape', 'nazi', 'hitler', 'asshole', 'bastard', 'porn', 'penis', 'vagina', 'retard', 'kike', 'spic', 'twat'];
+// Very basic filter, a speed bump and not a guarantee. Strong words are blocked anywhere in a name. Short words that sit
+// inside innocent ones (Spicy, Grape, Peacock, Dickens) are only blocked as a whole word, so those names stay allowed.
+const BLOCKED = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fagg', 'pussy', 'whore', 'nazi', 'hitler', 'asshole', 'retard', 'porn', 'penis', 'vagina'];
+const BLOCKED_WORDS = new Set(['dick', 'dicks', 'dickhead', 'cock', 'cocks', 'cockhead', 'rape', 'raped', 'rapist', 'spic', 'spics', 'kike', 'kikes', 'twat', 'twats', 'slut', 'sluts', 'bastard', 'bastards']);
 const SWAPS = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i' };
+// Names that would pass as the admin or staff. Compared after swapping lookalikes (a capital I and a small l look the same).
+const RESERVED = ['itz', 'admin', 'administrator', 'moderator', 'mod', 'staff', 'owner', 'support', 'system', 'server', 'shakyfish', 'developer', 'dev', 'official'];
 
 export function normalizeForFilter(name) {
   return String(name).toLowerCase().split('').map((c) => SWAPS[c] ?? c).join('').replace(/[^a-z]/g, '');
 }
+
+const lookalike = (name) => normalizeForFilter(name).replace(/l/g, 'i');
+const isReserved = (name) => RESERVED.includes(lookalike(name)) || /^(admin|moderator)/.test(lookalike(name));
 
 export function validateName(raw) {
   const name = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : '';
@@ -66,6 +72,8 @@ export function validateName(raw) {
   if (name.length > NAME_MAX) return { ok: false, reason: `Use at most ${NAME_MAX} characters` };
   if (!NAME_RE.test(name)) return { ok: false, reason: 'Use letters, numbers, spaces, dashes and underscores' };
   const flat = normalizeForFilter(name);
-  if (BLOCKED.some((w) => flat.includes(w))) return { ok: false, reason: 'Please choose a different name' };
+  const words = name.split(/[\s_-]+/).map(normalizeForFilter);
+  if (BLOCKED.some((w) => flat.includes(w)) || words.some((w) => BLOCKED_WORDS.has(w))) return { ok: false, reason: 'Please choose a different name' };
+  if (isReserved(name)) return { ok: false, reason: 'That name is reserved' };
   return { ok: true, name };
 }

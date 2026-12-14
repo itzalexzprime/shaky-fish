@@ -35,6 +35,7 @@ export function withHeaders(res, headers) {
 
 // ---- request body: small, JSON, an object ----
 export async function readBody(request, maxBytes) {
+  if (Number(request.headers.get('content-length') ?? 0) > maxBytes * 2) throw new HttpError(413, 'too_big'); // refuse before reading a huge body
   const text = await request.text();
   if (text.length > maxBytes) throw new HttpError(413, 'too_big');
   if (!text) return {};
