@@ -5,6 +5,7 @@ import { fishById } from '../../src/data/fish.js';
 import { resolveFinalCredit, planRewards } from '../../shared/boss.js';
 import { adminMethods } from './admin-state.js';
 import { xmasMethods } from './xmas-state.js';
+import { nullMethods } from './null-state.js';
 
 // The shared world: how many global fish are left, where they are, the announcement feed.
 // Everything that must be exact (counters, hooks, feed) lives in SQLite. Pacing counters live in memory
@@ -413,4 +414,4 @@ export class WorldDO extends DurableObject {
   }
 }
 
-Object.assign(WorldDO.prototype, adminMethods, xmasMethods);
+Object.assign(WorldDO.prototype, adminMethods, xmasMethods, nullMethods);

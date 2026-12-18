@@ -28,7 +28,7 @@ function fishView(state, ctx) {
         h('span', { class: 'tier-chip' }, tierLabel(f)),
         f.zone === 'global' ? h('span', { class: 'muted' }, 'One of 50 in the whole world. Check the World tab.')
           : f.hidden ? h('span', { class: 'muted' }, 'A hidden fish. Something might reveal it.')
-          : h('span', { class: 'muted' }, `Lives in ${f.loc.map((l) => locationById(l).name).join(' or ')}${f.zone === 'far' ? ', far out' : ''}${f.loc.some((l) => locationById(l).eventOnly) ? ', during the Christmas Event' : ''}`));
+          : h('span', { class: 'muted' }, `Lives in ${f.loc.map((l) => locationById(l).name).join(' or ')}${f.zone === 'far' ? ', far out' : ''}${f.loc.some((l) => locationById(l).eventOnly) ? ', during the Christmas Event' : ''}${f.loc.some((l) => locationById(l).biome) ? ', only while the NULL biome is open' : ''}`));
     }
     return h('div', { class: `book-card tier-${f.tier}` },
       h('img', { src: icons[f.id], alt: f.name, width: 120, height: 72 }),

@@ -11,7 +11,7 @@ export const tierLabel = (f) => (f.secret ? 'Secret' : balance.tiers[f.tier]);
 const F = (id, name, tier, price, kg, loc, look, desc, extra = {}) => ({ id, name, tier, price, kg, loc, look, desc, ...extra });
 const SH = ['shore'], FR = ['frost'], MU = ['murk'];
 const AB = ['abyss'], DP = ['depths'], OW = ['owl'], EV = ['shore', 'frost', 'murk'];
-const SP = ['spikes'];
+const SP = ['spikes'], NL = ['null'];
 const RB = ['rainbow'], OL = ['olymp'], FO = ['forge'], HE = ['helios'], UW = ['underworld'], PA = ['palace'];
 
 export const fish = [
@@ -236,6 +236,16 @@ export const fish = [
   F('santaclawscrab', 'Santa Claws Crab', 4, 13500, [5, 40], SP, { shape: 'crab', color: 0xc8302a, accent: 0xffffff }, 'Red coat, white trim, very firm handshake.', { w: 10 }),
   F('snowglobejelly', 'Snowglobe Jelly', 4, 14000, [2, 25], SP, { shape: 'jelly', color: 0xcfeaff, accent: 0xffffff, extras: ['glow'] }, 'It only comes up while it snows. It brought its own.', { w: 10, req: { weather: ['snow'] } }),
   F('frostspikewyrm', 'Frost Spike Wyrm', 5, 73000, [100, 600], SP, { shape: 'long', color: 0x5aa8d8, accent: 0xffffff, extras: ['ice', 'glow', 'plates'], scale: 1.5 }, 'The spikes around the lake are its relatives.', { w: 1, reel: { behavior: 'chill' } }),
+  // ---------------- The NULL biome: only Legendary and Mythic, no Exotic. `w` is the base spawn weight before luck. ----------------
+  // Their D price is only the base: a NULL fish pays 1 N$ per 1,000 D of it (shared/null.js).
+  F('glitchperch', 'Glitch Perch', 4, 42000, [20, 140], NL, { shape: 'fusiform', color: 0xd83ad0, accent: 0x3af0e8, extras: ['stripes', 'glow'] }, 'Flickers between two colours and refuses to pick one.', { w: 10 }),
+  F('undefinedeel', 'Undefined Eel', 4, 44000, [20, 160], NL, { shape: 'long', color: 0x2a2a3c, accent: 0x3af0e8, extras: ['glow'] }, 'Nobody can say what it is. The lake just shrugs.', { w: 10 }),
+  F('deadpixelpuffer', 'Dead Pixel Puffer', 4, 41000, [10, 60], NL, { shape: 'puffer', color: 0x1c1c2a, accent: 0xf040c8, extras: ['spots'] }, 'One bright spot that never changes. It is very proud of it.', { w: 10 }),
+  F('segfaultray', 'Segfault Ray', 4, 46000, [60, 260], NL, { shape: 'ray', color: 0x4a2a8a, accent: 0xff4a6a, extras: ['glow', 'plates'], scale: 1.3 }, 'Crashes into the pier. Every. Single. Time.', { w: 10 }),
+  F('stacktracecrab', 'Stack Trace Crab', 4, 43000, [15, 90], NL, { shape: 'crab', color: 0x2a2a3a, accent: 0x5af08a, extras: ['plates'] }, 'Leaves a long list of footprints and no explanation.', { w: 10 }),
+  F('kernelpanicshark', 'Kernel Panic Shark', 5, 230000, [300, 1200], NL, { shape: 'shark', color: 0x1a1030, accent: 0xff3a5a, extras: ['glow', 'plates'], scale: 1.5 }, 'Everything stops when it swims by. Even the water.', { w: 3 }),
+  F('bluescreenjelly', 'Blue Screen Jelly', 5, 215000, [80, 400], NL, { shape: 'jelly', color: 0x1a4ad8, accent: 0xffffff, extras: ['glow'], scale: 1.3 }, 'Sad face, error code, and a very long wait.', { w: 2 }),
+  F('memoryleakwyrm', 'Memory Leak Wyrm', 5, 270000, [200, 900], NL, { shape: 'long', color: 0x5a1a8a, accent: 0x3af0e8, extras: ['glow', 'plates'], scale: 1.5 }, 'Keeps getting longer. Nobody remembers asking it to.', { w: 2 }),
   // ---------------- v4c: Secret (about 1 in 5,000,000 casts; worth 100,000 D per kg, no mutations) ----------------
   F('sashaturtle', 'Sasha', 6, 0, [8, 9], [], { shape: 'turtle', color: 0x4a9a6a, accent: 0xf8d870, extras: ['patches', 'glow'], scale: 1.4 }, 'A very calm turtle. Knows exactly what she is worth.', { v4c: true, secret: true, perKg: 100000 }),
   F('mashaturtle', 'Masha', 6, 0, [8, 9], [], { shape: 'turtle', color: 0x5a7ac8, accent: 0xf8a8d0, extras: ['patches', 'glow'], scale: 1.4 }, 'Sasha’s best friend. Equally unbothered.', { v4c: true, secret: true, perKg: 100000 }),

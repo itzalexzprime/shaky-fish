@@ -55,10 +55,11 @@ export const adminMethods = {
 
   // What the game may know. Expired things are left out, so nothing has to be cleaned up on a timer.
   adminPublic() {
+    this.nullTick(); // the NULL biome's dice are rolled whenever someone looks (null-state.js)
     const a = this.adminKv();
     const now = this.now();
     const world = a.world && (a.world.until == null || a.world.until > now) ? a.world : null;
-    return { rev: a.rev, giftRev: a.giftRev, events: a.events.filter((e) => e.endsAt > now).map(({ id, endsAt }) => ({ id, endsAt })), world, xmas: this.xmasPublic() };
+    return { rev: a.rev, giftRev: a.giftRev, events: a.events.filter((e) => e.endsAt > now).map(({ id, endsAt }) => ({ id, endsAt })), world, xmas: this.xmasPublic(), nullb: this.nullPublic() };
   },
 
   adminAudit(action, detail, ip = '') {
@@ -331,6 +332,7 @@ export const adminMethods = {
       spawn: (() => { const sp = this.adminKv().spawn; return sp && sp.until > this.now() ? sp : null; })(),
       species: state.species, boss: state.boss, wake: state.wake,
       xmas: this.xmasOverview(),
+      nullb: this.nullOverview(),
       usage: { requestsToday: used, freeDaily: FREE_DAILY_REQUESTS, share: used / FREE_DAILY_REQUESTS, high: used / FREE_DAILY_REQUESTS >= 0.6, note: 'An estimate from the World object only; the Cloudflare dashboard has the exact numbers.' },
     };
   },

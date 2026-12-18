@@ -1,12 +1,12 @@
 // One versioned save in localStorage. State is replaced, never edited in place.
-// Old saves are upgraded step by step (v1 -> v2 -> ... -> v10) every time they load.
+// Old saves are upgraded step by step (v1 -> v2 -> ... -> v11) every time they load.
 import { storageKey } from './storageKey.js';
 import { advance, maxLevel, totalXp } from './xp.js';
 import { signText, checkState, defaultFlags, defaultLedger, defaultLegit } from './integrity.js';
 import { bus } from './bus.js';
 
 const KEY = storageKey('shakyfish.save.v1'); // key stays the same so old saves are found and migrated
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 const SIGNED_SINCE = 8; // saves from this version on carry a seal that must match
 
 const defaultStats = () => ({
@@ -66,7 +66,10 @@ export const defaults = () => ({
   cosmetics: { owned: [], trail: null, frame: null, nameColor: null, splash: null },
   // v10 (Xmas part 2): rod mastery and streaks (systems/mastery.js); N$ is for the NULL biome that follows
   mastery: { rods: {}, streak: { n: 0, rod: null, best: 0 } }, // rods: rodId -> { status: 'active'|'mastered', times, seed, quests, buff }
-  nullCash: 0,
+  nullCash: 0, // N$: the NULL biome's money. Only NULL fish pay it, only inside the biome
+  // v11 (the NULL biome): the run as this game last heard it from the server (systems/nullbiome.js), like `xmas`. The bump makes an older game
+  // refuse this save, because it would sell NULL fish for D.
+  nullb: null,
 });
 
 const asObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -131,7 +134,8 @@ export function migrate(raw) {
   out.relics = asObject(d.relics);
   out.enchants = asObject(d.enchants);
   out.mastery = cleanMastery(d.mastery);
-  out.nullCash = Number.isFinite(d.nullCash) && d.nullCash > 0 ? d.nullCash : 0;
+  out.nullCash = Number.isFinite(d.nullCash) && d.nullCash > 0 ? Math.floor(d.nullCash) : 0;
+  out.nullb = d.nullb && typeof d.nullb === 'object' && Number.isFinite(d.nullb.endTime) ? d.nullb : null;
   out.elevator = { ...base.elevator, ...asObject(d.elevator) };
   out.elevator.tokens = Math.max(0, Math.floor(Number(out.elevator.tokens) || 0));
   out.elevator.pass = out.elevator.pass === true;
@@ -251,6 +255,7 @@ export const store = {
       const gain = totalXp(patch.level ?? state.level, patch.xp ?? state.xp) - totalXp(state.level, state.xp);
       if (gain > 0) ledger = { ...ledger, xp: ledger.xp + gain };
     }
+    if (patch.nullCash !== undefined && patch.nullCash > state.nullCash) ledger = { ...ledger, nullEarned: (ledger.nullEarned ?? 0) + (patch.nullCash - state.nullCash) };
     state = { ...state, ...patch, ledger };
     persist(IMPORTANT.some((k) => k in patch));
     notify();

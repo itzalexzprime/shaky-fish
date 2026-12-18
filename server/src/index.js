@@ -5,6 +5,7 @@ import { validateCatch, validateProfile, HARD_REASONS } from '../../shared/valid
 import { isGiftable } from '../../shared/friends.js';
 import { spotById } from '../../shared/world.js';
 import { XMAS } from '../../shared/christmas.js';
+import { NULLB } from '../../shared/null.js';
 import { HttpError, json, corsFor, withHeaders, readBody, keyFromRequest, Buckets, isId, isToken, isInt, safeEqual } from './util.js';
 
 export { WorldDO } from './world-do.js';
@@ -334,6 +335,12 @@ const ROUTES = [
   { method: 'POST', path: '/api/admin/xmas/stop', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminXmasStop(ip), 409) },
   { method: 'POST', path: '/api/admin/xmas/extend', auth: 'admin', run: async ({ env, body, ip }) => done(await world(env).adminXmasExtend(body.days, ip)) },
   { method: 'POST', path: '/api/admin/xmas/skip', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminXmasSkip(ip), 409) },
+  // the NULL biome (see null-state.js)
+  { method: 'POST', path: '/api/admin/null/start', auth: 'admin', run: async ({ env, body, ip }) => {
+    if (body.minutes != null && !isInt(body.minutes, 1, NULLB.maxAdminMinutes)) throw new HttpError(400, 'bad_minutes');
+    return done(await world(env).adminNullStart(body.minutes ?? null, ip), 409);
+  } },
+  { method: 'POST', path: '/api/admin/null/stop', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminNullStop(ip), 409) },
   { method: 'POST', path: '/api/admin/world', auth: 'admin', run: async ({ env, body, ip }) => {
     if (body.minutes != null && !isInt(body.minutes, 1, 1440)) throw new HttpError(400, 'bad_minutes');
     return done(await world(env).adminSetWorld({ season: body.season, night: body.night, weather: body.weather, minutes: body.minutes }, ip));
@@ -374,6 +381,7 @@ const ROUTES = [
     const ms = Number(body.offsetMs) || 0;
     return json({ world: await world(env).devOffset(ms), tournament: await tournament(env).devOffset(ms) });
   } },
+  { method: 'POST', path: '/api/dev/null-chance', auth: 'dev', run: async ({ env, body }) => json(await world(env).devNullChance(Number(body.p))) },
   { method: 'POST', path: '/api/dev/boss-hp', auth: 'dev', run: async ({ env, body }) => json(await world(env).devBossHp(Number(body.hp))) },
   { method: 'POST', path: '/api/dev/wake', auth: 'dev', run: async ({ env, body }) => json(await world(env).devWake(Number(body.value))) },
   { method: 'POST', path: '/api/dev/reset', auth: 'dev', run: async ({ env }) => {

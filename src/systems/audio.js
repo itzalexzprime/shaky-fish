@@ -46,6 +46,8 @@ const TRACKS = {
 
 TRACKS['spikes:day'] = TRACKS['frost:day'];
 TRACKS['spikes:night'] = TRACKS['frost:night'];
+TRACKS['null:day'] = TRACKS['abyss:night'] ?? TRACKS['depths:night'];
+TRACKS['null:night'] = TRACKS['null:day'];
 
 let ctx = null;
 let master = null, musicGain = null, sfxGain = null, rainGain = null, noiseBuf = null;

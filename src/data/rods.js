@@ -113,6 +113,27 @@ rods.push(
   rod({ id: 'aurorarod', name: 'Aurora Rod', luck: 340, lure: 78, control: 38, haste: 26, slots: 3, price: 14000000, level: 250, shop: 'christmas', look: { shaft: 0x2f6a5a, tip: 0xd8a8ff },
     passive: { id: 'northernLights', name: 'Northern Lights', text: '+15% mutation chance at night' }, effects: { nightMutAll: 1.15 } }),
 );
+// ---------------- The NULL biome ----------------
+// shop: 'null'  sold by the Trader in the NULL biome for N$ (nullPrice), at any level. Owners keep and use them everywhere.
+// `level` here is only how strong the rod is (mastery quests scale with it); buying never checks it.
+rods.push(
+  rod({ id: 'staticstick', name: 'Static Stick', luck: 250, lure: 60, control: 70, haste: 20, slots: 2, price: 0, nullPrice: 1500, level: 40, shop: 'null', look: { shaft: 0x3a3a52, tip: 0x3af0e8 },
+    passive: { id: 'staticNoise', name: 'Static Noise', text: 'Electric mutation 8x more likely' }, effects: { mutBoost: { electric: 8 } } }),
+  rod({ id: 'pixelpole', name: 'Pixel Pole', luck: 600, lure: 70, control: 80, haste: 25, slots: 2, price: 0, nullPrice: 4000, level: 100, shop: 'null', look: { shaft: 0x5af08a, tip: 0xffffff },
+    passive: { id: 'lowRes', name: 'Low Res', text: 'The white bar is bigger for the first 2 seconds' }, effects: { gust: 2 } }),
+  rod({ id: 'glitchrod', name: 'Glitch Rod', luck: 900, lure: 80, control: 70, haste: 30, slots: 3, price: 0, nullPrice: 9000, level: 200, shop: 'null', look: { shaft: 0xd83ad0, tip: 0x3af0e8 },
+    passive: { id: 'glitched', name: 'Glitched', text: 'Shaky 10x and Prismatic 6x more likely' }, effects: { mutBoost: { shaky: 10, prismatic: 6 } } }),
+  rod({ id: 'bufferrod', name: 'Buffer Rod', luck: 1200, lure: 85, control: 95, haste: 35, slots: 3, price: 0, nullPrice: 15000, level: 250, shop: 'null', look: { shaft: 0x2e4a8a, tip: 0xf2e06a },
+    passive: { id: 'buffering', name: 'Buffering', text: 'The reel progress drains 50% slower' }, effects: { grip: true } }),
+  rod({ id: 'ghostprotocol', name: 'Ghost Protocol', luck: 1500, lure: 95, control: 80, haste: 40, slots: 4, price: 0, nullPrice: 25000, level: 300, shop: 'null', look: { shaft: 0xcfd8e8, tip: 0x9bf0d4 },
+    passive: { id: 'ghostMode', name: 'Ghost Mode', text: 'Skips the shake, shows hidden fish, Ghost mutation 30x more likely' }, effects: { skipShake: true, revealHidden: true, mutBoost: { ghost: 30 } } }),
+  rod({ id: 'voidpointer', name: 'Void Pointer', luck: 2000, lure: 105, control: 100, haste: 45, slots: 4, price: 0, nullPrice: 40000, level: 400, shop: 'null', look: { shaft: 0x14101e, tip: 0xff3a5a },
+    passive: { id: 'dangling', name: 'Dangling', text: 'A bigger bar for 3 seconds and +50% Luck at night' }, effects: { gust: 3, nightLuck: 1.5 } }),
+  rod({ id: 'kernelcaster', name: 'Kernel Caster', luck: 2600, lure: 115, control: 105, haste: 55, slots: 5, price: 0, nullPrice: 65000, level: 550, shop: 'null', look: { shaft: 0x5a1a8a, tip: 0xf040c8 },
+    passive: { id: 'rootAccess', name: 'Root Access', text: '+20% Luck, and Cosmic and Prismatic 4x more likely' }, effects: { luckBonus: 1.2, mutBoost: { cosmic: 4, prismatic: 4 } } }),
+  rod({ id: 'nullscepter', name: 'The Null Scepter', luck: 3600, lure: 130, control: 120, haste: 60, slots: 5, price: 0, nullPrice: 100000, level: 700, shop: 'null', look: { shaft: 0x0a0a12, tip: 0x3af0e8 },
+    passive: { id: 'nothing', name: 'Nothing', text: 'A bigger bar for 3 seconds, slower drain, and Golden, Greedy and Cosmic more likely' }, effects: { gust: 3, grip: true, mutBoost: { golden: 6, greedy: 6, cosmic: 3 } } }),
+);
 // calendar: true  only from door 15 of the Advent calendar. It can be used from level 60.
 rods.push(
   rod({ id: 'candycanerod', name: 'Candy Cane Rod', luck: 130, lure: 52, control: 24, haste: 14, slots: 2, price: 0, level: 60, calendar: true, look: { shaft: 0xd8303a, tip: 0xffffff },

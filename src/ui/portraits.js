@@ -62,6 +62,14 @@ export function npcPortrait(npc, size = 72) {
       add('path', { d: 'M24 28C27 12 40 6 52 12c8 4 11 11 12 18l-8-7v5z', fill: '#c8303a' });
       add('rect', { x: 22, y: 24, width: 36, height: 8, rx: 4, fill: '#fdfaf4' });
       add('circle', { cx: 64, cy: 31, r: 5.5, fill: '#fdfaf4' });
+    } else if (npc.id === 'nulltrader') {
+      // the NULL Trader: a hood with nothing in it but two lit eyes, a pixel out of line
+      body(add, '#2a2150', '#15102a');
+      add('path', { d: 'M18 64C18 26 30 10 40 10s22 16 22 54z', fill: '#15102a' });
+      add('ellipse', { cx: 40, cy: 38, rx: 14, ry: 17, fill: '#07060e' });
+      add('rect', { x: 29, y: 35, width: 8, height: 4, fill: '#f040c8', opacity: 0.6 });
+      add('rect', { x: 30, y: 34, width: 8, height: 4, fill: '#3af0e8' });
+      add('rect', { x: 43, y: 34, width: 8, height: 4, fill: '#3af0e8' });
     } else if (npc.id === 'greta') {
       // beanie with pom, goggles on the forehead, yellow scarf
       body(add, '#dfe9f0', '#b3c6d4');

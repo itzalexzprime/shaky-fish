@@ -1,6 +1,7 @@
 import { mix } from './theme.js';
 import { boatById } from '../data/boats.js';
 import { drawAurora, drawSpikeShore, drawSpikes, drawStall } from './spikesArt.js';
+import { drawNullSky, drawNullShore, drawNullWater, drawNullStall } from './nullArt.js';
 
 export const W = 960;
 export const H = 540;
@@ -30,6 +31,7 @@ const DAY = {
   abyss: { sky: 0x0a2a4a, hill1: 0x14385a, hill2: 0x0c2a46, lake1: 0x0f3a62, lake2: 0x0a2a4c, lake3: 0x061c36, bank: 0x1a4a6a, pier: 0x4a5a68, pierDark: 0x2a3a48, cloud: 0x1a4a70, leaf: 0x3ac8b0 },
   depths: { sky: 0x08142a, hill1: 0x12203c, hill2: 0x0a1630, lake1: 0x0c2040, lake2: 0x081832, lake3: 0x040e22, bank: 0x2a1a3a, pier: 0x3a3a52, pierDark: 0x20203a, cloud: 0x14284a, leaf: 0xe8508a },
   spikes: { sky: 0xcfe0ee, hill1: 0xdce9f2, hill2: 0xa8c0d8, lake1: 0x8fc4dc, lake2: 0x6aa4c4, lake3: 0x45789c, bank: 0xeef6fa, pier: 0x8a6a52, pierDark: 0x5e4636, cloud: 0xe8eef4, leaf: 0x3f6a5a },
+  null: { sky: 0x15102a, hill1: 0x201a3c, hill2: 0x15102a, lake1: 0x1a1a4a, lake2: 0x12123a, lake3: 0x0a0a24, bank: 0x1c1636, pier: 0x2a2150, pierDark: 0x15102a, cloud: 0x2a2150, leaf: 0x3af0e8 },
   owl: { sky: 0x2a2a5a, hill1: 0x3a3a6e, hill2: 0x2a2a58, lake1: 0x3a4a8a, lake2: 0x2a3a74, lake3: 0x1a2658, bank: 0x4a4a7e, pier: 0x6a5a7a, pierDark: 0x3e3454, cloud: 0x5a5a90, leaf: 0xf2e06a },
 };
 const SEASON = {
@@ -52,8 +54,8 @@ const SEASON = {
     winter: { hill1: 0x7c8878, hill2: 0x66726a, bank: 0x8a9488, leaf: 0x8a9488 },
   },
 };
-const NIGHT_SKY = { shore: 0x1b2748, frost: 0x16294a, murk: 0x131d22, rainbow: 0x2a2858, olymp: 0x1a2650, forge: 0x2a1614, helios: 0x2a2240, underworld: 0x0e0e18, palace: 0x0e3048, abyss: 0x041428, depths: 0x040a18, owl: 0x14143a, spikes: 0x0c1c3a };
-const NIGHT_TINT = { shore: 0x16223f, frost: 0x12254a, murk: 0x0f1a1d, rainbow: 0x241f50, olymp: 0x16204a, forge: 0x24100e, helios: 0x221c38, underworld: 0x0a0a12, palace: 0x0a2840, abyss: 0x03101e, depths: 0x030814, owl: 0x10102e, spikes: 0x10224a };
+const NIGHT_SKY = { shore: 0x1b2748, frost: 0x16294a, murk: 0x131d22, rainbow: 0x2a2858, olymp: 0x1a2650, forge: 0x2a1614, helios: 0x2a2240, underworld: 0x0e0e18, palace: 0x0e3048, abyss: 0x041428, depths: 0x040a18, owl: 0x14143a, spikes: 0x0c1c3a, null: 0x15102a };
+const NIGHT_TINT = { shore: 0x16223f, frost: 0x12254a, murk: 0x0f1a1d, rainbow: 0x241f50, olymp: 0x16204a, forge: 0x24100e, helios: 0x221c38, underworld: 0x0a0a12, palace: 0x0a2840, abyss: 0x03101e, depths: 0x030814, owl: 0x10102e, spikes: 0x10224a, null: 0x15102a };
 
 export function palette(location, season, nightness) {
   const day = { ...DAY[location], ...(SEASON[location]?.[season] ?? {}) };
@@ -140,6 +142,7 @@ export function drawLake(g, time, env) {
 
   g.fillStyle(c.sky, 1);
   g.fillRect(0, 0, W, LAKE.horizon + 20);
+  if (loc === 'null') drawNullSky(g, time);
 
   if (n > 0.05) {
     g.fillStyle(0xede9e0, n * (loc === 'murk' ? 0.5 : 1));
@@ -149,7 +152,7 @@ export function drawLake(g, time, env) {
   if (loc === 'spikes' && n > 0.05) drawAurora(g, time, n);
 
   // sun and moon, dimmer when it is overcast
-  const cover = deepWater ? 0 : weather === 'clear' || weather === 'rainbow' ? 1 : weather === 'fog' ? 0.45 : 0.3;
+  const cover = deepWater || loc === 'null' ? 0 : weather === 'clear' || weather === 'rainbow' ? 1 : weather === 'fog' ? 0.45 : 0.3;
   const sunPos = loc === 'frost' ? [700, 118, 36] : loc === 'murk' ? [480, 104, 40] : [220, 94, 44];
   const moonPos = loc === 'frost' ? [250, 86, 32] : loc === 'murk' ? [480, 96, 34] : [720, 80, 34];
   const sunA = (1 - n) * cover;
@@ -173,7 +176,7 @@ export function drawLake(g, time, env) {
   // clouds, thicker in bad weather
   const heavy = weather === 'storm' ? 0x59647a : weather === 'rain' ? 0x8e99a6 : weather === 'fog' ? 0xc8cdd0 : c.cloud;
   const cloudCol = mix(c.cloud, heavy, weather === 'clear' || weather === 'snow' || weather === 'rainbow' ? 0 : 1 - n * 0.4);
-  const count = deepWater ? 0 : weather === 'clear' || weather === 'rainbow' ? 3 : 6;
+  const count = deepWater || loc === 'null' ? 0 : weather === 'clear' || weather === 'rainbow' ? 3 : 6;
   const drift = (time / (weather === 'storm' ? 40 : 90)) % (W + 300);
   for (let i = 0; i < count; i++) {
     const x = ((((i * 0.37) % 1) * (W + 300) + drift) % (W + 300)) - 150;
@@ -204,6 +207,8 @@ export function drawLake(g, time, env) {
   // hills / mountains
   if (loc === 'spikes') {
     drawSpikeShore(g, c, n);
+  } else if (loc === 'null') {
+    drawNullShore(g, time);
   } else if (loc === 'frost') {
     paper(g, c.hill2, (dx, dy) => {
       g.fillTriangle(380 + dx, 262 + dy, 560 + dx, 120 + dy, 760 + dx, 262 + dy);
@@ -274,6 +279,7 @@ export function drawLake(g, time, env) {
     const gx = (i * 137 + time / 40) % (W + 60);
     g.fillRect(gx - 20, 280 + ((i * 53) % 150), 26 + (i % 3) * 10, 3);
   }
+  if (loc === 'null') drawNullWater(g, time);
 
   if (loc === 'frost') {
     // drifting ice floes
@@ -315,12 +321,13 @@ export function drawLake(g, time, env) {
       g.fillRect(-10, py - 3, LAKE.pierEnd + 10, 4); g.fillRect(-10, py - 43, 270, 5);
     }
     if (loc === 'spikes') drawStall(g, time, n);
+    if (loc === 'null') drawNullStall(g, time);
 
   }
 
   // foreground bank
   paper(g, c.bank, (dx, dy) => g.fillEllipse(520 + dx, 560 + dy, 1300, 150), 0, -4);
-  if (loc === 'spikes') return; // snow on the ground, no reeds
+  if (loc === 'spikes' || loc === 'null') return; // snow on the ground, no reeds
   const reed = mix(c.bank, 0x1f3b4d, 0.35);
   g.fillStyle(reed, 1);
   const tall = loc === 'murk' ? 1.5 : 1;

@@ -10,12 +10,14 @@ import { locations, locationById } from '../data/locations.js';
 import { balance } from '../data/balance.js';
 import { store } from '../systems/store.js';
 import { isActive as xmasActive } from '../systems/christmas.js';
+import { isOpen as nullOpen, inBiome as inNull, msLeft as nullLeft, countdown as nullCountdown } from '../systems/nullbiome.js';
+import { nullValue } from '../../shared/null.js';
 import { bus } from '../systems/bus.js';
 import { conditions, cap, formatLeft } from '../systems/world.js';
 import { friendPicker } from './tabs-invite.js';
 import { baitPanel, equippedBaitLine, shownBaits } from './baits.js';
 import { cosmeticsView } from './tabs-cosmetics.js';
-import { sellOne, sellAll, buyRod, equipRod, rodAccess, travelTo, selectBait, shelfAdd, buyBoat, equipBoat, boatAccess, setZone, locationAccess, climbStairs, SHELF_SIZE } from '../systems/actions.js';
+import { sellOne, sellAll, sellNullOne, sellNullAll, buyRod, equipRod, rodAccess, travelTo, selectBait, shelfAdd, buyBoat, equipBoat, boatAccess, setZone, locationAccess, climbStairs, SHELF_SIZE } from '../systems/actions.js';
 import { boats } from '../data/boats.js';
 import { junkById } from '../data/junk.js';
 import { bookTab } from './tabs-book.js';
@@ -56,8 +58,14 @@ function bagRow(i, state) {
       h('span', { class: 'tier-chip' }, `${tierLabel(f)} · ${fmtKg(i.kg)}`),
       h('span', { class: 'tags' }, sizeTag(i.size), mutationTags(i.mutations))),
     h('button', { class: 'btn ghost small round', title: 'Put on your trophy shelf', 'aria-label': 'Put on trophy shelf', onclick: () => { const r = shelfAdd(i.uid); toast(r.ok ? 'Added to your trophy shelf' : r.reason); } }, icon('trophy', 16)),
-    h('button', { class: 'btn small', onclick: () => { row.classList.add('leaving'); audio.play('coin'); setTimeout(() => sellOne(i.uid), 200); } }, `Sell ${fmt(i.price)} D`));
+    i.nullFish ? nullSellButton(i, () => row.classList.add('leaving'))
+      : h('button', { class: 'btn small', onclick: () => { row.classList.add('leaving'); audio.play('coin'); setTimeout(() => sellOne(i.uid), 200); } }, `Sell ${fmt(i.price)} D`));
   return row;
+}
+
+function nullSellButton(i, leave) {
+  if (!inNull()) return h('span', { class: 'badge null-note', title: 'NULL fish only sell inside the NULL while it is open. They turn into N$ when it closes' }, `${fmt(nullValue(i))} N$ in the NULL`);
+  return h('button', { class: 'btn small null-btn', onclick: () => { leave(); audio.play('coin'); setTimeout(() => sellNullOne(i.uid), 200); } }, `Sell ${fmt(nullValue(i))} N$`);
 }
 
 function baitStrip(state) {
@@ -79,13 +87,17 @@ function bagTab(state, ctx) {
 
 function catchView(state) {
   const items = [...state.bag].sort((a, b) => b.price - a.price);
-  const total = items.reduce((s, i) => s + i.price, 0);
+  const normal = items.filter((i) => !i.nullFish);
+  const nulls = items.filter((i) => i.nullFish);
+  const total = normal.reduce((s, i) => s + i.price, 0);
+  const nullTotal = nulls.reduce((s, i) => s + nullValue(i), 0);
   const head = h('div', {}, baitStrip(state));
   if (!items.length) return h('div', {}, head, h('div', { class: 'empty' }, h('h3', {}, 'Your bag is empty'), h('p', { class: 'muted' }, 'Cast a line and catch something to sell.')));
   return h('div', {}, head,
     h('div', { class: 'head-line' },
-      h('span', { class: 'muted' }, `${items.length} items worth ${fmt(total)} D · shelf ${state.shelf.length}/${SHELF_SIZE}`),
-      h('button', { class: 'btn', onclick: () => { const got = sellAll(); audio.play('coin'); toast(`Sold everything for ${fmt(got)} D`); } }, `Sell all for ${fmt(total)} D`)),
+      h('span', { class: 'muted' }, `${items.length} items worth ${fmt(total)} D${nulls.length ? ` and ${fmt(nullTotal)} N$` : ''} · shelf ${state.shelf.length}/${SHELF_SIZE}`),
+      normal.length ? h('button', { class: 'btn', onclick: () => { const got = sellAll(); audio.play('coin'); toast(`Sold everything for ${fmt(got)} D`); } }, `Sell all for ${fmt(total)} D`) : null,
+      nulls.length && inNull() ? h('button', { class: 'btn null-btn', onclick: () => { const got = sellNullAll(); audio.play('coin'); toast(`Sold the NULL fish for ${fmt(got)} N$`); } }, `Sell NULL fish for ${fmt(nullTotal)} N$`) : null),
     h('div', { class: 'list stagger' }, stagger(items.map((i) => bagRow(i, state)))));
 }
 
@@ -109,11 +121,12 @@ export function rodCard(r, state) {
     else if (access.kind === 'unlock') action = h('button', { class: 'btn small', onclick: () => { buyRod(r.id); toast(`${r.name} unlocked`); } }, 'Take it');
     else if (r.unlock) action = h('span', { class: 'badge' }, access.reason);
     else if (access.kind === 'level' || access.kind === 'locked') action = h('span', { class: 'badge' }, access.reason);
+    else if (r.shop === 'null') action = h('button', { class: `btn small null-btn ${access.ok ? '' : 'busy'}`, onclick: () => { const res = buyRod(r.id); toast(res.ok ? `${r.name} bought and equipped` : res.reason); } }, `Buy for ${fmt(r.nullPrice)} N$`);
     else action = h('button', { class: `btn small ${access.ok ? '' : 'busy'}`, onclick: () => { const res = buyRod(r.id); toast(res.ok ? `${r.name} bought and equipped` : res.reason); } }, `Buy for ${fmt(r.price)} D`);
     const shown = owned ? masteredRod(r, entryOf(r.id)) : r; // a mastered rod shows what its buff makes of it
     const price = r.unlock ? 'Not for sale' : r.price ? `${fmt(r.price)} D` : 'Free';
     return h('div', { class: `rod-card ${equipped ? 'equipped' : ''} ${owned && entryOf(r.id)?.status === 'mastered' ? 'mastered' : ''} ${!owned && !access.ok && access.kind !== 'money' ? 'locked' : ''}` },
-      h('div', { class: 'rod-head' }, h('strong', {}, r.name), h('span', { class: 'muted' }, r.unlock ? r.unlock.text : r.friendship ? `Level ${r.friendship.invitedLevel} if invited, ${r.friendship.inviterLevel} if you invited · ${price}` : `Level ${r.level} · ${price}`)),
+      h('div', { class: 'rod-head' }, h('strong', {}, r.name), h('span', { class: 'muted' }, r.unlock ? r.unlock.text : r.friendship ? `Level ${r.friendship.invitedLevel} if invited, ${r.friendship.inviterLevel} if you invited · ${price}` : r.shop === 'null' ? `Any level · ${fmt(r.nullPrice)} N$` : `Level ${r.level} · ${price}`)),
       h('div', { class: 'meters' },
         meter('Luck', shown.luck, MAX.luck, '%'), meter('Lure', shown.lure, MAX.lure),
         meter('Control', shown.control, MAX.control), meter('Haste', shown.haste, MAX.haste, '%')),
@@ -141,6 +154,7 @@ function placeArt(loc, c) {
   svg.setAttribute('aria-hidden', 'true');
   const add = (tag, attrs) => { const el = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); svg.append(el); };
   add('rect', { width: 200, height: 110, fill: hex(p.sky) });
+  if (loc.id === 'null') { add('rect', { x: 0, y: 18, width: 120, height: 4, fill: '#f040c8', opacity: 0.6 }); add('rect', { x: 70, y: 40, width: 130, height: 3, fill: '#3af0e8', opacity: 0.6 }); }
   if (loc.id === 'frost') {
     add('polygon', { points: '60,70 110,18 170,70', fill: hex(p.hill2) });
     add('polygon', { points: '110,18 98,32 122,32', fill: '#fff' });
@@ -167,17 +181,18 @@ function mapTab(state, ctx) {
     h('span', { class: 'ico' }, icon('stairs', 24)),
     h('div', {}, h('strong', {}, 'Rainbow Stairs'), h('span', { class: 'muted' }, `A rainbow staircase leads up to the Rainbow Islands. It folds away when the weather changes (in about ${formatLeft(c.weatherMsLeft)}), but the islands stay yours once you have climbed.`)),
     h('button', { class: 'btn', onclick: () => { const r = climbStairs(); if (r.ok) { toast('You climb above the clouds'); closeMenu(); } else toast(r.reason); } }, state.unlocked.includes('rainbow') ? 'Climb again' : 'Climb')) : null;
-  const cards = locations.filter((loc) => !(loc.eventOnly && !xmasActive())).filter((loc) => !(loc.requires?.stairs && !state.unlocked.includes(loc.id) && c.weather === 'rainbow')).map((loc) => {
+  const cards = locations.filter((loc) => !(loc.eventOnly && !xmasActive())).filter((loc) => !(loc.biome && !nullOpen())).filter((loc) => !(loc.requires?.stairs && !state.unlocked.includes(loc.id) && c.weather === 'rainbow')).map((loc) => {
     const here = state.location === loc.id;
     const access = locationAccess(loc, state);
     const pool = fish.filter((f) => f.loc.includes(loc.id));
     const found = pool.filter((f) => state.book[f.id]).length;
-    return h('div', { class: `place ${here ? 'here' : ''} ${access.ok || access.kind === 'elevator' ? '' : 'locked'}` },
+    return h('div', { class: `place ${loc.biome ? 'null-place' : ''} ${here ? 'here' : ''} ${access.ok || access.kind === 'elevator' ? '' : 'locked'}` },
       placeArt(loc, c),
       h('div', { class: 'place-info' },
         h('strong', {}, loc.name),
         h('span', { class: 'muted' }, loc.tagline),
         h('p', { class: 'desc' }, loc.blurb),
+        loc.biome ? h('span', { class: 'badge null-note' }, `Open for about ${nullCountdown(nullLeft())} more`) : null,
         h('span', { class: 'muted' }, `${found} of ${pool.length} fish found here · ${cap(c.season)}, ${c.night ? 'night' : 'day'}, ${c.weather}`)),
       here ? h('span', { class: 'badge new' }, 'You are here')
         : access.ok ? h('button', { class: 'btn', onclick: () => { const r = travelTo(loc.id); if (r.ok) closeMenu(); else toast(r.reason ?? 'Cannot go there'); } }, loc.requires?.elevator && !state.elevator.pass ? 'Ride the elevator' : 'Travel')

@@ -15,7 +15,7 @@ const SALT = 'shaky-fish|v4.1|save-seal';
 export const signText = (text) => sha256(`${SALT}|${text.length}|${text}`);
 
 export const defaultFlags = () => ({ modified: false, reasons: [], at: null });
-export const defaultLedger = () => ({ earned: 0, xp: 0, trustedUid: 0, slackCaught: 0, baseRods: ['rusty'] });
+export const defaultLedger = () => ({ earned: 0, xp: 0, trustedUid: 0, slackCaught: 0, baseRods: ['rusty'], nullEarned: 0 });
 // Things handed out by the admin panel. They are real, so the checks let them through.
 export const defaultLegit = () => ({ rods: [], uids: [], fish: 0 });
 
@@ -38,6 +38,10 @@ export function checkState(s) {
   if (!Number.isFinite(s.money) || s.money < 0) out.push('money is not a valid number');
   else if (s.money > L.earned + 1) out.push('more money than was ever earned');
 
+  // N$ (the NULL biome's money) follows the same rule as D
+  if (!Number.isFinite(s.nullCash) || s.nullCash < 0) out.push('N$ is not a valid number');
+  else if (s.nullCash > (L.nullEarned ?? 0) + 1) out.push('more N$ than was ever earned');
+
   // rods
   const owned = Array.isArray(s.ownedRods) ? s.ownedRods : [];
   const types = Object.keys(s.book ?? {}).length;
@@ -45,6 +49,10 @@ export function checkState(s) {
     const rod = rodById[id];
     if (!rod) { out.push(`unknown rod ${id}`); continue; }
     if (L.baseRods.includes(id) || legit.rods.includes(id)) continue;
+    if (rod.shop === 'null') { // sold for N$ at any level, so the only thing to check is that enough N$ was ever earned
+      if ((L.nullEarned ?? 0) < rod.nullPrice) out.push(`rod ${id} was bought without enough N$ earned`);
+      continue;
+    }
     if (rod.calendar) { out.push(`rod ${id} was not given by the calendar`); continue; } // only the server hands these out
     const quest = quests.find((q) => q.reward?.rod === id);
     const ok = rod.unlock?.quest ? !!quest && !!s.quests?.[quest.id]?.claimed
@@ -89,6 +97,7 @@ export function checkState(s) {
     if (!item || item.kind === 'junk' || item.uid <= L.trustedUid || legit.uids.includes(item.uid)) continue;
     const f = fishById[item.fishId];
     if (!f) { out.push(`unknown fish ${item.fishId} in the bag`); continue; }
+    if (item.nullFish && !f.loc.includes('null')) { out.push(`${f.name} cannot be a NULL fish`); continue; }
     const muts = Array.isArray(item.mutations) ? item.mutations : [];
     if (muts.length > slotCap || new Set(muts).size !== muts.length || muts.some((m) => !MUTATION_BY_ID[m])) { out.push(`impossible mutations on ${f.name}`); continue; }
     if (!f.secret && (typeof item.kg !== 'number' || item.kg < f.kg[0] - 0.011 || item.kg > f.kg[1] + 0.011)) { out.push(`impossible weight for ${f.name}`); continue; }

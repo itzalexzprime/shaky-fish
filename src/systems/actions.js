@@ -25,6 +25,8 @@ import { rodContext } from './rodEffects.js';
 import { masteredRod, entryOf, goldenSkinFor, onCatch as masteryOnCatch, onRodChange } from './mastery.js';
 import { streakBonus } from './streak.js';
 import { xpBoost, isActive as xmasActive } from './christmas.js';
+import { isOpen as nullOpen, inBiome as inNull } from './nullbiome.js';
+import { nullValue } from '../../shared/null.js';
 import { conditions, conditionsHere } from './world.js';
 import { locationById } from '../data/locations.js';
 import { spotById } from '../../shared/world.js';
@@ -77,6 +79,11 @@ export function checkAchievements() {
 export function rodAccess(rod, state = store.get()) {
   if (state.ownedRods.includes(rod.id)) return { ok: true, kind: 'owned' };
   if (rod.calendar) return { ok: false, kind: 'locked', reason: 'Only from the Advent calendar' }; // never for sale
+  if (rod.shop === 'null') { // the NULL Trader: N$, any level, only while standing in the open biome
+    if (!inNull(state)) return { ok: false, kind: 'locked', reason: 'Sold by the Trader in the NULL biome' };
+    if (state.nullCash < rod.nullPrice) return { ok: false, kind: 'money', reason: 'Not enough N$' };
+    return { ok: true, kind: 'nullbuy' };
+  }
   if (rod.shop === 'christmas' && !(xmasActive() && state.location === 'spikes')) return { ok: false, kind: 'locked', reason: 'Sold in Frozen Spikes during the Christmas Event' };
   if (rod.unlock?.quest) return { ok: false, kind: 'locked', reason: rod.unlock.text };
   if (rod.unlock?.craft) {
@@ -123,9 +130,10 @@ export function buyRod(id) {
   if (access.kind === 'owned') return { ok: false, reason: 'You already own this rod' };
   if (!access.ok) return { ok: false, reason: access.reason };
   const cost = access.kind === 'buy' ? rod.price : 0;
+  const nullCost = access.kind === 'nullbuy' ? rod.nullPrice : 0;
   const materials = { ...state.materials };
   if (access.kind === 'craft') for (const [m, n] of Object.entries(rod.unlock.craft)) materials[m] = (materials[m] ?? 0) - n;
-  store.set({ money: state.money - cost, ownedRods: [...state.ownedRods, id], rod: id, materials });
+  store.set({ money: state.money - cost, nullCash: state.nullCash - nullCost, ownedRods: [...state.ownedRods, id], rod: id, materials });
   onRodChange(id);
   checkAchievements();
   return { ok: true };
@@ -158,7 +166,7 @@ export function recordCatch(f, rod, opts = {}) {
   const price = itemPrice(f, { mutations: mutationIds, size, kg, sweet });
   const drops = { ...rollMaterialDrops({ location: state.location, tier: f.tier, size }), ...(GLOBAL_DROPS[f.id] && opts.fromGlobal ? { [GLOBAL_DROPS[f.id]]: 1 } : {}) };
   const relicDrops = bonus ? {} : rollRelicDrops({ tier: f.tier, c });
-  const item = { uid: state.nextUid, fishId: f.id, kg, size, mutations: mutationIds, price, ...(sweet ? { sweet } : {}) };
+  const item = { uid: state.nextUid, fishId: f.id, kg, size, mutations: mutationIds, price, ...(sweet ? { sweet } : {}), ...(state.location === 'null' ? { nullFish: true } : {}) }; // NULL fish pay N$, never D
 
   const prev = state.book[f.id];
   const firstCatch = !prev;
@@ -235,7 +243,7 @@ export function recordJunk(result) {
 export function sellOne(uid) {
   const state = store.get();
   const item = state.bag.find((i) => i.uid === uid);
-  if (!item) return 0;
+  if (!item || item.nullFish) return 0; // NULL fish pay N$ (sellNullOne)
   const paid = Math.round(item.price * fx().sellMult); // Coin Rain pays more than the tag says
   store.set({ bag: state.bag.filter((i) => i.uid !== uid), money: state.money + paid, stats: { ...state.stats, sold: state.stats.sold + paid } });
   checkAchievements();
@@ -244,11 +252,31 @@ export function sellOne(uid) {
 
 export function sellAll() {
   const state = store.get();
-  const total = Math.round(state.bag.reduce((sum, i) => sum + i.price, 0) * fx().sellMult);
-  if (!state.bag.length) return 0;
-  store.set({ bag: [], money: state.money + total, stats: { ...state.stats, sold: state.stats.sold + total } });
+  const selling = state.bag.filter((i) => !i.nullFish);
+  const total = Math.round(selling.reduce((sum, i) => sum + i.price, 0) * fx().sellMult);
+  if (!selling.length) return 0;
+  store.set({ bag: state.bag.filter((i) => i.nullFish), money: state.money + total, stats: { ...state.stats, sold: state.stats.sold + total } });
   checkAchievements();
   return total;
+}
+
+// NULL fish pay N$, and only while you stand in the open biome. When it closes the rest turn into N$ by themselves (nullbiome.js).
+export function sellNullOne(uid) {
+  const state = store.get();
+  const item = state.bag.find((i) => i.uid === uid && i.nullFish);
+  if (!item || !inNull(state)) return 0;
+  const paid = nullValue(item);
+  store.set({ bag: state.bag.filter((i) => i.uid !== uid), nullCash: state.nullCash + paid });
+  return paid;
+}
+
+export function sellNullAll() {
+  const state = store.get();
+  const items = state.bag.filter((i) => i.nullFish);
+  if (!items.length || !inNull(state)) return 0;
+  const paid = items.reduce((n, i) => n + nullValue(i), 0);
+  store.set({ bag: state.bag.filter((i) => !i.nullFish), nullCash: state.nullCash + paid });
+  return paid;
 }
 
 // ---------------- places and boats ----------------
@@ -261,6 +289,7 @@ export function locationAccess(loc, state = store.get()) {
     if (conditions().weather === 'rainbow') return { ok: false, kind: 'stairs', stairs: true, reason: 'The Rainbow Stairs are up right now' };
     return { ok: false, kind: 'weather', reason: 'Climb the Rainbow Stairs when they appear: spring, right after rain' };
   }
+  if (r.nullBiome && !nullOpen()) return { ok: false, kind: 'event', reason: r.text };
   if (r.event && !xmasActive()) return { ok: false, kind: 'event', reason: r.text };
   if (r.area && !locationAccess(locationById(r.area), state).ok) return { ok: false, kind: 'area', reason: r.text };
   if (r.level && state.level < r.level) return { ok: false, kind: 'level', reason: r.text ?? `Reach level ${r.level}` };
@@ -365,10 +394,28 @@ export function buyBait(id) {
   const state = store.get();
   const b = baitById[id];
   if (!b?.shop) return { ok: false, reason: 'That bait is not for sale' };
+  if (b.shop === 'null') { // the NULL Trader's baits: N$, only while standing in the open biome
+    if (!inNull(state)) return { ok: false, reason: 'Sold by the Trader in the NULL biome' };
+    if (state.nullCash < b.nullPrice) return { ok: false, reason: 'Not enough N$' };
+    store.set({ nullCash: state.nullCash - b.nullPrice, bait: { ...state.bait, [id]: (state.bait[id] ?? 0) + b.pack } });
+    return { ok: true, pack: b.pack };
+  }
   if (!(xmasActive() && state.location === 'spikes')) return { ok: false, reason: 'Sold in Frozen Spikes during the Christmas Event' };
   if (state.money < b.price) return { ok: false, reason: 'Not enough D' };
   store.set({ money: state.money - b.price, bait: { ...state.bait, [id]: (state.bait[id] ?? 0) + b.pack } });
   return { ok: true, pack: b.pack };
+}
+
+// The NULL Trader's relic: one per player, for N$. A quest in the next update will ask for it.
+export function buyRelic(id) {
+  const state = store.get();
+  const r = relicById[id];
+  if (r?.shop !== 'null') return { ok: false, reason: 'That relic is not for sale' };
+  if (!inNull(state)) return { ok: false, reason: 'Sold by the Trader in the NULL biome' };
+  if ((state.relics?.[id] ?? 0) >= 1) return { ok: false, reason: 'You already have one' };
+  if (state.nullCash < r.nullPrice) return { ok: false, reason: 'Not enough N$' };
+  store.set({ nullCash: state.nullCash - r.nullPrice, relics: { ...state.relics, [id]: 1 } });
+  return { ok: true };
 }
 
 // ---------------- quests and lore ----------------

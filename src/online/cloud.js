@@ -26,7 +26,7 @@ function playedDoors(advent = {}) {
     .filter(([, r]) => [r.doors, r.claimed, r.pending].some((x) => Object.keys(x ?? {}).length));
   return runs.length ? Object.fromEntries(runs) : null;
 }
-const markOf = ({ xmas, hints, friendship, flags, advent, ...progress }) => {
+const markOf = ({ xmas, nullb, hints, friendship, flags, advent, ...progress }) => {
   const doors = playedDoors(advent);
   return signText(JSON.stringify(doors ? { ...progress, advent: doors } : progress));
 };

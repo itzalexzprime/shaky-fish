@@ -96,6 +96,16 @@ export const locations = [
     climate: { season: 'winter', blockMinutes: 5, cycle: ['snow', 'snow', 'fog'] },
     snowflakes: 230, // falling flakes drawn here (half in Battery Saver)
   },
+  // ---------------- The NULL biome: opens by itself, shared by everyone, never for long ----------------
+  // `biome: 'null'` is not `eventOnly`: that flag belongs to the Christmas Event and would close this place with it.
+  {
+    id: 'null', name: 'The NULL', tagline: 'Opens by itself. Never for long',
+    blurb: 'A place that is not quite there. Only Legendary and Mythic fish live in it, a trader sells things you cannot get anywhere else, and the whole thing vanishes without warning. Fish caught here pay N$, and only while it is open.',
+    tierWeights: null, art: 'null', music: 'abyss', biome: 'null',
+    requires: { nullBiome: true, text: 'Open only while the NULL biome is up' },
+    far: { name: 'Dead space', tierWeights: null },
+    weightedFish: true, // each fish has its own spawn weight (fish.js, `w`)
+  },
 ];
 
 export const locationById = (id) => locations.find((l) => l.id === id) ?? locations[0];

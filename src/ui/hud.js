@@ -12,6 +12,8 @@ import { audio } from '../systems/audio.js';
 import { baitIcon } from './baits.js';
 import { baitById } from '../data/bait.js';
 import * as christmas from '../systems/christmas.js';
+import { inBiome as inNull } from '../systems/nullbiome.js';
+import { openNullShop } from './nullshop.js';
 import { openFrostShop } from './frostshop.js';
 import { showWorldView, worldViewDot } from './tabs-world.js';
 import './tabs-advent.js';
@@ -46,6 +48,8 @@ export function initHud() {
   const xpFill = h('span', { class: 'xp-fill' });
   const money = h('span', { class: 'money' });
   const moneyWrap = h('div', { class: 'pill paper money-wrap' }, h('span', { class: 'coin', 'aria-hidden': 'true' }, 'D'), money);
+  const nullMoney = h('span', { class: 'money' });
+  const nullWrap = h('div', { class: 'pill paper money-wrap null-wrap', hidden: true, title: 'N$: only exists in the NULL' }, h('span', { class: 'coin null-coin', 'aria-hidden': 'true' }, 'N$'), nullMoney);
   const castBtn = h('button', { class: 'btn big cast ready', onclick: () => bus.emit('cast') }, 'Cast');
 
   const seasonSeg = segment('Season. Changes every 5 hours 15 minutes.');
@@ -62,7 +66,7 @@ export function initHud() {
   const top = h('div', { class: 'hud-top' },
     h('div', { class: 'player paper' }, levelBadge, h('div', { class: 'player-info' }, h('div', { class: 'rod-line' }, rodName, baitChip, streakChip), h('div', { class: 'xp-bar' }, xpFill))),
     conditionsEl,
-    h('div', { class: 'row gap' }, moneyWrap, xmasBtn, h('button', { class: 'btn ghost round gear', 'aria-label': 'Settings', onclick: () => openMenu('settings') }, icon('gear', 20))));
+    h('div', { class: 'row gap' }, moneyWrap, nullWrap, xmasBtn, h('button', { class: 'btn ghost round gear', 'aria-label': 'Settings', onclick: () => openMenu('settings') }, icon('gear', 20))));
 
   const boatLabel = h('span', {}, 'Boats');
   const boatBtn = h('button', { class: 'dock-btn', 'aria-label': 'Boat', onclick: () => {
@@ -89,7 +93,8 @@ export function initHud() {
   // Santa's shop, only while you stand in Frozen Spikes
   const shopBtn = h('button', { class: 'btn small shop-btn', hidden: true, onclick: openFrostShop }, icon('gift', 16), "Santa's Shop");
 
-  ui.append(top, bottom, shopBtn);
+  const nullShopBtn = h('button', { class: 'btn small shop-btn null-shop-btn', hidden: true, onclick: openNullShop }, icon('gift', 16), 'The Trader');
+  ui.append(top, bottom, shopBtn, nullShopBtn);
 
   // A small dot on World while the Titan is awake or a reward is waiting.
   const flagWorld = () => {
@@ -178,6 +183,15 @@ export function initHud() {
     shopBtn.hidden = !atSpikes;
     ui.classList.toggle('snowy', christmas.isActive()); // snow settles on the buttons for the whole event
   };
+  const paintNull = () => {
+    const here = inNull(store.get());
+    nullWrap.hidden = !here;
+    nullShopBtn.hidden = !here;
+    nullMoney.textContent = fmt(store.get().nullCash);
+  };
+  bus.on('nullb', paintNull);
+  store.subscribe(paintNull);
+  paintNull();
   bus.on('xmas', paintXmas);
   store.subscribe(paintXmas);
   paintXmas();

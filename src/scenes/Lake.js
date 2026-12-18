@@ -28,6 +28,9 @@ import * as friendship from '../online/friendship.js';
 import * as christmas from '../systems/christmas.js';
 import { STALL } from '../art/spikesArt.js';
 import { openFrostShop } from '../ui/frostshop.js';
+import { openNullShop } from '../ui/nullshop.js';
+import { NULL_STALL } from '../art/nullArt.js';
+import * as nullbiome from '../systems/nullbiome.js';
 import { pStart, pEnd } from '../systems/profile.js';
 import { MASTERY } from '../data/mastery.js';
 import { onEscape, swapFish } from '../systems/mastery.js';
@@ -75,6 +78,7 @@ export class Lake extends Phaser.Scene {
     this.input.on('pointerdown', (p) => {
       // tapping the trader's stall opens the shop instead of casting
       if (this.state === 'idle' && !this.menuOpen && this.loc === 'spikes' && this.zone === 'near' && christmas.isActive() && STALL.contains(p.worldX, p.worldY)) return openFrostShop();
+      if (this.state === 'idle' && !this.menuOpen && this.loc === 'null' && this.zone === 'near' && nullbiome.isOpen() && NULL_STALL.contains(p.worldX, p.worldY)) return openNullShop();
       if (this.state === 'idle' || this.state === 'waiting') this.press();
     });
 
@@ -311,12 +315,12 @@ export class Lake extends Phaser.Scene {
       globalLeft = { left: claim.left, plural: f.name + 's' };
     }
     const main = recordCatch(f, rod, { fromGlobal: !!hook, bait: this.bait });
-    if (!hook) friendship.maybeSendCopy(main.item, f, rod); // Friendship Rod: sometimes a copy goes to the linked friend
+    if (!hook && this.loc !== 'null') friendship.maybeSendCopy(main.item, f, rod); // NULL fish never travel // Friendship Rod: sometimes a copy goes to the linked friend
     if (main.item.mutations.includes('agonoic')) net.reportAgonoic(f.id);
     if (f.secret) net.reportSecret(f.id);
     const bonuses = [];
     if (fx().doubleCatch && !f.secret) bonuses.push({ f, ...recordCatch(f, rod, { bait: this.bait, duplicate: true }) }); // Double Trouble: every catch counts twice
-    if (rod.effects.bonusFish && Math.random() < balance.economy.bonusFishChance) {
+    if (rod.effects.bonusFish && this.loc !== 'null' && Math.random() < balance.economy.bonusFishChance) {
       const c = conditionsHere(this.loc);
       const bf = pickFish({ luck: rodContext(rod, c, this.loc).luck, location: this.loc, zone: this.zone, conditions: c, maxTier: 1 });
       bonuses.push({ f: bf, ...recordCatch(bf, rod, { bonus: true, bait: this.bait }) });
@@ -408,6 +412,16 @@ export class Lake extends Phaser.Scene {
     toast('The Christmas Event is over, so Frozen Spikes has closed. You are back at Shaky Shore with everything you got');
   }
 
+  // The NULL never stays: when it closes, whoever is in it goes back to Shaky Shore. What is left in the bag has already become N$.
+  checkNullOver() {
+    if (locationById(this.loc).biome !== 'null' || nullbiome.isOpen()) return;
+    if (this.state !== 'idle' && this.state !== 'waiting') return; // a fish on the line is finished first
+    if (this.state === 'waiting') this.reelBackIn();
+    nullbiome.settleNullFish();
+    travelTo('shore');
+    toast('The NULL has closed. You are back at Shaky Shore. Your N$ is safe until it opens again');
+  }
+
   // A rowboat cannot stay out in a storm.
   checkStorm() {
     const boat = currentBoat();
@@ -424,7 +438,7 @@ export class Lake extends Phaser.Scene {
     let tp = pStart();
     this.env = { ...conditionsHere(this.loc), location: this.loc, zone: this.zone, boat: saved.boat };
     pEnd('lake.conditions', tp);
-    if (locationById(this.loc).deep) this.env = { ...this.env, weather: 'clear', night: false, nightness: 0, season: 'summer' };
+    if (locationById(this.loc).deep || locationById(this.loc).biome) this.env = { ...this.env, weather: 'clear', night: false, nightness: 0, season: 'summer' };
     const c = this.env;
     tp = pStart();
     drawLake(this.bg, time, c);
@@ -437,11 +451,13 @@ export class Lake extends Phaser.Scene {
     if (sec !== this.lastClockSecond) {
       this.lastClockSecond = sec;
       christmas.tick();
+      nullbiome.tick();
       bus.emit('clock', c);
       audio.setMood({ night: c.night, weather: c.weather });
       this.checkStorm();
       this.checkDaybreak();
       this.checkEventOver();
+      this.checkNullOver();
     }
 
     tp = pStart();
