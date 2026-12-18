@@ -63,9 +63,11 @@ export const sizeFromRoll = (u) => (u < balance.size.tinyBelow ? 'tiny' : u > ba
 
 // A weight inside the fish's range, plus its size class. Tiny is the bottom 10 percent of
 // rolls and Giant the top 10 percent, so both are equally common whatever the fish.
-export function rollSize(f, rng = Math.random) {
+// k is the "bigger fish" mastery buff: 1 changes nothing, higher pushes the roll toward the top of the range.
+export function rollSize(f, rng = Math.random, k = 1) {
   const [min, max] = f.kg;
-  const u = rng();
+  const u0 = rng();
+  const u = k === 1 ? u0 : 1 - Math.pow(1 - u0, k);
   const kg = Math.round((min + (max - min) * Math.pow(u, balance.weight.skew)) * 100) / 100;
   return { kg, size: sizeFromRoll(u) };
 }

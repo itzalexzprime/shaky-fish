@@ -19,7 +19,7 @@ import { store } from '../systems/store.js';
 import { settings } from '../systems/settings.js';
 import { audio } from '../systems/audio.js';
 import { bus } from '../systems/bus.js';
-import { showCatch, showJunk, toast } from '../ui/overlays.js';
+import { showCatch, showJunk, showMasteryDone, toast } from '../ui/overlays.js';
 import * as net from '../online/net.js';
 import * as titan from '../online/titan.js';
 import { rodContext } from '../systems/rodEffects.js';
@@ -29,6 +29,8 @@ import * as christmas from '../systems/christmas.js';
 import { STALL } from '../art/spikesArt.js';
 import { openFrostShop } from '../ui/frostshop.js';
 import { pStart, pEnd } from '../systems/profile.js';
+import { MASTERY } from '../data/mastery.js';
+import { onEscape, swapFish } from '../systems/mastery.js';
 
 const BASE_TIP = { x: LAKE.rodTip.x, y: LAKE.rodTip.y };
 
@@ -222,6 +224,13 @@ export class Lake extends Phaser.Scene {
     bus.emit('state', this.state);
   }
 
+  // What pickFish needs to roll another fish right now (the Null Rod swap).
+  swapContext(rod) {
+    const c = conditionsHere(this.loc);
+    const ctx = rodContext(rod, c, this.loc);
+    return { luck: ctx.luck + (this.bait?.luck ?? 0), location: this.loc, zone: this.zone, rareBoost: ctx.rareBoost, exoticBoost: ctx.exoticBoost, conditions: c, revealHidden: !!rod.effects.revealHidden };
+  }
+
   rollHooked() {
     const rod = currentRod();
     const c = conditionsHere(this.loc);
@@ -272,6 +281,7 @@ export class Lake extends Phaser.Scene {
       control: rod.control, haste: rod.haste, slowDrift: !!e.slowDrift, deepFreeze: !!e.deepFreeze,
       wobble: !!e.wobble, gust: e.gust ?? 0, grip: !!e.grip, immuneLightning: !!e.immuneLightning, intensity: settings.get().shake,
       barMult: fx().barMult, fishSpeedMult: fx().fishSpeedMult,
+      hasteCap: e.mastered ? MASTERY.hasteCapMastered : MASTERY.hasteCap,
     };
   }
 
@@ -281,7 +291,9 @@ export class Lake extends Phaser.Scene {
     bus.emit('minigame', true);
     const rod = currentRod();
     const skip = rod.lure + fx().lureAdd >= balance.shake.skipAtLure || rod.effects.skipShake;
-    const reel = () => this.scene.launch('Reel', { fish: f, stats: this.reelStats(rod), onDone: (ok) => this.afterReel(f, rod, ok, hook) });
+    // The Null Rod can swap the fish mid-reel, except for server-hooked fish and secret ones.
+    const canSwap = !!rod.effects.nullSwap && !hook && !f.secret;
+    const reel = () => this.scene.launch('Reel', { fish: f, stats: this.reelStats(rod), canSwap, swap: (cur) => swapFish(cur, this.swapContext(rod)), onDone: (ok, final) => this.afterReel(final ?? f, rod, ok, hook) });
     if (skip) return reel();
     this.scene.launch('Shake', { tier: f.tier, onDone: (ok) => { if (ok) reel(); else { if (hook) net.cancelHook(hook.token); this.finishHook('The fish shook free'); } } });
   }
@@ -303,7 +315,7 @@ export class Lake extends Phaser.Scene {
     if (main.item.mutations.includes('agonoic')) net.reportAgonoic(f.id);
     if (f.secret) net.reportSecret(f.id);
     const bonuses = [];
-    if (fx().doubleCatch && !f.secret) bonuses.push({ f, ...recordCatch(f, rod, { bait: this.bait }) }); // Double Trouble: every catch counts twice
+    if (fx().doubleCatch && !f.secret) bonuses.push({ f, ...recordCatch(f, rod, { bait: this.bait, duplicate: true }) }); // Double Trouble: every catch counts twice
     if (rod.effects.bonusFish && Math.random() < balance.economy.bonusFishChance) {
       const c = conditionsHere(this.loc);
       const bf = pickFish({ luck: rodContext(rod, c, this.loc).luck, location: this.loc, zone: this.zone, conditions: c, maxTier: 1 });
@@ -316,10 +328,13 @@ export class Lake extends Phaser.Scene {
     audio.play(f.tier >= 3 ? 'rare' : 'catch');
     if (main.leveledUp) setTimeout(() => audio.play('level'), 700);
     bus.emit('caught', { f, ...main, rod: rod.id });
-    showCatch({ f, ...main, globalLeft }, bonuses).then(() => this.reelBackIn());
+    showCatch({ f, ...main, globalLeft }, bonuses)
+      .then(() => (main.mastery?.completed ? showMasteryDone(rod, main.mastery.buff) : null))
+      .then(() => this.reelBackIn());
   }
 
   finishHook(msg) {
+    onEscape(); // a fish that got away breaks the streak
     bus.emit('minigame', false);
     audio.play('lost');
     this.reelBackIn();

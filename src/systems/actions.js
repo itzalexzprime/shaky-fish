@@ -22,6 +22,8 @@ import { relicById } from '../data/relics.js';
 import { enchantById } from '../data/enchants.js';
 import { xpForNext as modelXpForNext, catchXp, questXp, achievementXp, advance } from './xp.js';
 import { rodContext } from './rodEffects.js';
+import { masteredRod, entryOf, goldenSkinFor, onCatch as masteryOnCatch, onRodChange } from './mastery.js';
+import { streakBonus } from './streak.js';
 import { xpBoost, isActive as xmasActive } from './christmas.js';
 import { conditions, conditionsHere } from './world.js';
 import { locationById } from '../data/locations.js';
@@ -30,7 +32,9 @@ import { spotById } from '../../shared/world.js';
 export { rodById };
 export const currentRod = () => {
   const s = store.get();
-  const rod = enchantedRod(rodById(s.rod), s.enchants?.[s.rod]);
+  const mastered = masteredRod(enchantedRod(rodById(s.rod), s.enchants?.[s.rod]), entryOf(s.rod));
+  const st = s.mastery.streak;
+  const rod = mastered.effects.mastered ? { ...mastered, effects: { ...mastered.effects, streak: st.rod === s.rod ? st.n : 0 } } : mastered; // the streak rides on the rod, so rod maths stays pure
   const chaos = fx().chaos; // Itz's Chaos re-rolls the rod's stats on a timer
   return chaos ? chaosRod(rod, chaos) : rod;
 };
@@ -122,6 +126,7 @@ export function buyRod(id) {
   const materials = { ...state.materials };
   if (access.kind === 'craft') for (const [m, n] of Object.entries(rod.unlock.craft)) materials[m] = (materials[m] ?? 0) - n;
   store.set({ money: state.money - cost, ownedRods: [...state.ownedRods, id], rod: id, materials });
+  onRodChange(id);
   checkAchievements();
   return { ok: true };
 }
@@ -132,6 +137,7 @@ export function equipRod(id) {
   const rod = rodById(id);
   if (rod.calendar && state.level < rod.level) return false; // a gift from the calendar, usable from its level
   store.set({ rod: id });
+  onRodChange(id);
   return true;
 }
 
@@ -144,7 +150,7 @@ export function recordCatch(f, rod, opts = {}) {
   const { bonus = false } = opts;
   const state = store.get();
   const c = conditionsHere(state.location);
-  const rolled = rollSize(f);
+  const rolled = rollSize(f, Math.random, rod.effects?.sizeBoost ?? 1);
   const kg = rolled.kg, size = f.secret ? null : rolled.size;
   const rc = rodContext(rod, c, state.location);
   const mutationIds = f.secret ? [] : rollMutations(rod.slots, { tier: f.tier, location: state.location, boosts: rc.boosts, fixed: rc.fixed });
@@ -162,7 +168,7 @@ export function recordCatch(f, rod, opts = {}) {
     mutations: [...new Set([...(prev?.mutations ?? []), ...mutationIds])],
   };
 
-  const xpGain = bonus ? 0 : catchXp({ tier: f.tier, secret: !!f.secret, mutations: mutationIds, size, firstCatch, level: state.level, xpMult: opts.xpMult ?? fx().xpMult, boost: xpBoost() });
+  const xpGain = bonus ? 0 : catchXp({ tier: f.tier, secret: !!f.secret, mutations: mutationIds, size, firstCatch, level: state.level, xpMult: (opts.xpMult ?? fx().xpMult) * (rod.effects?.mastered ? streakBonus(rod.effects.streak ?? 0).xpMul : 1), boost: xpBoost() });
   const leveled = advance(state, xpGain);
   const book = { ...state.book, [f.id]: entry };
 
@@ -198,7 +204,11 @@ export function recordCatch(f, rod, opts = {}) {
   const achievementsEarned = checkAchievements();
   advent.onCatch({ location: state.location, weather: c.weather, night: c.night, tier: f.tier, mutated: mutationIds.length > 0, bait: !!opts.bait, size, fishId: f.id });
 
+  // Rod mastery: quests and the streak. Bonus fish and Double Trouble copies are not counted.
+  const mastery = bonus || opts.duplicate ? null : masteryOnCatch({ rodId: rod.id, tier: f.tier, mutated: mutationIds.length > 0, size, night: c.night, weather: c.weather, location: state.location, fishId: f.id });
+
   return {
+    mastery,
     item, firstCatch, newBest: !firstCatch && kg > (prev?.bestKg ?? 0), xpGain,
     leveledUp: leveled.gained > 0, level: leveled.level, unlockedRods: grants.map((id) => rodById(id)),
     achievements: achievementsEarned, drops, relicDrops,
@@ -423,7 +433,11 @@ export function setSkin(id) {
   return true;
 }
 
-export const activeSkin = (state = store.get()) => (state.skin ? skinById[state.skin] ?? null : null);
+// A skin the player picked wins; otherwise a mastered rod shows its golden skin.
+export const activeSkin = (state = store.get()) => {
+  if (state.skin) return skinById[state.skin] ?? null;
+  return entryOf(state.rod)?.status === 'mastered' ? goldenSkinFor(rodById(state.rod)) : null;
+};
 
 export const SHELF_SIZE = 5;
 

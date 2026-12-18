@@ -554,3 +554,23 @@ h3.section.first { margin-top: 0; }
 
 /* touch screens: iOS zooms the page when a field under 16px is focused */
 @media (pointer: coarse) { .text-input, .title-pick select, .setting select, .lab-row select, input, select, textarea { font-size: 16px; } }
+
+/* ---------- rod mastery ---------- */
+.rod-card.mastered .rod-head strong::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #c9a23a; vertical-align: 2px; }
+.mastery { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.mastery-head { display: flex; justify-content: space-between; align-items: baseline; }
+.mastery-head strong { font: 500 14px/20px var(--head); }
+.mastery p { margin: 0; }
+.mastery .buff { font: 500 15px/20px var(--head); color: #7a5a12; }
+.mqs { display: flex; flex-direction: column; gap: 12px; }
+.mq { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font: 400 13px/16px var(--body); }
+.mq b { font: 500 13px/16px var(--head); font-variant-numeric: tabular-nums; }
+.mq .progress { grid-column: 1 / -1; max-width: none; }
+.mq.done { color: var(--muted); }
+.mq.done .progress i { background: #c9a23a; }
+.mastery-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mastery-card { width: min(420px, 94vw); align-items: center; text-align: center; gap: 12px; border: 2px solid #c9a23a; }
+.mastery-card h2 { margin: 0; font: 500 22px/28px var(--head); }
+.mastery-card .buff-line { color: #7a5a12; text-align: center; }
+.hud-streak { font: 500 12px/16px var(--head); color: #7a5a12; font-variant-numeric: tabular-nums; }
+.hud-streak[hidden] { display: none; }

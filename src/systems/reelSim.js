@@ -1,4 +1,5 @@
 import { balance } from '../data/balance.js';
+import { MASTERY } from '../data/mastery.js';
 
 // The reel rules as plain maths with no drawing, so they can be tuned and tested.
 // Positions are 0..1 down the track.
@@ -29,7 +30,7 @@ export function makeReelParams(fish, stats = {}, overrides = {}) {
     deepFreeze: stats.deepFreeze ? R.deepFreezeSeconds : 0,
     wobble: stats.wobble ? R.wobbleAccel * (stats.intensity ?? 1) : 0,
     startProgress: overrides.startProgress ?? R.startProgress,
-    fill: (overrides.fillPerSec ?? R.fillPerSec) / Math.max(0.2, 1 - haste / 100),
+    fill: (overrides.fillPerSec ?? R.fillPerSec) / Math.max((100 - (stats.hasteCap ?? MASTERY.hasteCap)) / 100, 1 - haste / 100), // haste stops counting at the cap (a mastered rod raises it)
     drain: (overrides.drainPerSec ?? R.drainPerSec) * (stats.grip ? 0.5 : 1),
     lift: (overrides.lift ?? R.bar.lift) * (1 + control * R.bar.controlLiftPerPoint),
     gravity: (overrides.gravity ?? R.bar.gravity) * slowDrift,
@@ -182,4 +183,12 @@ export function stepReel(s, p, holding, dt) {
   if (s.progress >= 1) { s.progress = 1; s.result = 'caught'; }
   if (s.progress <= 0) { s.progress = 0; s.result = 'escaped'; }
   return s;
+}
+
+// The Null Rod swap: the same reel carries on with a new fish. The bar stays where it is and time keeps running (so a
+// Gust cannot be restarted), progress falls to at most the swap limit, and a short calm lets the player find their feet.
+export function swapReel(s, stats, fish, overrides = {}) {
+  const p = makeReelParams(fish, stats, overrides);
+  const next = makeReelState(p, s.rng);
+  return { p, s: { ...next, bar: s.bar, barV: s.barV, time: s.time, progress: Math.min(s.progress, MASTERY.swapStartProgress), grace: MASTERY.swapGrace } };
 }

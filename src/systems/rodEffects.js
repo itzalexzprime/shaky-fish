@@ -1,6 +1,7 @@
 import { locationById } from '../data/locations.js';
 import { mutations } from '../data/mutations.js';
 import { fx } from './adminState.js';
+import { streakBonus, flamyBoost } from './streak.js';
 
 // What a rod really does right now, given the time of day, the weather and where you are.
 // Effects on a rod are plain data (see src/data/rods.js); this turns them into numbers.
@@ -18,7 +19,10 @@ export function rodContext(rod, c, location) {
   if (e.seasonLuck?.[c.season]) luck *= e.seasonLuck[c.season];
   if (e.snowLuck && c.weather === 'snow') luck *= e.snowLuck;
   if (e.luckBonus) luck *= e.luckBonus;
+  const streak = e.mastered ? e.streak ?? 0 : 0; // a streak only helps a mastered rod (see systems/mastery.js)
+  if (streak) luck *= streakBonus(streak).luckMul;
   const boosts = { ...(e.mutBoost ?? {}), ...(c.night ? e.nightBoost ?? {} : {}) };
+  if (flamyBoost(streak)) boosts.flamy = flamyBoost(streak);
   if (c.event?.id === 'bloodmoon') boosts.cursed = (boosts.cursed ?? 0) + 12; // the Blood Moon brings out Cursed fish
   // admin events (see shared/events.js)
   const ev = fx();

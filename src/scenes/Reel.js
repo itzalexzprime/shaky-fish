@@ -8,7 +8,7 @@ import { balance } from '../data/balance.js';
 import { confetti } from '../art/fx.js';
 import { settings } from '../systems/settings.js';
 import { audio } from '../systems/audio.js';
-import { makeReelParams, makeReelState, stepReel, barNow } from '../systems/reelSim.js';
+import { makeReelParams, makeReelState, stepReel, barNow, swapReel } from '../systems/reelSim.js';
 
 const TX = W / 2 - 50; // track left edge
 const TW = 100;
@@ -26,6 +26,9 @@ export class Reel extends Phaser.Scene {
     this.stats = data.stats ?? {};
     this.overrides = data.overrides ?? {};
     this.onDone = data.onDone;
+    this.canSwap = !!data.canSwap; // the Null Rod: one swap per reel
+    this.swapFn = data.swap;
+    this.swapUsed = false;
   }
 
   create() {
@@ -55,7 +58,7 @@ export class Reel extends Phaser.Scene {
       y += o.height + gap;
       return o;
     };
-    line(`${tierName} fish on the line`, 26, '#ede9e0', 20, { fontStyle: '500' });
+    this.titleLine = line(`${tierName} fish on the line`, 26, '#ede9e0', 20, { fontStyle: '500' });
     line('Hold to lift the bar. Let go to drop it.', 18, '#9bb86b');
     line('Keep the fish inside the white bar.', 18, '#ede9e0', 20);
     const warnings = {
@@ -64,8 +67,10 @@ export class Reel extends Phaser.Scene {
       flip: ['Controls can flip!', '#d9a8ff'],
       chill: ['Its breath chills your bar!', '#9fe4ff'],
     };
+    this.warnings = warnings;
+    this.warnY = y;
     const w = warnings[this.p.behavior];
-    if (w) line(w[0], 22, w[1], 12, { fontStyle: '500' });
+    this.warnLine = w ? line(w[0], 22, w[1], 12, { fontStyle: '500' }) : null;
     if (this.p.wobble) line('The bar wobbles.', 18, '#d9a8ff');
     if (this.p.deepFreeze) line('Deep Freeze: the fish starts frozen.', 18, '#9fe4ff');
     if (this.p.immuneLightning) line('Conduction: lightning cannot hurt you.', 18, '#f2e06a');
@@ -73,9 +78,40 @@ export class Reel extends Phaser.Scene {
     this.note = this.add.text(TX + TW / 2, TY - 22, '', { fontFamily: FONT_HEAD, fontSize: '24px', color: '#ffffff', stroke: '#1f3b4d', strokeThickness: 5 }).setOrigin(0.5).setDepth(8);
     this.banner = this.add.text(W / 2, H / 2, '', { fontFamily: FONT_HEAD, fontSize: '64px', color: '#f2b84b', fontStyle: '500', stroke: '#1f3b4d', strokeThickness: 8 }).setOrigin(0.5).setDepth(10);
 
-    this.keys = this.input.keyboard.addKeys({ space: 'SPACE', up: 'UP', w: 'W' });
+    this.keys = this.input.keyboard.addKeys({ space: 'SPACE', up: 'UP', w: 'W', n: 'N' });
+    if (this.canSwap) this.makeSwapButton();
     this.cameras.main.fadeIn(150, 0, 0, 0);
     this.events.once('shutdown', () => this.input.keyboard.removeAllKeys?.());
+  }
+
+  // The Null Rod: a button (or the N key) swaps the fish once per reel.
+  makeSwapButton() {
+    const bx = W - 170, by = H - 76; // tall enough for a thumb: about 44 px on a phone held sideways
+    this.swapBg = this.add.rectangle(bx, by, 270, 68, 0x1b1f3a, 0.94).setStrokeStyle(3, 0x9fe4ff).setDepth(9).setInteractive({ useHandCursor: true });
+    this.swapLabel = this.add.text(bx, by, 'NULL: swap fish (N)', { fontFamily: FONT_HEAD, fontSize: '22px', color: '#9fe4ff' }).setOrigin(0.5).setDepth(10);
+    this.swapBg.on('pointerdown', () => this.useSwap());
+    this.keys.n.on('down', () => this.useSwap());
+  }
+
+  useSwap() {
+    if (this.ended || this.swapUsed || !this.canSwap) return;
+    const next = this.swapFn?.(this.fishDef);
+    if (!next) { this.swapLabel.setText('Nothing answered'); return; }
+    this.swapUsed = true;
+    this.fishDef = next;
+    const r = swapReel(this.s, this.stats, next, this.overrides);
+    this.p = r.p;
+    this.s = r.s;
+    this.fishImg.setTexture(`fish_${next.id}`);
+    this.titleLine.setText(`${tierLabel(next)} fish on the line`);
+    this.warnLine?.destroy();
+    const w = this.warnings[this.p.behavior];
+    this.warnLine = w ? this.add.text(56, this.warnY, w[0], { fontFamily: FONT_HEAD, fontSize: '22px', color: w[1], fontStyle: '500' }) : null;
+    this.swapBg.setAlpha(0.45).disableInteractive();
+    this.swapLabel.setText('NULL used').setAlpha(0.6);
+    this.cameras.main.flash(220, 160, 230, 255);
+    this.shakeCam(200, 0.006);
+    audio.play('flip');
   }
 
   shakeCam(ms, amount) {
@@ -223,7 +259,7 @@ export class Reel extends Phaser.Scene {
     this.time.delayedCall(success ? 650 : 900, () => {
       const done = this.onDone;
       this.scene.stop();
-      done?.(success);
+      done?.(success, this.fishDef);
     });
   }
 }

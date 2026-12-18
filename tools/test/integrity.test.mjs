@@ -13,7 +13,7 @@ const { rodContext } = await import('../../src/systems/rodEffects.js');
 const { quests } = await import('../../src/data/quests.js');
 const { rods } = await import('../../src/data/rods.js');
 const { checkState, signText } = await import('../../src/systems/integrity.js');
-const { store } = await import('../../src/systems/store.js');
+const { store, SAVE_VERSION } = await import('../../src/systems/store.js');
 let n = 0;
 // loads a fresh copy of the store module from whatever is in localStorage right now (like a page reload)
 const reload = async () => (await import(`../../src/systems/store.js?load=${++n}`)).store;
@@ -114,7 +114,7 @@ test('an old unsigned v6 save is trusted once and gets sealed, never flagged', a
   assert.equal(s.get().level, 22);
   assert.equal(s.get().money, 5000000);
   assert.deepEqual(s.get().ownedRods, v6.ownedRods);
-  assert.ok(mem.get(`${KEY}:before-v9`), 'the original file is kept next to the upgraded one');
+  assert.ok(mem.get(`${KEY}:before-v${SAVE_VERSION}`), 'the original file is kept next to the upgraded one');
   s.flush();
   assert.equal((await reload()).isModified(), false, 'sealed, so the next load verifies');
 });

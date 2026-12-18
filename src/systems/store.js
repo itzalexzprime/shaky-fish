@@ -1,12 +1,12 @@
 // One versioned save in localStorage. State is replaced, never edited in place.
-// Old saves are upgraded step by step (v1 -> v2 -> ... -> v9) every time they load.
+// Old saves are upgraded step by step (v1 -> v2 -> ... -> v10) every time they load.
 import { storageKey } from './storageKey.js';
 import { advance, maxLevel, totalXp } from './xp.js';
 import { signText, checkState, defaultFlags, defaultLedger, defaultLegit } from './integrity.js';
 import { bus } from './bus.js';
 
 const KEY = storageKey('shakyfish.save.v1'); // key stays the same so old saves are found and migrated
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 const SIGNED_SINCE = 8; // saves from this version on carry a seal that must match
 
 const defaultStats = () => ({
@@ -64,10 +64,23 @@ export const defaults = () => ({
   hints: {}, // one-time tips already shown
   advent: {}, // runId -> quest progress and claimed doors (systems/advent.js)
   cosmetics: { owned: [], trail: null, frame: null, nameColor: null, splash: null },
+  // v10 (Xmas part 2): rod mastery and streaks (systems/mastery.js); N$ is for the NULL biome that follows
+  mastery: { rods: {}, streak: { n: 0, rod: null, best: 0 } }, // rods: rodId -> { status: 'active'|'mastered', times, seed, quests, buff }
+  nullCash: 0,
 });
 
 const asObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const asArray = (v) => (Array.isArray(v) ? v : []);
+const count = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+
+// Mastery data comes from old saves and from other devices, so it is rebuilt field by field. Junk is dropped, never thrown on.
+function cleanMastery(raw) {
+  const m = asObject(raw);
+  const rods = {};
+  for (const [id, e] of Object.entries(asObject(m.rods))) if (e && typeof e === 'object' && !Array.isArray(e)) rods[id] = e;
+  const st = asObject(m.streak);
+  return { rods, streak: { n: count(st.n), rod: typeof st.rod === 'string' ? st.rod : null, best: count(st.best) } };
+}
 
 // Upgrades any older save to the current shape. Never throws on odd data.
 export function migrate(raw) {
@@ -117,6 +130,8 @@ export function migrate(raw) {
   out.xmas = d.xmas && typeof d.xmas === 'object' && Number.isFinite(d.xmas.endTime) ? d.xmas : null;
   out.relics = asObject(d.relics);
   out.enchants = asObject(d.enchants);
+  out.mastery = cleanMastery(d.mastery);
+  out.nullCash = Number.isFinite(d.nullCash) && d.nullCash > 0 ? d.nullCash : 0;
   out.elevator = { ...base.elevator, ...asObject(d.elevator) };
   out.elevator.tokens = Math.max(0, Math.floor(Number(out.elevator.tokens) || 0));
   out.elevator.pass = out.elevator.pass === true;

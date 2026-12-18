@@ -16,6 +16,7 @@ import { bus } from '../systems/bus.js';
 import { inviteLink } from '../online/referral.js';
 import { hasName } from '../online/identity.js';
 import { copyText } from './tabs-invite.js';
+import { buffText } from '../data/mastery.js';
 
 const root = () => document.getElementById('ui');
 
@@ -120,6 +121,7 @@ export function showCatch(main, bonuses = []) {
       h('p', { class: 'price big' }, `Worth ${fmt(main.item.price)} D`),
       main.globalLeft ? h('p', { class: 'xp-line' }, `${fmt(main.globalLeft.left)} left in the whole world`) : null,
       h('p', { class: 'xp-line' }, `+${fmt(main.xpGain)} XP`, main.leveledUp ? `  ·  Level ${main.level}` : ''),
+      main.mastery?.streak >= 2 ? h('p', { class: 'xp-line' }, `Streak ${main.mastery.streak}`) : null,
       h('div', { class: 'row center gap' }, notes),
       ...bonuses.map((b) => h('div', { class: 'bonus' }, h('p', { class: 'muted center' }, 'Your rod found a bonus fish'), catchRow(b))),
       h('p', { class: 'sub muted' }, main.f.desc),
@@ -210,5 +212,27 @@ export function showDaily() {
     }
     root().append(veil, card);
     setTimeout(() => claimBtn.focus(), 600);
+  });
+}
+
+// The one big moment of Mastery: the last quest is done, the rod turns gold and shows what it rolled. Resolves when closed.
+export function showMasteryDone(rod, buff) {
+  return new Promise((resolve) => {
+    const ui = root();
+    const dismiss = () => {
+      card.classList.add('out'); veil.classList.add('out');
+      setTimeout(() => { card.remove(); veil.remove(); document.querySelector('.confetti')?.remove(); resolve(); }, 170);
+    };
+    const close = h('button', { class: 'btn big', onclick: dismiss }, 'Keep fishing');
+    const card = h('div', { class: 'modal mastery-card', role: 'dialog', 'aria-label': `${rod.name} mastered` },
+      h('h2', {}, `${rod.name} mastered`),
+      h('p', { class: 'muted center' }, 'The rod is gold now, and it rolled one buff'),
+      h('p', { class: 'price big buff-line' }, buffText(buff)),
+      h('p', { class: 'sub muted center' }, 'Not what you wanted? Redo mastery in the Rods tab for new quests and a new roll.'),
+      close);
+    const veil = h('div', { class: 'veil' });
+    ui.append(veil, card, confetti(['#f2b84b', '#c9a23a', '#fff0b8', '#ede9e0'], 30));
+    audio.play('rare');
+    setTimeout(() => close.focus(), 600);
   });
 }

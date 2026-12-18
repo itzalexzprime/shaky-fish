@@ -14,7 +14,7 @@ const edited = JSON.stringify({ version: 8, money: 999, level: 1, xp: 0, ledger:
 mem.set(KEY, edited);
 mem.set(`${KEY}:sig`, signText('something else'));
 
-const { store, migrate } = await import('../../src/systems/store.js');
+const { store, migrate, SAVE_VERSION } = await import('../../src/systems/store.js');
 const christmas = await import('../../src/systems/christmas.js');
 const W = await import('../../src/systems/world.js');
 const A = await import('../../src/systems/actions.js');
@@ -34,9 +34,9 @@ test('a v8 save with a wrong seal is still caught after the version bump', () =>
   store.reset();
 });
 
-test('a v8 save upgrades to v9 and keeps everything', () => {
+test('a v8 save upgrades to the current version and keeps everything', () => {
   const out = migrate({ version: 8, money: 500, level: 7, xp: 3, ownedRods: ['rusty', 'bamboo'], rod: 'bamboo', bait: { worm: 4 }, titles: ['Newcomer'] });
-  assert.equal(out.version, 9);
+  assert.equal(out.version, SAVE_VERSION);
   assert.equal(out.money, 500);
   assert.equal(out.level, 7);
   assert.deepEqual(out.ownedRods, ['rusty', 'bamboo']);

@@ -20,6 +20,8 @@ import { boats } from '../data/boats.js';
 import { junkById } from '../data/junk.js';
 import { bookTab } from './tabs-book.js';
 import { questsTab } from './tabs-quests.js';
+import { masterySection } from './tabs-mastery.js';
+import { entryOf, masteredRod } from '../systems/mastery.js';
 import { profileTab } from './tabs-profile.js';
 import { settingsTab } from './tabs-settings.js';
 import { audio } from '../systems/audio.js';
@@ -108,15 +110,17 @@ export function rodCard(r, state) {
     else if (r.unlock) action = h('span', { class: 'badge' }, access.reason);
     else if (access.kind === 'level' || access.kind === 'locked') action = h('span', { class: 'badge' }, access.reason);
     else action = h('button', { class: `btn small ${access.ok ? '' : 'busy'}`, onclick: () => { const res = buyRod(r.id); toast(res.ok ? `${r.name} bought and equipped` : res.reason); } }, `Buy for ${fmt(r.price)} D`);
+    const shown = owned ? masteredRod(r, entryOf(r.id)) : r; // a mastered rod shows what its buff makes of it
     const price = r.unlock ? 'Not for sale' : r.price ? `${fmt(r.price)} D` : 'Free';
-    return h('div', { class: `rod-card ${equipped ? 'equipped' : ''} ${!owned && !access.ok && access.kind !== 'money' ? 'locked' : ''}` },
+    return h('div', { class: `rod-card ${equipped ? 'equipped' : ''} ${owned && entryOf(r.id)?.status === 'mastered' ? 'mastered' : ''} ${!owned && !access.ok && access.kind !== 'money' ? 'locked' : ''}` },
       h('div', { class: 'rod-head' }, h('strong', {}, r.name), h('span', { class: 'muted' }, r.unlock ? r.unlock.text : r.friendship ? `Level ${r.friendship.invitedLevel} if invited, ${r.friendship.inviterLevel} if you invited · ${price}` : `Level ${r.level} · ${price}`)),
       h('div', { class: 'meters' },
-        meter('Luck', r.luck, MAX.luck, '%'), meter('Lure', r.lure, MAX.lure),
-        meter('Control', r.control, MAX.control), meter('Haste', r.haste, MAX.haste, '%')),
+        meter('Luck', shown.luck, MAX.luck, '%'), meter('Lure', shown.lure, MAX.lure),
+        meter('Control', shown.control, MAX.control), meter('Haste', shown.haste, MAX.haste, '%')),
       r.passive ? h('p', { class: 'passive' }, `${r.passive.name}: ${r.passive.text}`) : null,
       r.friendship && owned ? friendPicker(state) : null,
       equipped ? equippedBaitLine(state) : null,
+      owned ? masterySection(r, state) : null,
       h('div', { class: 'rod-foot' }, h('span', { class: 'muted' }, `${r.slots} mutation ${r.slots === 1 ? 'slot' : 'slots'}`), action));
 }
 

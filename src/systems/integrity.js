@@ -5,6 +5,7 @@ import { rods } from '../data/rods.js';
 import { quests } from '../data/quests.js';
 import { priceOf, SWEET_MULT } from './roll.js';
 import { xpForNext, totalXp, maxLevel } from './xp.js';
+import { MASTERY } from '../data/mastery.js';
 
 // Fair play, level 1. A browser game can never be cheat-proof, so this stops casual edits and protects what is shared:
 //  - every save is written with a signature, and a save whose signature does not match is marked "modified"
@@ -51,6 +52,24 @@ export function checkState(s) {
         : rod.friendship ? s.level >= rod.friendship.invitedLevel // the invite records live on the server; here only the lowest level can be checked
           : s.level >= rod.level; // bought or crafted: the level gate must have been reached
     if (!ok) out.push(`rod ${id} is not unlocked`);
+  }
+
+  // mastery: only owned rods can be mastered, and a buff must be one the game could have rolled
+  const R = MASTERY.ranges;
+  const within = (v, [lo, hi]) => Number.isFinite(v) && v >= lo - 1e-9 && v <= hi + 1e-9;
+  const buffOk = (b) => {
+    if (!b || !MASTERY.buffKinds.includes(b.kind)) return false;
+    if (b.kind === 'luck') return within(b.mul, R.luckMul);
+    if (b.kind === 'haste') return within(b.points, R.hastePoints);
+    if (b.kind === 'size') return within(b.k, R.sizeK);
+    if (b.kind === 'mutation') return MASTERY.mutationPool.includes(b.mutation) && within(b.boost, R.mutationBoost);
+    if (b.kind === 'passives') return Array.isArray(b.passives) && b.passives.length === 2 && new Set(b.passives).size === 2 && b.passives.every((p) => MASTERY.passivePool.includes(p));
+    return true; // null: its numbers are fixed by the game
+  };
+  for (const [id, e] of Object.entries(s.mastery?.rods ?? {})) {
+    if (!rodById[id]) { out.push(`mastery on unknown rod ${id}`); continue; }
+    if (!owned.includes(id)) { out.push(`mastery on rod ${id} that is not owned`); continue; }
+    if (e?.status === 'mastered' && !buffOk(e.buff)) out.push(`impossible mastery buff on ${id}`);
   }
 
   // fish and mutations

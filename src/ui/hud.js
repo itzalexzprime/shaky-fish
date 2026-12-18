@@ -42,6 +42,7 @@ export function initHud() {
   const levelBadge = h('div', { class: 'lvl-badge' });
   const rodName = h('strong', {});
   const baitChip = h('span', { class: 'hud-bait' });
+  const streakChip = h('span', { class: 'hud-streak', hidden: true, title: 'Catches in a row with this rod. A fish that gets away breaks it' });
   const xpFill = h('span', { class: 'xp-fill' });
   const money = h('span', { class: 'money' });
   const moneyWrap = h('div', { class: 'pill paper money-wrap' }, h('span', { class: 'coin', 'aria-hidden': 'true' }, 'D'), money);
@@ -59,7 +60,7 @@ export function initHud() {
   const xmasBtn = h('button', { class: 'btn ghost round gear xmas-btn', 'aria-label': 'Christmas Event', hidden: true, onclick: () => { showWorldView('advent'); openMenu('world'); } }, icon('tree', 22));
 
   const top = h('div', { class: 'hud-top' },
-    h('div', { class: 'player paper' }, levelBadge, h('div', { class: 'player-info' }, h('div', { class: 'rod-line' }, rodName, baitChip), h('div', { class: 'xp-bar' }, xpFill))),
+    h('div', { class: 'player paper' }, levelBadge, h('div', { class: 'player-info' }, h('div', { class: 'rod-line' }, rodName, baitChip, streakChip), h('div', { class: 'xp-bar' }, xpFill))),
     conditionsEl,
     h('div', { class: 'row gap' }, moneyWrap, xmasBtn, h('button', { class: 'btn ghost round gear', 'aria-label': 'Settings', onclick: () => openMenu('settings') }, icon('gear', 20))));
 
@@ -147,6 +148,9 @@ export function initHud() {
     baitChip.hidden = !bait;
     baitChip.title = bait ? `${bait.name}: ${s.bait[bait.id] ?? 0} left` : '';
     baitChip.replaceChildren(...(bait ? [baitIcon(bait.id, 16), h('small', {}, `${s.bait[bait.id] ?? 0}`)] : []));
+    const st = s.mastery.streak;
+    streakChip.hidden = !(st.rod === s.rod && st.n >= 2);
+    streakChip.textContent = `Streak ${st.n}`;
     const need = xpForNext(s.level);
     xpFill.style.width = `${s.level >= balance.xp.maxLevel ? 100 : Math.min(100, (s.xp / need) * 100)}%`;
     if (s.money !== lastMoney) {

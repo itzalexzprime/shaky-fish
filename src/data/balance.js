@@ -76,7 +76,7 @@ export const balance = {
     // Extra percent for the first catch of each species, by tier.
     firstCatchPct: [10, 15, 25, 50, 100, 200, 500],
     // XP is multiplied by each good mutation (bad ones count as 1). The Agonoic is 1 in 10,000,000, so it pays like it.
-    mutationMult: { golden: 1.5, greedy: 1.4, shaky: 1.4, electric: 2, ghost: 2.5, prismatic: 3, cosmic: 4, shocked: 1.8, cursed: 3, agonoic: 25 },
+    mutationMult: { golden: 1.5, greedy: 1.4, shaky: 1.4, electric: 2, ghost: 2.5, prismatic: 3, cosmic: 4, shocked: 1.8, cursed: 3, flamy: 1.8, null: 4, agonoic: 25 },
     maxMutationMult: 30,
     maxLevelsPerReward: 3, // same idea for a single quest or achievement
     maxLevelsPerCatch: 2, // one catch never pays more than this many levels' worth of XP (keeps early level-ups from stacking up)
