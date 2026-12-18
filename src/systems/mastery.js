@@ -102,9 +102,8 @@ export function masteredRod(rod, entry) {
 }
 
 // ---------------- catching and streaks ----------------
-const advance = (q, c, streak) => {
+const advance = (q, c) => {
   const t = questTemplate[q.type];
-  if (t.follows === 'streak') return { ...q, progress: Math.max(q.progress, streak) };
   if (t.distinct) {
     const seen = q.seen?.includes(c.fishId) ? q.seen : [...(q.seen ?? []), c.fishId];
     return { ...q, seen, progress: seen.length };
@@ -118,13 +117,15 @@ export function onCatch(ctx, rng = Math.random) {
   const s = store.get();
   if (!s.ownedRods.includes(ctx.rodId) || !knownRod(ctx.rodId)) return { completed: false, streak: 0, buff: null };
   const prev = s.mastery.streak;
-  const n = prev.rod === ctx.rodId ? prev.n + 1 : 1;
-  const streak = { n, rod: ctx.rodId, best: Math.max(prev.best, n) };
   const rod = rodById(ctx.rodId);
   let entry = usable(s.mastery.rods[ctx.rodId]) ?? newEntry(rod, rng, Number.isInteger(s.mastery.rods[ctx.rodId]?.times) ? s.mastery.rods[ctx.rodId].times : 0);
+  // A streak belongs to a rod that is already mastered. The catch that finishes the last quest is not part of one.
+  const mastered = entry.status === 'mastered';
+  const n = mastered ? (prev.rod === ctx.rodId ? prev.n + 1 : 1) : 0;
+  const streak = mastered ? { n, rod: ctx.rodId, best: Math.max(prev.best, n) } : prev.rod === ctx.rodId && prev.n === 0 ? prev : { ...prev, n: 0, rod: ctx.rodId };
   let completed = false;
   if (entry.status === 'active') {
-    const quests = entry.quests.map((q) => advance(q, ctx, n));
+    const quests = entry.quests.map((q) => advance(q, ctx));
     entry = { ...entry, quests };
     if (quests.every((q) => q.progress >= q.n)) { entry = { ...entry, status: 'mastered', buff: rollBuff(rod, rng) }; completed = true; }
   }

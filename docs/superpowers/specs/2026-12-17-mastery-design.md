@@ -65,13 +65,12 @@ save.nullCash = 0        // N$, unused until part B
 | Mutated catches | fish with at least one mutation |
 | Giants | Giant or Colossal size |
 | Night / weather catches | night, or storm/fog/snow/rain |
-| Streak | reach a streak of N with this rod (see "Streak during quests" below) |
 | Different species | N distinct species with this rod |
 | Same-spot grind | N catches in the rod's most-used place |
 
 Targets scale with the rod's level and luck, aiming at roughly 2 to 4 hours of play per rod (to be tuned with `tools/sim`). Progress counts only main catches while that rod is equipped, never bonus fish.
 
-**Streak during quests:** the streak counter runs for any owned rod while that rod has active mastery quests, so the streak quest can be completed. The luck, XP and Flamy bonuses apply only with a **mastered** rod.
+**No streak quest, and no streak before mastery (owner ruling, 2026-12-18):** streaks exist only on a rod that is already mastered. The catch that finishes the last quest is not part of a streak; the next catch is streak 1.
 
 **Redo:** wipes the rod's entry, bumps `times`, rolls a new seed. The new quest set must differ in at least one template from the previous one. Free, with a confirm dialog that shows the buff being lost.
 
@@ -92,7 +91,7 @@ Haste cap: the plan was 90 while a mastered rod is equipped. Measured during the
 
 ### Streaks
 
-- A streak is consecutive catches with the same mastered rod. Reel escape (fish got away) or switching rods resets it. Junk and treasure do not break it. `best` is kept for display.
+- A streak is consecutive catches with the same mastered rod (an unmastered rod never builds one). Reel escape (fish got away) or switching rods resets it. Junk and treasure do not break it. `best` is kept for display.
 - Bonuses (constants in `balance.js`, calls to tune): luck +0.5% per streak point up to +50%; XP +1% per point up to +100%.
 - From streak 20, Flamy (x7.7 price, confirmed by the owner) is rolled. It uses `needsBoost`, with the boost supplied only by the streak. Because x7.7 is about Shocked's size (x7.5, 1 in 60), my call is a base chance of 1 in 60 at streak 20, rising to 1 in 15 at streak 100. Flamy XP multiplier 1.8, same as Shocked.
 

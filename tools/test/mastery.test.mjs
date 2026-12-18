@@ -99,16 +99,35 @@ test('catching: only the equipped rod counts, and only what the quest asks for',
   assert.equal(M.entryOf('rusty').quests.length >= 3, true, 'a rod gets its quests the first time it catches');
 });
 
-test('catching: tier and distinct-species quests, and the streak quest follows the streak', () => {
+test('catching: tier and distinct-species quests count what they ask for', () => {
   fresh();
-  setEntry('reef', { status: 'active', times: 0, seed: 1, buff: null, quests: [{ type: 'rare', n: 5, tier: 2, progress: 0 }, { type: 'species', n: 5, progress: 0, seen: [] }, { type: 'streak', n: 4, progress: 0 }] });
+  setEntry('reef', { status: 'active', times: 0, seed: 1, buff: null, quests: [{ type: 'rare', n: 5, tier: 2, progress: 0 }, { type: 'species', n: 5, progress: 0, seen: [] }] });
   M.onCatch(ctx({ tier: 1, fishId: 'a' }));
   M.onCatch(ctx({ tier: 2, fishId: 'a' }));
   M.onCatch(ctx({ tier: 3, fishId: 'b' }));
   const q = M.entryOf('reef').quests;
   assert.equal(q[0].progress, 2, 'tier 2 or better only');
   assert.equal(q[1].progress, 2, 'two different species');
-  assert.equal(q[2].progress, 3, 'a streak of three catches');
+});
+
+test('there is no streak quest, and no streak at all until the rod is mastered', () => {
+  const rod = rodById('aurorarod');
+  for (let seed = 1; seed < 60; seed++) assert.ok(M.pickQuests(rod, seed).every((q) => q.type !== 'streak'), 'no streak quest in any set');
+  fresh();
+  setEntry('reef', { status: 'active', times: 0, seed: 1, buff: null, quests: [{ type: 'night', n: 99, progress: 0 }] });
+  for (let i = 0; i < 6; i++) assert.equal(M.onCatch(ctx()).streak, 0);
+  assert.equal(store.get().mastery.streak.n, 0, 'six catches on an unmastered rod build nothing');
+  assert.equal(store.get().mastery.streak.best, 0);
+});
+
+test('the catch that masters a rod does not count as streak 1; the next one does', () => {
+  fresh();
+  setEntry('reef', { status: 'active', times: 0, seed: 1, buff: null, quests: [{ type: 'mutated', n: 1, progress: 0 }] });
+  const done = M.onCatch(ctx({ mutated: true }), seeded(3));
+  assert.equal(done.completed, true);
+  assert.equal(done.streak, 0);
+  assert.equal(M.onCatch(ctx()).streak, 1);
+  assert.equal(M.onCatch(ctx()).streak, 2);
 });
 
 test('finishing the last quest masters the rod and rolls one buff, once', () => {
@@ -125,8 +144,10 @@ test('finishing the last quest masters the rod and rolls one buff, once', () => 
   assert.equal(JSON.stringify(M.entryOf('reef').buff), before, 'the buff never re-rolls on its own');
 });
 
-test('streak: counts up on one rod, resets on an escape or a rod switch, best is kept', () => {
+test('streak: counts up on a mastered rod, resets on an escape or a rod switch, best is kept', () => {
   fresh();
+  setEntry('reef', { status: 'mastered', times: 1, seed: 1, quests: [], buff: { kind: 'luck', mul: 1.5 } });
+  setEntry('rusty', { status: 'mastered', times: 1, seed: 1, quests: [], buff: { kind: 'luck', mul: 1.5 } });
   for (let i = 0; i < 5; i++) M.onCatch(ctx());
   assert.equal(store.get().mastery.streak.n, 5);
   M.onEscape();
@@ -219,8 +240,11 @@ test('currentRod: the mastery buff and the streak reach the rod the game uses', 
   assert.equal(A.currentRod().effects.streak, 0, 'a streak from another rod does not carry over');
 });
 
-test('recordCatch: a main catch moves quests and the streak, a bonus fish does not', () => {
+test('recordCatch: a main catch moves quests and, on a mastered rod, the streak; a bonus fish does not', () => {
   fresh();
+  A.recordCatch(fishById.cod, A.currentRod());
+  assert.equal(store.get().mastery.streak.n, 0, 'no streak before mastery');
+  setEntry('reef', { status: 'mastered', times: 1, seed: 1, quests: [], buff: { kind: 'luck', mul: 1.5 } });
   const reef = A.currentRod();
   A.recordCatch(fishById.cod, reef);
   A.recordCatch(fishById.cod, reef);
@@ -228,7 +252,7 @@ test('recordCatch: a main catch moves quests and the streak, a bonus fish does n
   A.recordCatch(fishById.cod, reef, { bonus: true });
   A.recordCatch(fishById.cod, reef, { duplicate: true });
   assert.equal(store.get().mastery.streak.n, 2, 'bonus fish and Double Trouble copies do not count');
-  assert.ok(M.entryOf('reef').quests.length >= 3);
+  assert.equal(M.entryOf('reef').status, 'mastered');
 });
 
 test('recordCatch: XP grows with the streak of a mastered rod', () => {

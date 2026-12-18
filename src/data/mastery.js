@@ -1,7 +1,7 @@
 // Rod mastery: every number a designer might tune lives here (spec: docs/superpowers/specs/2026-12-17-mastery-design.md).
 // Quest templates are added below the constants.
 export const MASTERY = {
-  // Streak: consecutive catches with the same mastered rod. An escape or a rod switch resets it.
+  // Streak: consecutive catches with the same MASTERED rod (no mastery, no streak). An escape or a rod switch resets it.
   streak: {
     luckPerPoint: 0.005, luckMax: 0.5, // luck x(1 + 0.005 per point), at most +50%
     xpPerPoint: 0.01, xpMax: 1, // XP x(1 + 0.01 per point), at most +100%
@@ -36,7 +36,7 @@ export const MASTERY = {
 //   2 to 4 hours of play per rod; tune them with tools/sim.
 //   counts(ctx, quest) -> boolean: does one catch move this quest? ctx = { tier, mutated, size, night, weather, fishId }
 //   distinct: counts different fish species, kept in quest.seen
-//   follows: "reach a streak of N": progress is the best streak while the quest is active
+//   (There is no streak quest: streaks only start once a rod is mastered.)
 import { balance } from './balance.js';
 import { mutations } from './mutations.js';
 
@@ -50,7 +50,6 @@ export const QUEST_TEMPLATES = [
   { id: 'night', target: () => ({ n: 150 }), counts: (c) => !!c.night },
   { id: 'weather', target: () => ({ n: 150 }), counts: (c) => BAD_WEATHER.includes(c.weather) },
   { id: 'species', target: (rod) => ({ n: Math.min(30, 10 + Math.floor(rod.level / 30)) }), distinct: true, counts: () => true },
-  { id: 'streak', target: (rod) => ({ n: Math.min(40, 15 + Math.floor(rod.level / 25)) }), follows: 'streak', counts: () => false },
 ];
 export const questTemplate = Object.fromEntries(QUEST_TEMPLATES.map((t) => [t.id, t]));
 
@@ -63,7 +62,6 @@ export function questText(q) {
     case 'night': return `Catch ${q.n} fish at night`;
     case 'weather': return `Catch ${q.n} fish in rain, storm, fog or snow`;
     case 'species': return `Catch ${q.n} different kinds of fish`;
-    case 'streak': return `Reach a streak of ${q.n}`;
     default: return 'A mystery quest';
   }
 }
