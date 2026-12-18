@@ -166,7 +166,7 @@ export function recordCatch(f, rod, opts = {}) {
   const price = itemPrice(f, { mutations: mutationIds, size, kg, sweet });
   const drops = { ...rollMaterialDrops({ location: state.location, tier: f.tier, size }), ...(GLOBAL_DROPS[f.id] && opts.fromGlobal ? { [GLOBAL_DROPS[f.id]]: 1 } : {}) };
   const relicDrops = bonus ? {} : rollRelicDrops({ tier: f.tier, c });
-  const item = { uid: state.nextUid, fishId: f.id, kg, size, mutations: mutationIds, price, ...(sweet ? { sweet } : {}), ...(state.location === 'null' ? { nullFish: true } : {}) }; // NULL fish pay N$, never D
+  const item = { uid: state.nextUid, fishId: f.id, kg, size, mutations: mutationIds, price, ...(sweet ? { sweet } : {}), ...(state.location === 'null' && f.loc.includes('null') ? { nullFish: true } : {}) }; // NULL fish pay N$, never D
 
   const prev = state.book[f.id];
   const firstCatch = !prev;

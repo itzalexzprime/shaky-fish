@@ -218,3 +218,13 @@ test('the Christmas baits and rods still work the old way (D, in Frozen Spikes)'
   assert.equal(A.buyBait('candycanebait').ok, false);
   assert.equal(A.rodAccess(rodById('iciclerod')).kind, 'locked');
 });
+
+test('a secret turtle that bites inside the NULL is not a NULL fish, and the save stays clean', () => {
+  reset();
+  open();
+  A.travelTo('null');
+  const item = A.recordCatch(fishById.sashaturtle, A.currentRod()).item;
+  assert.equal(item.nullFish, undefined);
+  assert.deepEqual(checkState(store.get()), []);
+  close();
+});
