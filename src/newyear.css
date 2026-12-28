@@ -1,0 +1,29 @@
+/* New Year 2026: the wish picker, the Santa scene and the small notes on the main screen. */
+.mode-switch { display: flex; gap: 4px; }
+.wish-view { display: grid; gap: 12px; }
+.wish-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.wish-item { display: grid; gap: 4px; align-content: start; text-align: left; padding: 12px; min-height: 44px; border: 2px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+.wish-item.on { border-color: #dd4650; background: #fff; }
+.wish-item.poor { opacity: 0.55; }
+.wish-item:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.wish-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; background: var(--page); border-top: 1px solid var(--line); }
+.wish-foot p { margin: 0; }
+.boost-note { position: absolute; left: 12px; top: 64px; padding: 4px 12px; font-weight: 500; }
+#ui.minigame .boost-note, #ui.minigame .wish-btn { display: none; }
+
+/* The scene fills the screen in whole pixels; the note sits over the snow. */
+.santa { position: fixed; inset: 0; z-index: 60; background: #0b1230; display: grid; place-items: center; font-family: Monocraft, monospace; color: #2c3350; }
+.santa-canvas { width: 100%; height: 100%; object-fit: cover; object-position: 55% 100%; image-rendering: pixelated; }
+.santa-note { position: absolute; left: 50%; top: 12%; transform: translateX(-50%); width: min(560px, calc(100vw - 40px)); padding: 20px 24px; background: #f6eedc; text-align: center; box-shadow: 0 -4px #0a0d1f, 0 4px #0a0d1f, -4px 0 #0a0d1f, 4px 0 #0a0d1f, inset 0 -4px #c9b48f; animation: santa-note 0.25s steps(4) both; }
+.santa-note p { margin: 0 0 8px; font-size: 15px; line-height: 22px; }
+.santa-note .santa-to { font-size: 22px; line-height: 30px; }
+.santa-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-top: 16px; }
+.px-btn { min-height: 44px; padding: 8px 20px; border: 0; background: #e9dcc3; color: #2c3350; font: 16px/24px Monocraft, monospace; cursor: pointer; box-shadow: 0 -4px #0a0d1f, 0 4px #0a0d1f, -4px 0 #0a0d1f, 4px 0 #0a0d1f, inset 0 -4px #c9b48f; }
+.px-btn.main { background: #dd4650; color: #fff; box-shadow: 0 -4px #0a0d1f, 0 4px #0a0d1f, -4px 0 #0a0d1f, 4px 0 #0a0d1f, inset 0 -4px #8f2740; }
+.px-btn:active { transform: translateY(2px); }
+.px-btn:focus-visible { outline: 3px solid #6fe3ff; outline-offset: 6px; }
+@keyframes santa-note { from { opacity: 0; margin-top: 12px; } }
+@media (max-height: 480px) { .santa-note { top: 4%; padding: 12px 20px; } .santa-actions { margin-top: 8px; } }
+@media (prefers-reduced-motion: reduce) { .santa-note { animation: none; } }
+.wish-btn { bottom: calc(112px + max(12px, var(--safe-b))); }
+.other-tab { z-index: 80; }

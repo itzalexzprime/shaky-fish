@@ -62,7 +62,9 @@ function copyCode(code) {
   else toast('Select the code and copy it');
 }
 
-function friendsView(state) {
+// The box for adding a friend is built once and used again on every redraw, so the text and the results stay.
+let addBox = null;
+function buildAddBox() {
   const code = friendCode();
   const input = h('input', { type: 'text', class: 'text-input', placeholder: 'Nickname or friend code', 'aria-label': 'Nickname or friend code', maxlength: 24 });
   const msg = h('span', { class: 'muted small' }, 'Type a friend\'s nickname or paste their code. Adding someone only saves their name here; there is no trading.');
@@ -93,6 +95,12 @@ function friendsView(state) {
     bus.emit('friends', {});
   } }, 'Add friend');
 
+  return h('div', { class: 'titan-card' }, h('strong', { class: 'titan-title' }, 'Add a friend'), h('div', { class: 'row gap' }, input, add), msg, results);
+}
+
+function friendsView(state) {
+  const code = friendCode();
+  if (!addBox || addBox.code !== code) addBox = { code, el: buildAddBox() };
   const list = state.friends.length
     ? state.friends.map((f) => h('div', { class: 'feed-row' },
       h('div', { class: 'board-name' }, h('strong', {}, f.name), h('span', { class: 'muted small' }, formatCode(f.id))),
@@ -108,7 +116,7 @@ function friendsView(state) {
         ? h('div', { class: 'row gap' }, h('code', { class: 'friend-code' }, code), h('button', { class: 'btn small', onclick: () => copyCode(code) }, 'Copy'), h('button', { class: 'btn small ghost', onclick: () => showProfile(code) }, 'See my profile'))
         : h('p', { class: 'muted' }, 'Choose a display name first. Then you get a code to share.'),
       h('p', { class: 'muted' }, 'Your profile shows your name, level, titles, rarest catch and trophy shelf. It never shows your secret key.')),
-    h('div', { class: 'titan-card' }, h('strong', { class: 'titan-title' }, 'Add a friend'), h('div', { class: 'row gap' }, input, add), msg, results),
+    addBox.el,
     h('h3', { class: 'section' }, `Friends (${state.friends.length})`),
     h('div', { class: 'list' }, list));
 }

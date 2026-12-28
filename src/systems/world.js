@@ -148,7 +148,9 @@ export const conditions = () => conditionsAt(nowMs(), worldForce(), boostNow());
 
 // Some places have a climate of their own (Frozen Spikes is always winter). Day, night and night events stay shared.
 export function atPlace(c, location, forced = worldForce()) {
-  const climate = locationById(location).climate;
+  const place = locationById(location);
+  if (place.biome === 'null') return { ...c, weather: 'clear' }; // the sky outside does not reach the NULL
+  const climate = place.climate;
   if (!climate) return c;
   const blockMs = climate.blockMinutes * MIN;
   const since = c.ms - cfg.epoch;

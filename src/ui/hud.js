@@ -1,4 +1,4 @@
-import { h, fmt } from './dom.js';
+import { h, fmt, isTextBox } from './dom.js';
 import { icon } from './svg.js';
 import { store } from '../systems/store.js';
 import { bus } from '../systems/bus.js';
@@ -21,6 +21,9 @@ import { locationById } from '../data/locations.js';
 import * as net from '../online/net.js';
 import { getIdentity } from '../online/identity.js';
 import * as titan from '../online/titan.js';
+import { wishWaiting } from '../online/newyear.js';
+import { boostActive } from '../systems/nyclock.js';
+import './wish.js';
 import * as tournament from '../online/tournament.js';
 
 const SEASON_ICON = { spring: 'sprout', summer: 'sun', autumn: 'leaf', winter: 'snowflake' };
@@ -94,7 +97,17 @@ export function initHud() {
   const shopBtn = h('button', { class: 'btn small shop-btn', hidden: true, onclick: openFrostShop }, icon('gift', 16), "Santa's Shop");
 
   const nullShopBtn = h('button', { class: 'btn small shop-btn null-shop-btn', hidden: true, onclick: openNullShop }, icon('gift', 16), 'The Trader');
-  ui.append(top, bottom, shopBtn, nullShopBtn);
+  // New Year: the wish button, and what is boosted right now
+  const wishBtn = h('button', { class: 'btn small shop-btn wish-btn', hidden: true, onclick: () => { showWorldView('wish'); openMenu('world'); } }, icon('gift', 16), 'Make a wish');
+  const boostNote = h('div', { class: 'boost-note paper', hidden: true }, 'x5 luck and a x2 white bar until January 3');
+  const paintNewYear = () => { wishBtn.hidden = !wishWaiting(); boostNote.hidden = !boostActive(); };
+  for (const e of ['newyear', 'world', 'net']) bus.on(e, paintNewYear);
+  paintNewYear();
+
+  // Keys typed into a text box belong to the box: the game listens to Space and W for the whole page.
+  for (const type of ['keydown', 'keyup', 'keypress']) ui.addEventListener(type, (e) => { if (isTextBox(e.target) && e.key !== 'Escape') e.stopPropagation(); });
+
+  ui.append(top, bottom, shopBtn, nullShopBtn, wishBtn, boostNote);
 
   // A small dot on World while the Titan is awake or a reward is waiting.
   const flagWorld = () => {

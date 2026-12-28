@@ -154,6 +154,12 @@ Layout as in TikTok's 2026 profile header: a wide banner across the top with the
 - Phones, upright and sideways: the five buttons fit a 375-wide screen, nothing overlaps the notch, text is at least 12 px, and buttons are at least 44 px.
 - Reduced motion and Battery Saver are respected.
 
+### Music and sound (added by the owner on December 28)
+
+- The music made of beeps goes. Real recorded tracks take its place: calm by day, softer at night, a winter one while Christmas runs, a tense one for the Sea Titan.
+- Only music whose license allows free use in a public game, kept with its author, link and license in `src/audio/CREDITS.md`.
+- Tracks load after the game has started, one at a time, and fade into each other. The music switch and volume in Settings keep working, and Battery Saver still pauses sound in the background.
+
 ## 12. Russian
 
 - Everything the player reads, about 1,700 texts, including fish names and descriptions. Written by hand as jokes that work in Russian, not word for word.
@@ -174,7 +180,6 @@ Layout as in TikTok's 2026 profile header: a wide banner across the top with the
 8. A lost connection breaks a streak after a good reel.
 9. Frozen Spikes refuses the rowboat for a storm nobody sees.
 10. Bonus fish in late areas are always Cod.
-11. Integrity rejects a Candy Cane Rod in at least one honest case.
 
 Each fix starts with a test that fails.
 

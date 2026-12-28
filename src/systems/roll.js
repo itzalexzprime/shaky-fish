@@ -50,7 +50,12 @@ export function pickFish(ctx, rng = Math.random) {
   if (ctx.maxTier != null) weights.forEach((_, i) => { if (i > ctx.maxTier) weights[i] = 0; });
   const tier = rollTier(weights, rng);
   const pool = fish.filter((f) => f.tier === tier && fishAvailable(f, ctx));
-  if (!pool.length) return fish.find((f) => f.tier === 0 && fishAvailable(f, { ...ctx, revealHidden: false })) ?? fish[0];
+  if (!pool.length) { // nothing that common lives here (the late places): the most common fish that does
+    const here = fish.filter((f) => fishAvailable(f, { ...ctx, revealHidden: false }) && !f.secret && !f.global);
+    const lowest = Math.min(...here.map((f) => f.tier));
+    const common = here.filter((f) => f.tier === lowest);
+    return common.length ? common[Math.floor(rng() * common.length)] : fish[0];
+  }
   return pool[Math.floor(rng() * pool.length)];
 }
 

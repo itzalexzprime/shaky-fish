@@ -31,7 +31,7 @@ visibleInterval(() => {
   document.querySelectorAll('[data-until]').forEach((el) => { el.textContent = formatLeft(Number(el.dataset.until) - now); });
 }, 1000);
 
-const refresh = () => { if (document.querySelector('.world-root')) rerender(false); };
+const refresh = () => { if (document.querySelector('.world-root')) rerender(); };
 bus.on('world', refresh);
 bus.on('net', refresh);
 bus.on('titan', refresh);
@@ -43,7 +43,10 @@ bus.on('xmas', refresh);
 // Server time and this computer's clock can differ a little; this turns a server timestamp into local time.
 export const toLocal = (serverMs, serverNow = net.getWorld()?.serverTime) => serverMs - (serverNow ?? Date.now()) + Date.now();
 
-function nameForm() {
+// Built once and used again on every redraw, so what was typed is still there.
+let nameBox = null;
+const nameForm = () => (nameBox ??= buildNameForm());
+function buildNameForm() {
   const input = h('input', { type: 'text', maxlength: 16, placeholder: 'Pick a display name', 'aria-label': 'Display name', class: 'text-input' });
   const msg = h('span', { class: 'muted small' }, '3 to 16 letters, numbers, spaces, dashes or underscores.');
   const save = h('button', { class: 'btn', onclick: async () => {
@@ -52,7 +55,7 @@ function nameForm() {
     save.disabled = true;
     const r = await net.setName(v.name);
     save.disabled = false;
-    if (r.ok) { toast(`Welcome, ${r.name}`); rerender(false); } else msg.textContent = r.reason;
+    if (r.ok) { toast(`Welcome, ${r.name}`); nameBox = null; rerender(); } else msg.textContent = r.reason;
   } }, 'Save name');
   return h('div', { class: 'name-form' }, h('div', { class: 'row gap' }, input, save), msg);
 }
@@ -171,7 +174,7 @@ registerWorldView('map', 'Sea map', seaMapView);
 registerWorldView('feed', 'Feed', feedView);
 
 export function worldTab(state, ctx) {
-  rerender = ctx.rerender;
+  rerender = ctx.refresh; // these redraws come from the server, so they wait while the player types
   // a view that works on its own (the Advent calendar) gets the whole screen: no connection bar, no name card
   const solo = shownViews().some((v) => v.id === current && v.offline);
   const root = h('div', { class: 'world-root' }, solo ? null : connectionBar());

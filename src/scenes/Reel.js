@@ -8,7 +8,7 @@ import { balance } from '../data/balance.js';
 import { confetti } from '../art/fx.js';
 import { settings } from '../systems/settings.js';
 import { audio } from '../systems/audio.js';
-import { makeReelParams, makeReelState, stepReel, barNow, swapReel } from '../systems/reelSim.js';
+import { makeReelParams, makeReelState, stepReel, barNow, swapReel, FIREWORK } from '../systems/reelSim.js';
 
 const TX = W / 2 - 50; // track left edge
 const TW = 100;
@@ -71,6 +71,7 @@ export class Reel extends Phaser.Scene {
     this.warnY = y;
     const w = warnings[this.p.behavior];
     this.warnLine = w ? line(w[0], 22, w[1], 12, { fontStyle: '500' }) : null;
+    if (this.p.fireworks) line('Dodge the red lines! A hit drops you to 15%.', 22, '#ff6b76', 12, { fontStyle: '500' });
     if (this.p.wobble) line('The bar wobbles.', 18, '#d9a8ff');
     if (this.p.deepFreeze) line('Deep Freeze: the fish starts frozen.', 18, '#9fe4ff');
     if (this.p.immuneLightning) line('Conduction: lightning cannot hurt you.', 18, '#f2e06a');
@@ -181,6 +182,7 @@ export class Reel extends Phaser.Scene {
     const fillH = Math.max(0, s.progress) * (TH - 8);
     g.fillStyle(s.progress < 0.2 ? PAL.rust : s.progress < 0.6 ? PAL.lantern : PAL.reed, 1);
     g.fillRoundedRect(mx + 4, TY + TH - 4 - fillH, 16, fillH, 5);
+    if (p.fireworks) { g.fillStyle(0xdd4650, 1); g.fillRect(mx - 5, TY + TH - 4 - FIREWORK.hitProgress * (TH - 8), 34, 3); } // where a hit takes you
     if (p.lightning) { g.fillStyle(PAL.bone, 0.8); g.fillRect(mx - 3, TY + TH - 4 - 0.1 * (TH - 8), 30, 2); }
 
     // bubble trail behind the fish
@@ -229,6 +231,7 @@ export class Reel extends Phaser.Scene {
     }
     const b = this.boltGfx;
     b.clear();
+    this.drawRockets(b);
     if (s.bolt) {
       const y = toY(s.bolt.y);
       const z = p.bolt;
@@ -246,6 +249,42 @@ export class Reel extends Phaser.Scene {
         b.strokePath();
         b.lineStyle(4, 0xf2e06a, 1); b.strokePath();
       }
+    }
+  }
+
+  // A dashed red line shows the path, then the firework flies along it and bursts on the far side. Drawn in 3-pixel blocks.
+  drawRockets(g) {
+    const Q = 3, colors = [0xff5f7a, 0xffd76a, 0x6fe3ff, 0xb98cff];
+    const x0 = TX - 190, x1 = TX + TW + 190;
+    for (const r of this.s.rockets) {
+      const y = Math.round(toY(r.y) / Q) * Q;
+      const color = colors[Math.floor(r.y * 97) % 4];
+      const from = r.from > 0 ? x0 : x1, to = r.from > 0 ? x1 : x0;
+      const block = (x, dy, w, h, c) => { g.fillStyle(c, 1); g.fillRect(x, y + dy, w, h); };
+      if (r.age < FIREWORK.warn) {
+        const step = Math.floor(this.s.time * 14) % 2 ? 0 : Q * 2;
+        for (let x = x0 + step; x < x1; x += Q * 6) { block(x - Q, -Q * 1.5, Q * 5, Q * 3, 0x0a0d1f); block(x, -Q / 2, Q * 3, Q, 0xff3b4a); }
+        block(r.from > 0 ? x0 - Q * 11 : x1 + Q, -Q * 2, Q * 10, Q * 4, 0x0a0d1f);
+        block(r.from > 0 ? x0 - Q * 10 : x1 + Q * 2, -Q, Q * 8, Q * 2, color);
+        continue;
+      }
+      const k = (r.age - FIREWORK.warn) / FIREWORK.fly;
+      if (r.launched !== true) { r.launched = true; audio.play('cast'); }
+      if (k <= 1) {
+        const x = Math.round((from + (to - from) * k) / Q) * Q;
+        for (let i = 1; i < 12; i++) block(x - r.from * i * Q * 3, ((i * 7) % 3 - 1) * Q, Q * 2, Q, i < 5 ? 0xffd76a : 0xffab3d);
+        block(x - Q * 5, -Q * 2, Q * 10, Q * 4, 0x0a0d1f);
+        block(x - Q * 4, -Q, Q * 8, Q * 2, color);
+      } else {
+        const t = (r.age - FIREWORK.warn - FIREWORK.fly) / 0.5;
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2, d = (12 + 38 * (1 - (1 - t) ** 3)) * (i % 2 ? 1 : 0.7);
+          if (t > 0.6 && i % 3 === 0) continue;
+          g.fillStyle(i % 4 ? color : 0xffffff, 1);
+          g.fillRect(Math.round((to + Math.cos(a) * d) / Q) * Q, Math.round((y + Math.sin(a) * d + t * t * 14) / Q) * Q, Q, Q);
+        }
+      }
+      if (r.hit && !r.felt) { r.felt = true; audio.play('lightning'); this.shakeCam(240, 0.01); }
     }
   }
 

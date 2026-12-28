@@ -10,3 +10,5 @@ tools/sim/out/*
 # the local admin panel is never committed, built or deployed
 admin/
 dist-profile
+# pixel art build output; the finished PNGs live in src/art/px
+art/out/

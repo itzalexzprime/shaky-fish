@@ -374,7 +374,7 @@ export function zoneChange(to, state = store.get()) {
   if (to === 'near') return { ok: true, travelSeconds: currentBoat(state)?.travelSeconds ?? 1.5 };
   const boat = currentBoat(state);
   if (!boat) return { ok: false, reason: 'You need a boat to go out there' };
-  if (conditions().weather === 'storm' && !boat.stormSafe) return { ok: false, reason: 'Too stormy for the rowboat' };
+  if (conditionsHere(state.location).weather === 'storm' && !boat.stormSafe) return { ok: false, reason: 'Too stormy for the rowboat' };
   return { ok: true, travelSeconds: boat.travelSeconds };
 }
 
@@ -564,7 +564,7 @@ export function sailToSpot(spotId) {
   const state = store.get();
   const boat = currentBoat(state);
   if (!boat) return { ok: false, reason: 'You need a boat to go out there' };
-  if (conditions().weather === 'storm' && !boat.stormSafe) return { ok: false, reason: 'Too stormy for the rowboat' };
+  if (conditionsHere(state.location).weather === 'storm' && !boat.stormSafe) return { ok: false, reason: 'Too stormy for the rowboat' };
   store.set({
     location: spot.loc, zone: 'far', spot: spotId,
     visited: state.visited.includes(spot.loc) ? state.visited : [...state.visited, spot.loc],

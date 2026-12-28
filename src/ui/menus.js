@@ -1,11 +1,11 @@
-import { h, fmt, fmtKg } from './dom.js';
+import { h, fmt, fmtKg, typingIn } from './dom.js';
 import { tierLabel } from '../data/fish.js';
 import { magicTab } from './tabs-magic.js';
 import { buyElevatorToken, buyElevatorPass, ELEVATOR } from '../systems/magic.js';
 import { icon } from './svg.js';
 import { icons } from '../art/icons.js';
 import { fish, describeReq } from '../data/fish.js';
-import { rods } from '../data/rods.js';
+import { rods, rodInMode } from '../data/rods.js';
 import { locations, locationById } from '../data/locations.js';
 import { balance } from '../data/balance.js';
 import { store } from '../systems/store.js';
@@ -17,7 +17,7 @@ import { conditions, cap, formatLeft } from '../systems/world.js';
 import { friendPicker } from './tabs-invite.js';
 import { baitPanel, equippedBaitLine, shownBaits } from './baits.js';
 import { cosmeticsView } from './tabs-cosmetics.js';
-import { sellOne, sellAll, sellNullOne, sellNullAll, buyRod, equipRod, rodAccess, travelTo, selectBait, shelfAdd, buyBoat, equipBoat, boatAccess, setZone, locationAccess, climbStairs, SHELF_SIZE } from '../systems/actions.js';
+import { sellOne, sellAll, sellNullOne, sellNullAll, buyRod, equipRod, setRodMode, rodAccess, travelTo, selectBait, shelfAdd, buyBoat, equipBoat, boatAccess, setZone, locationAccess, climbStairs, SHELF_SIZE } from '../systems/actions.js';
 import { boats } from '../data/boats.js';
 import { junkById } from '../data/junk.js';
 import { bookTab } from './tabs-book.js';
@@ -110,6 +110,13 @@ const meter = (label, value, max, suffix = '') => h('div', { class: 'meter' },
   h('span', { class: 'bar' }, h('i', { style: { width: `${Math.min(100, Math.max(3, Math.sqrt(value / max) * 100))}%` } })),
   h('b', {}, `${value}${suffix}`));
 
+// The Firework 2026 Rod: two modes, switched right next to Equip.
+function modeSwitch(r, state) {
+  const now = rodInMode(r, state.rodModes[r.id]).mode;
+  return h('div', { class: 'mode-switch', role: 'group', 'aria-label': 'Mode' }, Object.entries(r.modes).map(([id, m]) =>
+    h('button', { class: `chip-btn strong ${now === id ? 'on' : ''}`, 'aria-pressed': now === id ? 'true' : 'false', onclick: () => setRodMode(r.id, id) }, m.name)));
+}
+
 export function rodCard(r, state) {
     const access = rodAccess(r, state);
     const equipped = state.rod === r.id;
@@ -124,8 +131,10 @@ export function rodCard(r, state) {
     else if (access.kind === 'level' || access.kind === 'locked') action = h('span', { class: 'badge' }, access.reason);
     else if (r.shop === 'null') action = h('button', { class: `btn small null-btn ${access.ok ? '' : 'busy'}`, onclick: () => { const res = buyRod(r.id); toast(res.ok ? `${r.name} bought and equipped` : res.reason); } }, `Buy for ${fmt(r.nullPrice)} N$`);
     else action = h('button', { class: `btn small ${access.ok ? '' : 'busy'}`, onclick: () => { const res = buyRod(r.id); toast(res.ok ? `${r.name} bought and equipped` : res.reason); } }, `Buy for ${fmt(r.price)} D`);
-    const shown = owned ? masteredRod(r, entryOf(r.id)) : r; // a mastered rod shows what its buff makes of it
-    const price = r.unlock ? 'Not for sale' : r.price ? `${fmt(r.price)} D` : 'Free';
+    const inMode = rodInMode(r, state.rodModes[r.id]);
+    const slots = inMode.slots;
+    const shown = owned ? masteredRod(inMode, entryOf(r.id)) : inMode; // a mastered rod shows what its buff makes of it
+    const price = r.unlock ? 'Not for sale' : r.gift ? 'New Year gift' : r.admin ? 'Admin only' : r.price ? `${fmt(r.price)} D` : 'Free';
     return h('div', { class: `rod-card ${equipped ? 'equipped' : ''} ${owned && entryOf(r.id)?.status === 'mastered' ? 'mastered' : ''} ${!owned && !access.ok && access.kind !== 'money' ? 'locked' : ''}` },
       h('div', { class: 'rod-head' }, h('strong', {}, r.name), h('span', { class: 'muted' }, r.unlock ? r.unlock.text : r.friendship ? `Level ${r.friendship.invitedLevel} if invited, ${r.friendship.inviterLevel} if you invited · ${price}` : r.shop === 'null' ? `Any level · ${fmt(r.nullPrice)} N$` : `Level ${r.level} · ${price}`)),
       h('div', { class: 'meters' },
@@ -135,7 +144,7 @@ export function rodCard(r, state) {
       r.friendship && owned ? friendPicker(state) : null,
       equipped ? equippedBaitLine(state) : null,
       owned ? masterySection(r, state) : null,
-      h('div', { class: 'rod-foot' }, h('span', { class: 'muted' }, `${r.slots} mutation ${r.slots === 1 ? 'slot' : 'slots'}`), action));
+      h('div', { class: 'rod-foot' }, h('span', { class: 'muted' }, `${slots} mutation ${slots === 1 ? 'slot' : 'slots'}`), h('div', { class: 'row gap' }, owned && r.modes ? modeSwitch(r, state) : null, action)));
 }
 
 // Event rods are sold (or given) elsewhere, so they appear here only once they are yours.
@@ -245,7 +254,23 @@ function movePill() {
   open.pill.style.transform = `translateX(${on.offsetLeft - 4}px)`;
 }
 
-const ctx = { close: () => closeMenu(), rerender: (reset = false) => render({ animate: reset }) };
+// refresh() is for changes the player did not make (a save, news from the server). It waits while a text box is in use, because
+// rebuilding the screen would throw the box away in the middle of a word. rerender() is for the player's own taps and never waits.
+let pointerDown = false;
+for (const [name, down] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) globalThis.addEventListener?.(name, () => { pointerDown = down; }, true);
+function refresh() {
+  if (!open) return;
+  if (typingIn(open.body)) { open.stale = true; return; }
+  open.stale = false;
+  render({ animate: false });
+}
+// After the box is left, wait for a tap in progress to finish: replacing a button under a finger would lose the tap.
+function refreshLater() {
+  if (!open?.stale) return;
+  setTimeout(() => (pointerDown ? refreshLater() : refresh()), 250);
+}
+
+const ctx = { close: () => closeMenu(), rerender: (reset = false) => render({ animate: reset }), refresh };
 
 function render({ animate = true } = {}) {
   if (!open) return;
@@ -281,7 +306,8 @@ export function openMenu(tab) {
     body);
   document.getElementById('ui').append(veil, el);
   // a sale or purchase refreshes the list in place, without replaying the entrance
-  open = { tab, el, veil, tabs, pill, body, unsub: store.subscribe(() => render({ animate: false })) };
+  open = { tab, el, veil, tabs, pill, body, unsub: store.subscribe(refresh) };
+  body.addEventListener('focusout', refreshLater);
   bus.emit('menu', true);
   render();
   requestAnimationFrame(movePill);

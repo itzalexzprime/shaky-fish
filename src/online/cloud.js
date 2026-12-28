@@ -7,6 +7,7 @@ import { store, incomingProblem, migrate, SAVE_VERSION } from '../systems/store.
 import { signText } from '../systems/integrity.js';
 import { storageKey } from '../systems/storageKey.js';
 import { CLOUD } from '../../shared/link.js';
+import { nullValue } from '../../shared/null.js';
 
 const SYNC = storageKey('shakyfish.sync'); // { rev, mark, sent }
 const OTHER = storageKey('shakyfish.other-game'); // the game not chosen when both devices had played
@@ -26,7 +27,14 @@ function playedDoors(advent = {}) {
     .filter(([, r]) => [r.doors, r.claimed, r.pending].some((x) => Object.keys(x ?? {}).length));
   return runs.length ? Object.fromEntries(runs) : null;
 }
-const markOf = ({ xmas, nullb, hints, friendship, flags, advent, ...progress }) => {
+// NULL fish turn into N$ by themselves when the biome closes, so a fish and the N$ it is worth count as the same thing.
+function settled(p) {
+  const left = (p.bag ?? []).filter((i) => i.nullFish).reduce((n, i) => n + nullValue(i), 0);
+  if (!left) return p;
+  return { ...p, bag: p.bag.filter((i) => !i.nullFish), nullCash: p.nullCash + left, ledger: { ...p.ledger, nullEarned: (p.ledger.nullEarned ?? 0) + left } };
+}
+const markOf = ({ xmas, nullb, hints, friendship, flags, advent, ...raw }) => {
+  const progress = settled(raw);
   const doors = playedDoors(advent);
   return signText(JSON.stringify(doors ? { ...progress, advent: doors } : progress));
 };

@@ -15,5 +15,10 @@ export function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+// Is the player typing in a text box inside this element right now?
+const TEXT_BOX = 'textarea, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"])';
+export const isTextBox = (el) => !!el?.matches?.(TEXT_BOX);
+export const typingIn = (root) => isTextBox(document.activeElement) && root.contains(document.activeElement);
+
 export const fmt = (n) => Math.round(n).toLocaleString('en-US');
 export const fmtKg = (kg) => `${kg >= 100 ? Math.round(kg).toLocaleString('en-US') : kg >= 10 ? kg.toFixed(1) : kg.toFixed(2)} kg`;

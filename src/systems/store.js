@@ -326,6 +326,16 @@ export const store = {
 if (!state.flags.modified) persist(true); // writes the migrated, signed save straight away
 else write();
 
+// The game may be open in two tabs. Each would write its whole save over the other's, so the tab that wrote last (the one just
+// opened or taken over) keeps playing and this one stops writing. ui/integrity.js shows it and offers to play here instead.
+const TAB_KEY = `${KEY}:tab`; // changes whenever a tab opens the game, so the others notice at once
+try { localStorage.setItem(TAB_KEY, `${Date.now()}-${Math.random()}`); } catch { /* storage blocked: nothing is saved anyway */ }
+globalThis.addEventListener?.('storage', (e) => {
+  if ((e.key !== KEY && e.key !== TAB_KEY) || e.newValue === null || frozen) return;
+  frozen = true;
+  bus.emit('other-tab', {});
+});
+
 // Never lose the last moments: flush when the tab is hidden or closed.
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => { if (document.hidden) store.flush(); });

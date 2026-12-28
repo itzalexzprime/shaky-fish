@@ -42,7 +42,17 @@ export function saveStatusRow() {
     modified ? h('button', { class: 'btn small', onclick: () => showModifiedNotice() }, 'Review') : h('span', {}), h('span', {}));
 }
 
+// The save belongs to one tab at a time (see store.js). This one has stopped; a tap takes the game over here.
+function showOtherTab() {
+  const here = h('button', { class: 'btn big', onclick: () => location.reload() }, 'Play here');
+  root().append(h('div', { class: 'veil other-tab' }), h('div', { class: 'modal catch-card other-tab', role: 'dialog', 'aria-label': 'Open in another tab' },
+    h('h2', {}, 'Open in another tab'), h('p', { class: 'center' }, 'Your game continues in the other tab. Nothing is lost.'), here));
+  bus.emit('menu', true);
+  here.focus();
+}
+
 export function initIntegrity() {
+  bus.on('other-tab', showOtherTab);
   bus.on('integrity', (flags) => { if (flags?.modified) showModifiedNotice(); });
   if (store.isModified()) setTimeout(showModifiedNotice, 1500);
   // Re-check every few minutes (not while the tab is hidden).

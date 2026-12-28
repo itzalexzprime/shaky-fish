@@ -90,6 +90,8 @@ export class Lake extends Phaser.Scene {
       bus.on('lab-start', (d) => this.startLab(d)),
       bus.on('titan-start', () => this.startTitan()),
       store.subscribe((s) => {
+        // the save can change again while we are on the way (a background save): that must not start the same trip twice
+        if (this.state === 'travel' && this.heading === `${s.location}/${s.zone}`) return;
         if (s.location !== this.loc) this.travel(s.location);
         else if (s.zone !== this.zone) this.sail(s.zone);
         else if (s.spot !== this.spot) { this.spot = s.spot; if (s.spot) toast('You arrive at the spot'); }
@@ -106,6 +108,7 @@ export class Lake extends Phaser.Scene {
   // Moving to another water: fade out, swap the scenery, fade back in.
   travel(to) {
     if (this.state === 'minigame' || this.state === 'result') return;
+    this.heading = `${to}/${store.get().zone}`;
     this.biteTimer?.remove();
     this.state = 'travel';
     bus.emit('state', this.state);
@@ -127,6 +130,7 @@ export class Lake extends Phaser.Scene {
   // Rowing out to the far zone, or back to the pier. The faster boat takes less time.
   sail(to) {
     if (this.state === 'minigame' || this.state === 'result') return;
+    this.heading = `${this.loc}/${to}`;
     this.biteTimer?.remove();
     this.state = 'travel';
     bus.emit('state', this.state);
@@ -314,7 +318,7 @@ export class Lake extends Phaser.Scene {
       bus.emit('state', this.state);
       bus.emit('minigame', false);
       const claim = await net.claimCatch(hook.token);
-      if (!claim.ok) return this.finishHook(net.claimMessages[claim.error] ?? 'The fish slipped away.');
+      if (!claim.ok) return this.finishHook(net.claimMessages[claim.error] ?? 'The fish slipped away.', { played: true });
       globalLeft = { left: claim.left, plural: f.name + 's' };
     }
     const main = recordCatch(f, rod, { fromGlobal: !!hook, bait: this.bait });
@@ -340,8 +344,9 @@ export class Lake extends Phaser.Scene {
       .then(() => this.reelBackIn());
   }
 
-  finishHook(msg) {
-    onEscape(); // a fish that got away breaks the streak
+  // played: the player reeled it in and only the server said no (a lost connection, someone was faster), so the streak stays
+  finishHook(msg, { played = false } = {}) {
+    if (!played) onEscape(); // a fish that got away breaks the streak
     bus.emit('minigame', false);
     audio.play('lost');
     this.reelBackIn();
