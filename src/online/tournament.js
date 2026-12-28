@@ -101,9 +101,12 @@ function profileNow() {
     level: s.level, title: s.title && s.titles.includes(s.title) ? s.title : null, titles: [...s.titles],
     rarest: s.online.rarest ? claimOf(s.online.rarest) : null,
     shelf: s.shelf.slice(0, 5).map((x) => claimOf(x)),
-    nameColor: s.cosmetics.nameColor, frame: s.cosmetics.frame,
+    nameColor: s.cosmetics.nameColor, frame: s.cosmetics.frame, character: s.cosmetics.character ?? 'base', rod: favouriteRod(s),
+    types: Object.keys(s.book).length, banner: { scene: 'pier', fish: [], photo: false, ...s.cosmetics.banner },
   };
 }
+// The rod shown on my profile: the one I picked, otherwise the one in my hands.
+export const favouriteRod = (s) => (s.ownedRods.includes(s.cosmetics.rod) ? s.cosmetics.rod : s.rod);
 
 async function syncProfile() {
   if (!net.canAct() || Date.now() - lastProfileAt < PROFILE_MIN_MS) return;

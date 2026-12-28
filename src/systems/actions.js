@@ -1,3 +1,4 @@
+import { titleName } from '../../shared/title-names.js';
 import { balance } from '../data/balance.js';
 import { rollMaterialDrops } from './materials.js';
 import { enchantedRod, rollRelicDrops } from './magic.js';
@@ -599,7 +600,7 @@ export function applyAdventExtras(reward) {
   const owned = [...new Set([...s.cosmetics.owned, ...(reward.cosmetics ?? [])])];
   store.set({ bait, titles, skins, cosmetics: { ...s.cosmetics, owned }, title: s.title ?? titles[0] ?? null });
   return [
-    ...(reward.titles ?? []).map((t) => `Title: ${t}`),
+    ...(reward.titles ?? []).map((t) => `Title: ${titleName(t)}`),
     ...(reward.skins ?? []).map((id) => `Rod skin: ${skinNames[id]?.name ?? id}`),
     ...(reward.cosmetics ?? []).map((id) => `${cosmeticById[id]?.name ?? id}`),
     ...Object.entries(reward.bait ?? {}).map(([id, n]) => `${n} ${baitById[id]?.name ?? id}`),

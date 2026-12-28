@@ -15,6 +15,9 @@
     { "tag": "v1", "new_sqlite_classes": ["WorldDO", "TournamentDO", "PlayersDO"] }
   ],
 
+  // Workers AI looks at photo banners before the owner does (banner-check.js). It fits in the free daily allowance: at most 3 pictures per player a day.
+  "ai": { "binding": "AI" },
+
   // Plain settings. Anything in shared/config.js can be overridden here with an UPPER_SNAKE name,
   // for example "HOOK_CHANCE": "0.2" or "ZERO_BEHAVIOR": "restock".
   "vars": {

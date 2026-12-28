@@ -7,6 +7,7 @@ import { balance } from '../data/balance.js';
 import { formatLeft, cap } from '../systems/world.js';
 import { openMenu, closeMenu, menuIsOpen, openEvents, eventsOpen } from './menus.js';
 import { toast, showDaily } from './overlays.js';
+import { titleName } from '../../shared/title-names.js';
 import { whenFree } from './queue.js';
 import { setZone, currentBoat } from '../systems/actions.js';
 import { audio } from '../systems/audio.js';
@@ -226,7 +227,7 @@ export function initHud() {
     castBtn.classList.toggle('ready', st === 'idle');
   });
 
-  bus.on('achievement', (list) => list.forEach((a, i) => setTimeout(() => { toast(`Achievement: ${a.name}${a.title ? ` (title: ${a.title})` : ''} · +${fmt(a.xpGain ?? 0)} XP`); audio.play('achievement'); }, 400 + i * 900)));
+  bus.on('achievement', (list) => list.forEach((a, i) => setTimeout(() => { toast(`Achievement: ${a.name}${a.title ? ` (title: ${titleName(a.title)})` : ''} · +${fmt(a.xpGain ?? 0)} XP`); audio.play('achievement'); }, 400 + i * 900)));
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && menuIsOpen()) closeMenu();

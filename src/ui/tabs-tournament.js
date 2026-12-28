@@ -1,4 +1,5 @@
-import { h, fmt, fmtKg } from './dom.js';
+import { titleName } from '../../shared/title-names.js';
+import { h, raw, fmt, fmtKg } from './dom.js';
 import { icons } from '../art/icons.js';
 import { fishById } from '../data/fish.js';
 import { baitById } from '../data/bait.js';
@@ -17,7 +18,7 @@ import { getIdentity } from '../online/identity.js';
 
 // World tab > Tournament: this week's board, my place, prizes, and last week's podium.
 const baitLine = (bait) => Object.entries(bait ?? {}).map(([id, n]) => `${n} ${baitById[id]?.name ?? id}`).join(', ');
-const prize = (r) => [r.title ? `title ${r.title}` : null, r.skin ? `${skinById[r.skin]?.name ?? r.skin} rod skin` : null, `${fmt(r.money)} D`, baitLine(r.bait)].filter(Boolean).join(' · ');
+const prize = (r) => [r.title ? `title ${titleName(r.title)}` : null, r.skin ? `${skinById[r.skin]?.name ?? r.skin} rod skin` : null, `${fmt(r.money)} D`, baitLine(r.bait)].filter(Boolean).join(' · ');
 
 function catchCell(claim) {
   const f = claim && fishById[claim.fishId];
@@ -28,7 +29,7 @@ function catchCell(claim) {
 function boardRow(row, mineName) {
   return h('div', { class: `board-row ${row.name === mineName ? 'mine' : ''} ${row.rank <= 3 ? `top-${row.rank}` : ''}` },
     h('b', { class: 'rank' }, row.rank),
-    h('div', { class: 'board-name' }, h('strong', { style: row.nameColor ? { color: cosmeticById[row.nameColor]?.css } : null }, row.name), row.title ? h('span', { class: 'muted small' }, row.title) : null, catchCell(row.fish)),
+    h('div', { class: 'board-name' }, h('strong', { style: row.nameColor ? { color: cosmeticById[row.nameColor]?.css } : null }, raw(row.name)), row.title ? h('span', { class: 'muted small' }, titleName(row.title)) : null, catchCell(row.fish)),
     h('strong', { class: 'board-score' }, `${fmt(row.score)} D`));
 }
 

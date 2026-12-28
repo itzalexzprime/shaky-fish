@@ -312,4 +312,5 @@ export function openMenu(tab) {
 }
 
 export const menuIsOpen = () => !!open;
+bus.on('banner', () => { if (open?.tab === 'profile') refresh(); });
 setMenuOpener((tab) => (tab ? openMenu(tab) : closeMenu()));

@@ -1,3 +1,4 @@
+import { titleName } from '../../shared/title-names.js';
 import { h } from './dom.js';
 import { icon } from './svg.js';
 import { bus } from '../systems/bus.js';
@@ -25,7 +26,7 @@ export function rewardLines(door) {
   const r = quests.REWARDS[door];
   return [
     ...(r.server ?? []).map((g) => (g.kind === 'relic' ? `${g.count} ${relicById[g.relicId].name}` : g.kind === 'rod' ? rodById(g.rodId).name : `A ${balance.tiers[g.tier]} Frozen Spikes fish`)),
-    ...(r.titles ?? []).map((t) => `Title "${t}"`),
+    ...(r.titles ?? []).map((t) => `Title "${titleName(t)}"`),
     ...(r.skins ?? []).map((id) => `${skinById[id].name} rod skin`),
     ...(r.cosmetics ?? []).map((id) => cosmeticById[id].name),
     ...Object.entries(r.bait ?? {}).map(([id, n]) => `${n} ${baitById[id].name}`),

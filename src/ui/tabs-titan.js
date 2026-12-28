@@ -1,3 +1,4 @@
+import { titleName } from '../../shared/title-names.js';
 import { h, fmt } from './dom.js';
 import { bus } from '../systems/bus.js';
 import { store } from '../systems/store.js';
@@ -23,7 +24,7 @@ function rewardCard(reward, rerender) {
   return h('div', { class: 'titan-reward' },
     h('div', {},
       h('strong', {}, 'Your reward is ready'),
-      h('span', { class: 'muted' }, `${fmt(reward.money)} D · ${reward.scales} Titan Scales${reward.titles?.length ? ` · ${reward.titles.join(', ')}` : ''}`)),
+      h('span', { class: 'muted' }, `${fmt(reward.money)} D · ${reward.scales} Titan Scales${reward.titles?.length ? ` · ${reward.titles.map(titleName).join(', ')}` : ''}`)),
     claimBtn);
 }
 

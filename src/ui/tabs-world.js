@@ -40,6 +40,7 @@ bus.on('net', refresh);
 bus.on('titan', refresh);
 bus.on('tournament', refresh);
 bus.on('friends', refresh);
+bus.on('banner', refresh);
 bus.on('advent', refresh);
 bus.on('xmas', refresh);
 

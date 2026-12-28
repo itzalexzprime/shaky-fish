@@ -14,6 +14,7 @@ const count = (sql, a) => sql.exec('SELECT COUNT(*) AS n FROM friends WHERE a = 
 const put = (sql, a, b, now) => sql.exec('INSERT INTO friends (a, b, ts) VALUES (?, ?, ?) ON CONFLICT (a, b) DO UPDATE SET hidden = 0', a, b, now);
 const playerRow = (sql, id) => sql.exec('SELECT id, name, flagged, link_code FROM players WHERE id = ?', id).toArray()[0];
 
+export const friendCount = (sql, a) => sql.exec('SELECT COUNT(*) AS n FROM friends f WHERE f.a = ? AND EXISTS (SELECT 1 FROM friends r WHERE r.a = f.b AND r.b = f.a)', a).one().n;
 export const areFriends = (sql, a, b) => has(sql, a, b) && has(sql, b, a);
 
 // The secret half of my friend link. Without it, knowing someone's public code only lets you ask.

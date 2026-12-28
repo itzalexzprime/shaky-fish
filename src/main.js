@@ -3,6 +3,7 @@ import './style.css';
 import './pixel.css';
 import './newyear.css';
 import './social.css';
+import './profile.css';
 import Phaser from 'phaser';
 import { Boot } from './scenes/Boot.js';
 import { Lake } from './scenes/Lake.js';

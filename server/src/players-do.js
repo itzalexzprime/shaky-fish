@@ -4,7 +4,8 @@ import { formatCode, nameSkeleton } from '../../shared/names.js';
 import { maxPlausibleLevel } from '../../shared/friends.js';
 import { rods } from '../../src/data/rods.js';
 import { initLinks, createLink, claimLink, finishLink, linkStatus, cancelLink } from './link-store.js';
-import { initFriends, listFriends, addFriend, removeFriend, hideRequest, importFriends, requestCount } from './friends-store.js';
+import { initFriends, friendCount, listFriends, addFriend, removeFriend, hideRequest, importFriends, requestCount } from './friends-store.js';
+import { initBanners, myBanner, startUpload, storeUpload, removeBanner, publicBanner, reportBanner, listBanners, decideBanner, allowBanners } from './banner-store.js';
 import { initTrades, listTrades, offerTrade, answerTrade, acceptTrade, endTrade, endTradesBetween, ackDeliveries, tradeCount } from './trades-store.js';
 import { initCloud, openCloud, pushCloud, pullCloud } from './cloud-store.js';
 
@@ -49,6 +50,7 @@ export class PlayersDO extends DurableObject {
       initCloud(this.sql);
       initFriends(this.sql);
       initTrades(this.sql);
+      initBanners(this.sql);
     });
   }
 
@@ -65,6 +67,15 @@ export class PlayersDO extends DurableObject {
   tradeAccept(id, trade) { return this.tx(() => acceptTrade(this.sql, id, trade, this.now())); }
   tradeEnd(id, trade) { return this.tx(() => endTrade(this.sql, id, trade, this.now())); }
   tradeAck(id, ids) { return this.tx(() => ackDeliveries(this.sql, id, ids)); }
+  // Photo banners (banner-store.js).
+  bannerMine(id) { return myBanner(this.sql, id, this.now()); }
+  bannerStart(id) { return this.tx(() => startUpload(this.sql, id, this.now())); }
+  bannerStore(id, pixels, checked) { return this.tx(() => storeUpload(this.sql, id, pixels, checked, this.now())); }
+  bannerRemove(id) { return removeBanner(this.sql, id); }
+  bannerReport(id) { return reportBanner(this.sql, id); }
+  bannerList() { return listBanners(this.sql); }
+  bannerDecide(id, kind, ok) { return this.tx(() => decideBanner(this.sql, id, kind, ok)); }
+  bannerAllow(id) { return allowBanners(this.sql, id); }
   now() { return Date.now() + (this.offset ?? 0); }
   devOffset(ms) { this.offset = ms; return { ok: true }; } // test-only
 
@@ -255,7 +266,8 @@ export class PlayersDO extends DurableObject {
   getProfile(id) {
     const row = this.sql.exec('SELECT id, name, profile, profile_ts FROM players WHERE id = ? AND flagged = 0', id).toArray()[0];
     if (!row) return null;
-    return { id: row.id, name: row.name, profile: row.profile ? JSON.parse(row.profile) : null, updatedAt: row.profile_ts };
+    const profile = row.profile ? JSON.parse(row.profile) : null;
+    return { id: row.id, name: row.name, profile, updatedAt: row.profile_ts, friends: friendCount(this.sql, id), photo: profile?.banner?.photo ? publicBanner(this.sql, id) : null };
   }
 
   // test-only (ALLOW_TEST_HOOKS): add playtime so a test does not have to wait an hour
@@ -268,7 +280,7 @@ export class PlayersDO extends DurableObject {
     this.sql.exec('DELETE FROM players');
     this.sql.exec('DELETE FROM links');
     this.sql.exec('DELETE FROM cloud');
-    for (const t of ['friends', 'trades', 'deliveries']) this.sql.exec(`DELETE FROM ${t}`);
+    for (const t of ['friends', 'trades', 'deliveries', 'banners']) this.sql.exec(`DELETE FROM ${t}`);
     this.offset = 0;
     return { ok: true };
   }

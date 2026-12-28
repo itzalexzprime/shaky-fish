@@ -1,3 +1,4 @@
+import { titleName } from '../../shared/title-names.js';
 import { h } from './dom.js';
 import { cosmetics, cosmeticKinds } from '../data/cosmetics.js';
 import { skins } from '../data/achievements.js';
@@ -16,9 +17,9 @@ const section = (title, chips, empty) => h('div', {}, h('h3', { class: 'section'
 export function cosmeticsView(state) {
   const worn = state.cosmetics;
   return h('div', {},
-    section('Titles', state.titles.map((t) => chip(t, state.title === t, () => setTitle(state.title === t ? null : t))), 'Titles come from achievements, quests and the calendar.'),
+    section('Titles', state.titles.map((t) => chip(titleName(t), state.title === t, () => setTitle(state.title === t ? null : t))), 'Titles come from achievements, quests and the calendar.'),
     section('Rod skins', skins.filter((s) => state.skins.includes(s.id)).map((s) => chip(s.name, state.skin === s.id, () => setSkin(state.skin === s.id ? null : s.id))), 'No rod skins yet.'),
-    ...cosmeticKinds.map((k) => h('div', {},
+    ...cosmeticKinds.filter((k) => k.id !== 'frame').map((k) => h('div', {},
       h('h3', { class: 'section' }, k.name),
       h('div', { class: 'chips' }, cosmetics.filter((c) => c.kind === k.id).map((c) => {
         const owned = worn.owned.includes(c.id);

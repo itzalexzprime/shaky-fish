@@ -48,3 +48,6 @@ import funUrl from './px/fun.png';
 import funAtlas from './px/fun.json';
 // the seagull, the buoys and the frenzy splash
 export const funPic = (id, k = 3) => pic(funUrl, funAtlas, funAtlas.frames[`fn_${id}`], k, `fun-pic fn-${id}`);
+import framesUrl from './px/frames.png';
+import framesAtlas from './px/frames.json';
+export const framePic = (id, k = 2) => pic(framesUrl, framesAtlas, framesAtlas.frames[`fr_${id}`], k, 'frame-pic');

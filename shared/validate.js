@@ -5,6 +5,9 @@ import { priceOf } from '../src/systems/roll.js';
 import { KNOWN_TITLES } from './titles.js';
 import { rods } from '../src/data/rods.js';
 import { cosmeticOf } from '../src/data/cosmetics.js';
+import { frameById } from '../src/data/frames.js';
+import { characterById } from '../src/data/characters.js';
+import { BANNER, sceneById } from './banner.js';
 
 // The server cannot see how a catch was rolled, but it can check that what a client claims is possible:
 // a real fish, a weight inside its range, valid mutations, and the right price for them.
@@ -74,6 +77,13 @@ export function validateProfile(p) {
     shelf.push({ ...r.claim, price: r.price });
   }
   const nameColor = cosmeticOf('nameColor', p.nameColor);
-  const frame = cosmeticOf('frame', p.frame);
-  return { ok: true, profile: { level, title, titles, rarest, shelf, ...(nameColor ? { nameColor } : {}), ...(frame ? { frame } : {}) } };
+  const known = (map, id) => (typeof id === 'string' && Object.hasOwn(map, id) ? id : null);
+  const frame = known(frameById, p.frame) ?? cosmeticOf('frame', p.frame);
+  // the parts added for New Year 2026: an older game does not send them, and anything unknown is simply left out
+  const character = known(characterById, p.character);
+  const rod = known(ROD_SLOTS, p.rod);
+  const types = Number.isInteger(p.types) && p.types >= 0 && p.types <= Object.keys(fishById).length ? p.types : null;
+  const scene = known(sceneById, p.banner?.scene);
+  const banner = scene ? { scene, fish: (Array.isArray(p.banner.fish) ? p.banner.fish : []).slice(0, BANNER.fish).filter((id) => known(fishById, id)), photo: p.banner.photo === true } : null;
+  return { ok: true, profile: { level, title, titles, rarest, shelf, ...(nameColor ? { nameColor } : {}), ...(frame ? { frame } : {}), ...(character ? { character } : {}), ...(rod ? { rod } : {}), ...(types !== null ? { types } : {}), ...(banner ? { banner } : {}) } };
 }

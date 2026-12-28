@@ -1,6 +1,8 @@
 import { readConfig } from '../../shared/config.js';
 import { validateName, formatCode, parseCode, SEARCH_RE } from '../../shared/names.js';
 import { LINK_CODE_RE, FRIENDS } from '../../shared/friends.js';
+import { BANNER, isPixels } from '../../shared/banner.js';
+import { checkBanner, setFakeVerdict } from './banner-check.js';
 import { TRADE_KEY_RE } from '../../shared/trades.js';
 import { CLOUD, parseLink } from '../../shared/link.js';
 import { validateCatch, validateProfile, HARD_REASONS } from '../../shared/validate.js';
@@ -270,7 +272,7 @@ const ROUTES = [
     if (!id) throw new HttpError(400, 'bad_code');
     const row = await players(env).getProfile(id);
     if (!row) throw new HttpError(404, 'no_such_player');
-    return json({ id: row.id, code: formatCode(row.id), name: row.name, profile: row.profile, updatedAt: row.updatedAt });
+    return json({ id: row.id, code: formatCode(row.id), name: row.name, profile: row.profile, updatedAt: row.updatedAt, friends: row.friends, photo: row.photo });
   } },
 
   // everything about me that changes slowly: pending rewards and my part in the current fight
@@ -304,6 +306,31 @@ const ROUTES = [
     limit(`ny:${key.id}`, 6, 0.2);
     if (await isFlagged(env, key.id)) throw new HttpError(403, 'flagged');
     return done(await world(env).nyWish(key.id, { rodId: body.rodId, enchants: body.enchants }), 409);
+  } },
+
+  // ---- photo banners (see banner-store.js): checked here, shown to nobody else until the owner says yes ----
+  { method: 'GET', path: '/api/banner', auth: 'player', run: async ({ env, player }) => json(await players(env).bannerMine(player.id)) },
+  { method: 'POST', path: '/api/banner', auth: 'player', maxBody: BANNER.w * BANNER.h + 200, run: async ({ env, player, body }) => {
+    if (!isPixels(body.pixels)) throw new HttpError(400, 'bad_picture');
+    const start = await players(env).bannerStart(player.id);
+    if (start.error) return done(start, 409);
+    const verdict = await checkBanner(env, body.pixels);
+    if (verdict === 'unsafe') throw new HttpError(409, 'refused'); // nothing is kept
+    return done(await players(env).bannerStore(player.id, body.pixels, verdict === 'safe'), 409);
+  } },
+  { method: 'POST', path: '/api/banner/remove', auth: 'player', run: async ({ env, player }) => json(await players(env).bannerRemove(player.id)) },
+  { method: 'POST', path: '/api/banner/report', auth: 'player', run: async ({ env, player, body }) => {
+    limit(`br:${player.id}`, 5, 1 / 600);
+    return done(await players(env).bannerReport(codeOf(body)));
+  } },
+  { method: 'GET', path: '/api/admin/banners', auth: 'admin', run: async ({ env }) => json(await players(env).bannerList()) },
+  { method: 'POST', path: '/api/admin/banners', auth: 'admin', run: async ({ env, body, ip }) => {
+    const id = codeOf(body), kind = body.kind === 'reported' ? 'reported' : 'new';
+    if (body.allow === true) { await world(env).adminAudit('banner.allow', { id }, ip); return done(await players(env).bannerAllow(id)); }
+    if (typeof body.ok !== 'boolean') throw new HttpError(400, 'bad_answer');
+    const res = await players(env).bannerDecide(id, kind, body.ok);
+    if (!res.error) await world(env).adminAudit(body.ok ? 'banner.yes' : 'banner.no', { id, kind }, ip);
+    return done(res, 409);
   } },
 
   // ---- friends (see friends-store.js) ----
@@ -442,7 +469,9 @@ const ROUTES = [
   { method: 'POST', path: '/api/dev/null-chance', auth: 'dev', run: async ({ env, body }) => json(await world(env).devNullChance(Number(body.p))) },
   { method: 'POST', path: '/api/dev/boss-hp', auth: 'dev', run: async ({ env, body }) => json(await world(env).devBossHp(Number(body.hp))) },
   { method: 'POST', path: '/api/dev/wake', auth: 'dev', run: async ({ env, body }) => json(await world(env).devWake(Number(body.value))) },
+  { method: 'POST', path: '/api/dev/banner-check', auth: 'dev', run: async ({ body }) => { setFakeVerdict(body.verdict ?? null); return json({ ok: true }); } },
   { method: 'POST', path: '/api/dev/reset', auth: 'dev', run: async ({ env }) => {
+    setFakeVerdict(null);
     nameCache.clear();
     buckets.clear();
     adminFails.clear();

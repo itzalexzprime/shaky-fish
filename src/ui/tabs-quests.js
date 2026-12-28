@@ -1,3 +1,4 @@
+import { titleName } from '../../shared/title-names.js';
 import { h, fmt } from './dom.js';
 import { npcs, quests } from '../data/quests.js';
 import { baitById } from '../data/bait.js';
@@ -7,7 +8,7 @@ import { toast } from './overlays.js';
 import { audio } from '../systems/audio.js';
 import { npcPortrait } from './portraits.js';
 
-const rewardText = (r) => [r.money ? `${fmt(r.money)} D` : null, ...Object.entries(r.bait ?? {}).map(([id, n]) => `${n} ${baitById[id].name}`), r.title ? `title "${r.title}"` : null].filter(Boolean).join(' · ');
+const rewardText = (r) => [r.money ? `${fmt(r.money)} D` : null, ...Object.entries(r.bait ?? {}).map(([id, n]) => `${n} ${baitById[id].name}`), r.title ? `title "${titleName(r.title)}"` : null].filter(Boolean).join(' · ');
 
 export function questsTab(state, ctx) {
   const npc = npcs.find((n) => n.loc === (locationById(state.location).npcLoc ?? state.location)) ?? npcs[0];

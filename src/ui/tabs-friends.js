@@ -1,9 +1,10 @@
-import { cosmeticById } from '../data/cosmetics.js';
+import { profileCard } from './profile-card.js';
+import { titleName } from '../../shared/title-names.js';
+import * as banner from '../online/banner.js';
 import { h, fmt, fmtKg, setText, raw } from './dom.js';
 import { icon } from './svg.js';
 import { icons } from '../art/icons.js';
 import { fishById } from '../data/fish.js';
-import { balance } from '../data/balance.js';
 import { displayName } from '../systems/roll.js';
 import { store } from '../systems/store.js';
 import { parseCode, SEARCH_RE } from '../../shared/names.js';
@@ -48,15 +49,16 @@ export async function showProfile(code) {
   const prof = p.profile;
   const mine = p.code === friendCode();
   const isFriend = store.get().friends.some((f) => f.id === p.id);
+  const report = h('button', { class: 'btn ghost small', onclick: async () => { report.disabled = true; toast((await banner.report(p.id)) ? 'Reported. Nobody sees this picture until it was checked' : 'Could not reach the server right now.'); } }, 'Report this photo');
   body.replaceChildren(
-    h('div', { class: 'profile-head' },
-      h('div', { class: 'profile-name', style: prof?.frame ? { borderLeft: `4px solid ${cosmeticById[prof.frame]?.css}`, paddingLeft: '8px' } : null }, h('strong', { style: prof?.nameColor ? { color: cosmeticById[prof.nameColor]?.css } : null }, prof?.title ? `${p.name}, ${prof.title}` : p.name), h('span', { class: 'muted' }, prof ? `Level ${prof.level} of ${balance.xp.maxLevel}` : 'Has not shared a profile yet'), h('span', { class: 'muted small' }, p.code)),
-      !mine && !isFriend ? h('button', { class: 'btn small', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; const r = await friends.add(p.id); if (!r.ok) b.disabled = false; toast(r.ok ? (r.mutual ? 'You are friends now' : 'Request sent. They need to say yes') : r.reason); } }, 'Add friend') : null),
+    profileCard({ name: p.name, title: prof?.title, level: prof?.level ?? 1, types: prof?.types, friends: p.friends, rod: prof?.rod, character: prof?.character, frame: prof?.frame, nameColor: prof?.nameColor, banner: prof?.banner, photo: p.photo },
+      { action: !mine && !isFriend ? h('button', { class: 'btn small go', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; const r = await friends.add(p.id); if (!r.ok) b.disabled = false; toast(r.ok ? (r.mutual ? 'You are friends now' : 'Request sent. They need to say yes') : r.reason); } }, 'Add friend') : null }),
     prof ? h('div', {},
-      prof.titles.length ? h('div', { class: 'chips' }, prof.titles.map((t) => h('span', { class: 'badge' }, t))) : null,
-      prof.rarest ? h('div', {}, h('h3', { class: 'section' }, 'Rarest catch'), h('div', { class: 'shelf' }, catchCard(prof.rarest))) : null,
       h('h3', { class: 'section' }, 'Trophy shelf'),
-      prof.shelf.length ? h('div', { class: 'shelf' }, prof.shelf.map((c) => catchCard(c))) : h('p', { class: 'muted' }, 'Nothing on the shelf yet.')) : null);
+      prof.shelf.length ? h('div', { class: 'shelf' }, prof.shelf.map((c) => catchCard(c))) : h('p', { class: 'muted' }, 'Nothing on the shelf yet.'),
+      prof.rarest ? h('div', {}, h('h3', { class: 'section' }, 'Rarest catch'), h('div', { class: 'shelf' }, catchCard(prof.rarest))) : null,
+      prof.titles.length ? h('div', {}, h('h3', { class: 'section' }, 'Titles'), h('div', { class: 'chips' }, prof.titles.map((x) => h('span', { class: 'badge' }, titleName(x))))) : null,
+      p.photo && !mine ? report : null) : null);
 }
 
 // My link: one tap to share it. On phones the share sheet opens, elsewhere it is copied.

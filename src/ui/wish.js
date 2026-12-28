@@ -1,3 +1,4 @@
+import { titleName } from '../../shared/title-names.js';
 import { h, fmt, setText } from './dom.js';
 import { toast } from './overlays.js';
 import { registerWorldView } from './tabs-world.js';
@@ -101,7 +102,7 @@ function showGift() {
   const msg = h('p', { class: 'muted center', role: 'status' }, '');
   const card = h('div', { class: 'modal catch-card daily', role: 'dialog', 'aria-label': 'A New Year gift' },
     h('h2', {}, 'Happy New Year!'), h('div', { class: 'hero-wrap gift' }, rodPic('firework2026', 3)),
-    h('p', { class: 'price big' }, `${fmt(NEWYEAR.gift.money)} D`), h('p', { class: 'center' }, `${rod.name}, only this New Year`), h('p', { class: 'muted center' }, `And the title "${NEWYEAR.gift.title}" for your profile`),
+    h('p', { class: 'price big' }, `${fmt(NEWYEAR.gift.money)} D`), h('p', { class: 'center' }, `${rod.name}, only this New Year`), h('p', { class: 'muted center' }, `And the title "${titleName(NEWYEAR.gift.title)}" for your profile`),
     msg, take, h('button', { class: 'btn ghost', onclick: shut }, 'Later'));
   bus.emit('menu', true);
   document.getElementById('ui').append(veil, card);
