@@ -1,3 +1,4 @@
+import { tr } from '../systems/lang.js';
 import Phaser from 'phaser';
 import { S } from '../art/scale.js';
 import { frameCamera } from '../art/view.js';
@@ -31,8 +32,8 @@ export class Shake extends Phaser.Scene {
     this.last = null;
 
     this.add.rectangle(W / 2, H / 2, W * 4, H * 4, 0x0a0d1f, 0.55);
-    this.add.text(W / 2, 46, 'Shake it!', { fontFamily: FONT_HEAD, fontSize: '40px', color: '#f2b84b', fontStyle: '500' }).setOrigin(0.5);
-    this.add.text(W / 2, 86, 'Tap each disc before its ring closes', { fontFamily: FONT_HEAD, fontSize: '17px', color: '#ede9e0', align: 'center', wordWrap: { width: this.box.w - 40 } }).setOrigin(0.5);
+    this.add.text(W / 2, 46, tr('Shake it!'), { fontFamily: FONT_HEAD, fontSize: '40px', color: '#f2b84b', fontStyle: '500' }).setOrigin(0.5);
+    this.add.text(W / 2, 86, tr('Tap each disc before its ring closes'), { fontFamily: FONT_HEAD, fontSize: '17px', color: '#ede9e0', align: 'center', wordWrap: { width: this.box.w - 40 } }).setOrigin(0.5);
     this.pips = this.add.graphics();
     this.drawPips();
     this.target = null;

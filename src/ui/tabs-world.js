@@ -64,8 +64,10 @@ function buildNameForm() {
   return h('div', { class: 'name-form' }, h('div', { class: 'row gap' }, input, save), msg);
 }
 
+// Shown only when something is wrong or a name is missing: on a phone every line counts.
 function connectionBar() {
   const st = net.getStatus();
+  if (st === 'online' && hasName()) return null;
   const id = getIdentity();
   const note = st === 'locked' ? 'Your save was changed outside the game, so the leaderboards, tournament, global fish, Sea Titan and profiles are off. Restore the backup in Settings to turn them back on.'
     : st === 'online' ? (hasName() ? `Playing as ${id.name}` : 'Choose a name to join in')
@@ -145,7 +147,7 @@ function seaMapView(state) {
       g.append(t);
     }
     const label = document.createElementNS(ns, 'text');
-    label.setAttribute('x', sp.x); label.setAttribute('y', sp.y + 7); label.setAttribute('text-anchor', 'middle'); label.setAttribute('font-size', 2.8); label.setAttribute('fill', '#1b2b36');
+    label.setAttribute('x', sp.x); label.setAttribute('y', sp.y + 7); label.setAttribute('text-anchor', 'middle'); label.setAttribute('font-size', 3.3); label.setAttribute('fill', '#1b2b36');
     setText(label, sp.name);
     g.append(label);
     svg.append(g);

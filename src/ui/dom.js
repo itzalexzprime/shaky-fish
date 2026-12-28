@@ -41,4 +41,6 @@ export const isTextBox = (el) => !!el?.matches?.(TEXT_BOX);
 export const typingIn = (root) => isTextBox(document.activeElement) && root.contains(document.activeElement);
 
 export const fmt = (n) => Math.round(n).toLocaleString('en-US');
+// For the money box, where a billion must fit: 12.3M, 5.04B
+export const fmtShort = (n) => { for (const [size, letter] of [[1e12, 'T'], [1e9, 'B'], [1e6, 'M']]) if (n >= size * (letter === 'M' ? 10 : 1)) return `${(Math.floor((n / size) * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: n / size >= 100 ? 0 : n / size >= 10 ? 1 : 2 })}${letter}`; return fmt(n); };
 export const fmtKg = (kg) => `${kg >= 100 ? Math.round(kg).toLocaleString('en-US') : kg >= 10 ? kg.toFixed(1) : kg.toFixed(2)} kg`;

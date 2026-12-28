@@ -1,3 +1,4 @@
+import { langSwitch } from './langswitch.js';
 import { h, setText } from './dom.js';
 import { settings } from '../systems/settings.js';
 import { audio } from '../systems/audio.js';
@@ -19,6 +20,7 @@ const slider = (label, hint, key, min, max, step, fmt) => {
 export function settingsTab(_state, ctx) {
   const muted = h('input', { type: 'checkbox', checked: settings.get().muted, 'aria-label': 'Mute all sound', onchange: (e) => { settings.set({ muted: e.target.checked }); } });
   return h('div', { class: 'settings' },
+    h('div', { class: 'setting lang-row' }, h('strong', {}, 'Language'), langSwitch()),
     h('h3', { class: 'section first' }, 'Sound'),
     h('label', { class: 'setting' }, h('div', {}, h('strong', {}, 'Mute everything'), h('span', { class: 'muted small' }, 'Music and sound effects')), muted, h('span', {})),
     slider('Music', 'Changes with the place, the season and the hour', 'music', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`),

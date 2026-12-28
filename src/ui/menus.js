@@ -295,7 +295,7 @@ export function openMenu(tab) {
   if (open) { open.unsub(); open.el.remove(); open.veil.remove(); open = null; }
   const veil = h('div', { class: 'veil', onclick: closeMenu });
   const pill = h('span', { class: 'tab-pill' });
-  const tabs = h('div', { class: 'tabs', role: 'tablist' }, groupOf(tab).map((id) =>
+  const tabs = h('div', { class: `tabs ${groupOf(tab).length > 4 ? 'many' : ''}`, role: 'tablist' }, groupOf(tab).map((id) =>
     h('button', { class: `tab ${viewDot(id) ? 'has-dot' : ''}`, 'data-tab': id, role: 'tab', onclick: () => { open.tab = id; render(); } }, icon(TABS[id][2], 32), h('span', {}, TABS[id][0]))));
   const body = h('div', { class: 'menu-body' });
   const el = h('div', { class: 'modal menu', role: 'dialog' },

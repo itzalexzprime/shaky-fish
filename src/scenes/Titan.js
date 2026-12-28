@@ -1,3 +1,4 @@
+import { tr } from '../systems/lang.js';
 import Phaser from 'phaser';
 import { isHeld, clearHold } from '../systems/hold.js';
 import { S } from '../art/scale.js';
@@ -63,10 +64,10 @@ export class Titan extends Phaser.Scene {
     this.boltGfx = this.add.graphics().setDepth(6);
 
     const style = (size, color, extra = {}) => ({ fontFamily: FONT_HEAD, fontSize: `${size}px`, color, ...extra });
-    this.title = this.add.text(W / 2, 26, 'The Sea Titan', style(30, '#ede9e0', { fontStyle: '500' })).setOrigin(0.5, 0).setDepth(8);
+    this.title = this.add.text(W / 2, 26, tr('The Sea Titan'), style(30, '#ede9e0', { fontStyle: '500' })).setOrigin(0.5, 0).setDepth(8);
     this.hpText = this.add.text(W / 2, 76, '', style(18, '#ede9e0')).setOrigin(0.5, 0).setDepth(8);
     this.note = this.add.text(TX + TW / 2, TY - 20, '', style(22, '#ffffff', { stroke: '#1f3b4d', strokeThickness: 5 })).setOrigin(0.5).setDepth(8);
-    this.help = this.add.text(40, 150, 'Hold to lift the bar.\nKeep the Titan\'s eye inside it to land a strike.\n\nEvery strike is 100 damage for everyone.', style(17, '#cfd8d3', { lineSpacing: 6, wordWrap: { width: 250 } })).setDepth(8);
+    this.help = this.add.text(40, 150, tr('Hold to lift the bar.\nKeep the Titan\'s eye inside it to land a strike.\n\nEvery strike is 100 damage for everyone.'), style(17, '#cfd8d3', { lineSpacing: 6, wordWrap: { width: 250 } })).setDepth(8);
     this.mine = this.add.text(40, 370, '', style(20, '#f2b84b', { lineSpacing: 6 })).setDepth(8);
     this.board = this.add.text(640, 150, '', style(18, '#ede9e0', { lineSpacing: 8 })).setDepth(8);
     this.banner = this.add.text(W / 2, H / 2, '', style(46, '#f2b84b', { fontStyle: '500', stroke: '#1f3b4d', strokeThickness: 8, align: 'center', wordWrap: { width: 820 } })).setOrigin(0.5).setDepth(10);
@@ -74,7 +75,7 @@ export class Titan extends Phaser.Scene {
     this.floatText = this.add.text(0, 0, '', style(26, '#f2b84b', { stroke: '#1f3b4d', strokeThickness: 4 })).setDepth(9).setVisible(false);
     this.beat = 0;
 
-    this.leave = this.add.text(W - 24, 26, 'Leave', style(20, '#ede9e0', { backgroundColor: '#1f3b4d', padding: { x: 14, y: 8 } })).setOrigin(1, 0).setDepth(12).setInteractive({ useHandCursor: true });
+    this.leave = this.add.text(W - 24, 26, tr('Leave'), style(20, '#ede9e0', { backgroundColor: '#1f3b4d', padding: { x: 14, y: 8 } })).setOrigin(1, 0).setDepth(12).setInteractive({ useHandCursor: true });
     this.leave.on('pointerdown', (p, x, y, e) => { e?.stopPropagation?.(); this.end('left'); });
 
     this.keys = this.input.keyboard.addKeys({ space: 'SPACE', up: 'UP', w: 'W', esc: 'ESC' });
@@ -140,7 +141,7 @@ export class Titan extends Phaser.Scene {
     this.strikes += 1;
     this.moveIdx += 1;
     this.stagger = 0.8;
-    this.banner.setText('Strike!').setColor('#f2b84b').setScale(0.7);
+    this.banner.setText(tr('Strike!')).setColor('#f2b84b').setScale(0.7);
     this.tweens.add({ targets: this.banner, scale: 1, duration: 200, ease: 'Back.Out' });
     this.shakeCam(320, 0.012);
     audio.play('hit');
@@ -164,7 +165,7 @@ export class Titan extends Phaser.Scene {
 
   shakenOff() {
     this.stagger = 1.2;
-    this.banner.setText('The Titan shook you off').setColor('#e9806a').setScale(1);
+    this.banner.setText(tr('The Titan shook you off')).setColor('#e9806a').setScale(1);
     this.shakeCam(260, 0.008);
     audio.play('lost');
   }
@@ -187,9 +188,9 @@ export class Titan extends Phaser.Scene {
     this.hpShown += (hpPct - this.hpShown) * Math.min(1, dt * 6);
     g.fillStyle(0x000000, 0.4); g.fillRoundedRect(W / 2 - 300, 60, 600, 12, 6);
     g.fillStyle(PAL.rust, 1); g.fillRoundedRect(W / 2 - 300, 60, Math.max(0, 600 * this.hpShown), 12, 6);
-    this.hpText.setText(boss ? `${Math.max(0, boss.hp).toLocaleString('en-US')} / ${boss.maxHp.toLocaleString('en-US')} health` : 'Finding the Titan…');
-    this.mine.setText(`Your damage\n${this.myDamage.toLocaleString('en-US')}\nStrikes landed: ${this.strikes}`);
-    this.board.setText(boss?.top?.length ? ['Top damage', ...boss.top.map((t, i) => `${i + 1}. ${t.name}  ${t.damage.toLocaleString('en-US')}`), '', `${boss.joined ?? 0} fighting`].join('\n') : '');
+    this.hpText.setText(tr(boss ? `${Math.max(0, boss.hp).toLocaleString('en-US')} / ${boss.maxHp.toLocaleString('en-US')} health` : 'Finding the Titan…'));
+    this.mine.setText(tr(`Your damage\n${this.myDamage.toLocaleString('en-US')}\nStrikes landed: ${this.strikes}`));
+    this.board.setText(boss?.top?.length ? [tr('Top damage'), ...boss.top.map((t, i) => `${i + 1}. ${t.name}  ${t.damage.toLocaleString('en-US')}`), '', tr(`${boss.joined ?? 0} fighting`)].join('\n') : '');
 
     // track
     const flipOn = s.flip.phase === 'on', flipWarn = s.flip.phase === 'warn';
@@ -229,7 +230,7 @@ export class Titan extends Phaser.Scene {
     g.fillStyle(0xf2b84b, s.fade); g.fillCircle(TX + TW / 2, fy, 20);
     g.fillStyle(0x0b1a24, s.fade); g.fillEllipse(TX + TW / 2, fy, 7, 28);
 
-    this.note.setText(frzOn ? 'Frozen!' : frzWarn ? 'Freezing…' : flipOn ? 'Flipped!' : flipWarn ? 'Flipping…' : p.lightning ? 'Dodge the lightning' : '');
+    this.note.setText(tr(frzOn ? 'Frozen!' : frzWarn ? 'Freezing…' : flipOn ? 'Flipped!' : flipWarn ? 'Flipping…' : p.lightning ? 'Dodge the lightning' : ''));
 
     // lightning
     if (s.bolt?.struck && this.lastStruck !== s.bolt) {
@@ -256,7 +257,7 @@ export class Titan extends Phaser.Scene {
     this.floaters.forEach((f) => { f.life -= dt * 1.2; f.y -= dt * 40; });
     const top = this.floaters[this.floaters.length - 1];
     this.floatText.setVisible(!!top);
-    if (top) this.floatText.setText(top.text).setPosition(top.x + 40, top.y).setAlpha(Math.max(0, top.life));
+    if (top) this.floatText.setText(tr(top.text)).setPosition(top.x + 40, top.y).setAlpha(Math.max(0, top.life));
   }
 
   end(reason) {
@@ -270,7 +271,7 @@ export class Titan extends Phaser.Scene {
       offline: 'Lost the connection to the world.',
       left: 'You left the fight.',
     }[reason] ?? 'The fight is over.';
-    this.banner.setText(text).setColor(reason === 'defeated' ? '#f2b84b' : '#ede9e0').setScale(0.8);
+    this.banner.setText(tr(text)).setColor(reason === 'defeated' ? '#f2b84b' : '#ede9e0').setScale(0.8);
     this.tweens.add({ targets: this.banner, scale: 1, duration: 240, ease: 'Back.Out' });
     if (reason === 'defeated') audio.play('rare');
     this.time.delayedCall(reason === 'left' ? 350 : 3200, () => {

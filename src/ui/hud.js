@@ -1,4 +1,4 @@
-import { h, fmt, isTextBox, setText } from './dom.js';
+import { h, fmt, fmtShort, isTextBox, setText } from './dom.js';
 import { icon } from './svg.js';
 import { store } from '../systems/store.js';
 import { bus } from '../systems/bus.js';
@@ -9,6 +9,7 @@ import { openMenu, closeMenu, menuIsOpen, openEvents, eventsOpen } from './menus
 import { toast, showDaily } from './overlays.js';
 import { titleName } from '../../shared/title-names.js';
 import { whenFree } from './queue.js';
+import { getLang, onLang } from '../systems/lang.js';
 import { setZone, currentBoat } from '../systems/actions.js';
 import { audio } from '../systems/audio.js';
 import { baitIcon } from './baits.js';
@@ -44,6 +45,10 @@ function segment(tip) {
 
 export function initHud() {
   const ui = document.getElementById('ui');
+  setText(document.getElementById('rotate'), 'Turn your phone sideways to fish');
+  const speak = () => { document.documentElement.lang = getLang(); };
+  onLang(speak);
+  speak();
 
   // the plate: level, name, rod, money and XP. It opens the profile
   const levelBadge = h('span', { class: 'lvl' });
@@ -134,12 +139,12 @@ export function initHud() {
     const tick = (now) => {
       const k = Math.min(1, (now - start) / dur);
       shown = from + (target - from) * (1 - Math.pow(1 - k, 3));
-      setText(money, fmt(shown));
+      setText(money, fmtShort(shown));
       if (k < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
   };
-  setText(money, fmt(shown));
+  setText(money, fmtShort(shown));
 
   let lastLevel = store.get().level;
   let lastMoney = store.get().money;
@@ -159,7 +164,7 @@ export function initHud() {
     xpFill.style.width = `${s.level >= balance.xp.maxLevel ? 100 : Math.min(100, (s.xp / need) * 100)}%`;
     if (s.money !== lastMoney) {
       if (s.money > lastMoney) {
-        const gain = h('span', { class: 'float-gain' }, `+${fmt(s.money - lastMoney)} D`);
+        const gain = h('span', { class: 'float-gain' }, `+${fmtShort(s.money - lastMoney)} D`);
         moneyWrap.append(gain);
         setTimeout(() => gain.remove(), 1300);
         money.classList.remove('bump'); void money.offsetWidth; money.classList.add('bump');
@@ -184,7 +189,7 @@ export function initHud() {
     const here = inNull(store.get());
     nullWrap.hidden = !here;
     nullShopBtn.hidden = !here;
-    setText(nullMoney, fmt(store.get().nullCash));
+    setText(nullMoney, fmtShort(store.get().nullCash));
   };
   bus.on('nullb', paintNull);
   store.subscribe(paintNull);

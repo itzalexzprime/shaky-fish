@@ -141,3 +141,9 @@ h3.section { font: 16px/22px var(--head); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 .player-pic { width: 81px; background: #1a416e; } .avatar { width: 81px; height: auto; }
+
+/* Five tabs on a small phone: smaller pictures, so the last one is not cut off. */
+@media (max-width: 900px) { .tabs.many { gap: 9px; } .tabs.many .tab { padding: 4px 9px 7px 7px; gap: 5px; font-size: 13px; } .tabs.many .pxi { zoom: 0.5; } }
+@media (max-width: 700px) { .tabs.many { gap: 7px; } .tabs.many .tab { padding: 4px 6px 7px; } .tabs.many .pxi { display: none; } }
+.setting.lang-row { display: flex; justify-content: space-between; gap: 12px; } .lang-row .lang-switch { flex: none; }
+.relic small { font-size: 12px; line-height: 16px; }

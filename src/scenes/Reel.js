@@ -1,3 +1,4 @@
+import { tr } from '../systems/lang.js';
 import Phaser from 'phaser';
 import { isHeld, clearHold } from '../systems/hold.js';
 import { tierLabel } from '../data/fish.js';
@@ -55,7 +56,7 @@ export class Reel extends Phaser.Scene {
     // one column of text, each line placed under the one before it
     let y = 64;
     const line = (t, size, color, gap = 12, extra = {}) => {
-      const o = this.add.text(56, y, t, { fontFamily: FONT_HEAD, fontSize: `${size * 0.85}px`, color, wordWrap: { width: 340 }, lineSpacing: 4, ...extra });
+      const o = this.add.text(56, y, tr(t), { fontFamily: FONT_HEAD, fontSize: `${size * 0.85}px`, color, wordWrap: { width: 340 }, lineSpacing: 4, ...extra });
       y += o.height + gap;
       return o;
     };
@@ -90,7 +91,7 @@ export class Reel extends Phaser.Scene {
   makeSwapButton() {
     const bx = W - 190, by = H - 76; // tall enough for a thumb: about 44 px on a phone held sideways
     this.swapBg = this.add.rectangle(bx, by, 270, 68, 0x1b1f3a, 0.94).setStrokeStyle(3, 0x9fe4ff).setDepth(9).setInteractive({ useHandCursor: true });
-    this.swapLabel = this.add.text(bx, by, 'NULL: swap fish (N)', { fontFamily: FONT_HEAD, fontSize: '22px', color: '#9fe4ff' }).setOrigin(0.5).setDepth(10);
+    this.swapLabel = this.add.text(bx, by, tr('NULL: swap fish (N)'), { fontFamily: FONT_HEAD, fontSize: '22px', color: '#9fe4ff' }).setOrigin(0.5).setDepth(10);
     this.swapBg.on('pointerdown', () => this.useSwap());
     this.keys.n.on('down', () => this.useSwap());
   }
@@ -98,19 +99,19 @@ export class Reel extends Phaser.Scene {
   useSwap() {
     if (this.ended || this.swapUsed || !this.canSwap) return;
     const next = this.swapFn?.(this.fishDef);
-    if (!next) { this.swapLabel.setText('Nothing answered'); return; }
+    if (!next) { this.swapLabel.setText(tr('Nothing answered')); return; }
     this.swapUsed = true;
     this.fishDef = next;
     const r = swapReel(this.s, this.stats, next, this.overrides);
     this.p = r.p;
     this.s = r.s;
     this.fishImg.setTexture(`fish_${next.id}`);
-    this.titleLine.setText(`${tierLabel(next)} fish on the line`);
+    this.titleLine.setText(tr(`${tierLabel(next)} fish on the line`));
     this.warnLine?.destroy();
     const w = this.warnings[this.p.behavior];
-    this.warnLine = w ? this.add.text(56, this.warnY, w[0], { fontFamily: FONT_HEAD, fontSize: '22px', color: w[1], fontStyle: '500' }) : null;
+    this.warnLine = w ? this.add.text(56, this.warnY, tr(w[0]), { fontFamily: FONT_HEAD, fontSize: '22px', color: w[1], fontStyle: '500' }) : null;
     this.swapBg.setAlpha(0.45).disableInteractive();
-    this.swapLabel.setText('NULL used').setAlpha(0.6);
+    this.swapLabel.setText(tr('NULL used')).setAlpha(0.6);
     this.cameras.main.flash(220, 160, 230, 255);
     this.shakeCam(200, 0.006);
     audio.play('flip');
@@ -216,7 +217,7 @@ export class Reel extends Phaser.Scene {
         o.fillRect(x - 3, y - 18, 6, 36);
       });
     }
-    this.note.setText(chillOn ? 'Chilled!' : frzOn ? 'Frozen!' : frzWarn ? 'Freezing…' : flipOn ? 'Flipped!' : flipWarn ? 'Flipping…' : s.fishFrozen > 0 && p.deepFreeze ? 'Fish frozen' : '');
+    this.note.setText(tr(chillOn ? 'Chilled!' : frzOn ? 'Frozen!' : frzWarn ? 'Freezing…' : flipOn ? 'Flipped!' : flipWarn ? 'Flipping…' : s.fishFrozen > 0 && p.deepFreeze ? 'Fish frozen' : ''));
     this.note.setColor(frzOn || frzWarn ? '#bfefff' : flipOn || flipWarn ? '#e6c8ff' : '#ffffff');
 
     // lightning
@@ -291,7 +292,7 @@ export class Reel extends Phaser.Scene {
 
   finish(success) {
     this.ended = true;
-    this.banner.setText(success ? 'Caught!' : 'It got away');
+    this.banner.setText(tr(success ? 'Caught!' : 'It got away'));
     this.banner.setColor(success ? '#f2b84b' : '#e9806a');
     if (success) confetti(this, W / 2, H / 2 - 40, [0xf2b84b, 0x9bb86b, 0xede9e0, 0x3f7f8c, 0xe9806a]);
     else this.shakeCam(220, 0.006);
