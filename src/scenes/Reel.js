@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { isHeld, clearHold } from '../systems/hold.js';
 import { tierLabel } from '../data/fish.js';
-import { fitCamera } from '../art/scale.js';
+import { S } from '../art/scale.js';
+import { frameCamera } from '../art/view.js';
 import { PAL, FONT_HEAD } from '../art/theme.js';
 import { W, H } from '../art/lakeArt.js';
 import { balance } from '../data/balance.js';
@@ -32,7 +33,7 @@ export class Reel extends Phaser.Scene {
   }
 
   create() {
-    fitCamera(this);
+    frameCamera(this, S, { x: 30, y: 24, w: 900, h: 480 });
     clearHold(); // a finger still down from the last tap must not count as holding
     this.p = makeReelParams(this.fishDef, this.stats, this.overrides);
     this.s = makeReelState(this.p);
@@ -44,7 +45,7 @@ export class Reel extends Phaser.Scene {
     this.lastFreeze = 'idle';
     this.lastFlip = 'idle';
 
-    this.add.rectangle(W / 2, H / 2, W, H, PAL.pond, 0.62);
+    this.add.rectangle(W / 2, H / 2, W * 4, H * 4, 0x0a0d1f, 0.6);
     this.gfx = this.add.graphics();
     this.fishImg = this.add.image(TX + TW / 2, toY(0.5), `fish_${this.fishDef.id}`).setDisplaySize(86, 52);
     this.over = this.add.graphics().setDepth(5);
@@ -54,13 +55,13 @@ export class Reel extends Phaser.Scene {
     // one column of text, each line placed under the one before it
     let y = 64;
     const line = (t, size, color, gap = 12, extra = {}) => {
-      const o = this.add.text(56, y, t, { fontFamily: FONT_HEAD, fontSize: `${size}px`, color, wordWrap: { width: 340 }, lineSpacing: 4, ...extra });
+      const o = this.add.text(56, y, t, { fontFamily: FONT_HEAD, fontSize: `${size * 0.85}px`, color, wordWrap: { width: 340 }, lineSpacing: 4, ...extra });
       y += o.height + gap;
       return o;
     };
     this.titleLine = line(`${tierName} fish on the line`, 26, '#ede9e0', 20, { fontStyle: '500' });
-    line('Hold to lift the bar. Let go to drop it.', 18, '#9bb86b');
-    line('Keep the fish inside the white bar.', 18, '#ede9e0', 20);
+    line('Hold to lift the bar. Let go to drop it.', 18, '#a8dc72');
+    line('Keep the fish inside the white bar.', 18, '#f2f6ff', 20);
     const warnings = {
       lightning: ['Dodge the lightning!', '#f2e06a'],
       freeze: ['Watch for the freeze!', '#9fe4ff'],
@@ -87,7 +88,7 @@ export class Reel extends Phaser.Scene {
 
   // The Null Rod: a button (or the N key) swaps the fish once per reel.
   makeSwapButton() {
-    const bx = W - 170, by = H - 76; // tall enough for a thumb: about 44 px on a phone held sideways
+    const bx = W - 190, by = H - 76; // tall enough for a thumb: about 44 px on a phone held sideways
     this.swapBg = this.add.rectangle(bx, by, 270, 68, 0x1b1f3a, 0.94).setStrokeStyle(3, 0x9fe4ff).setDepth(9).setInteractive({ useHandCursor: true });
     this.swapLabel = this.add.text(bx, by, 'NULL: swap fish (N)', { fontFamily: FONT_HEAD, fontSize: '22px', color: '#9fe4ff' }).setOrigin(0.5).setDepth(10);
     this.swapBg.on('pointerdown', () => this.useSwap());
@@ -255,7 +256,7 @@ export class Reel extends Phaser.Scene {
   // A dashed red line shows the path, then the firework flies along it and bursts on the far side. Drawn in 3-pixel blocks.
   drawRockets(g) {
     const Q = 3, colors = [0xff5f7a, 0xffd76a, 0x6fe3ff, 0xb98cff];
-    const x0 = TX - 190, x1 = TX + TW + 190;
+    const x0 = TX - 130, x1 = TX + TW + 130; // clear of the text on the left
     for (const r of this.s.rockets) {
       const y = Math.round(toY(r.y) / Q) * Q;
       const color = colors[Math.floor(r.y * 97) % 4];

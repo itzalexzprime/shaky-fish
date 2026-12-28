@@ -21,9 +21,12 @@ let rerender = () => {};
 export function registerWorldView(id, label, render, opts = {}) {
   if (!views.some((v) => v.id === id)) views.push({ id, label, render, ...opts });
 }
-export const showWorldView = (id) => { current = id; };
-export const worldViewDot = () => views.some((v) => v.dot?.());
-const shownViews = () => views.filter((v) => v.shown?.() ?? true);
+// Some views have a tab of their own in the menu (Friends, Invites, Leaderboards, Advent, Wish); the World tab shows the rest.
+const OWN_TAB = new Set(['friends', 'invite', 'tournament', 'advent', 'wish', 'characters']);
+export const viewShown = (id) => { const v = views.find((x) => x.id === id); return !!v && (v.shown?.() ?? true); };
+export const viewDot = (id) => !!views.find((x) => x.id === id)?.dot?.();
+export const worldViewDot = () => views.some((v) => !OWN_TAB.has(v.id) && v.dot?.());
+const shownViews = () => views.filter((v) => !OWN_TAB.has(v.id) && (v.shown?.() ?? true));
 
 // ---- keeps countdowns ticking without re-drawing the screen ----
 visibleInterval(() => {
@@ -172,6 +175,20 @@ function feedView() {
 registerWorldView('population', 'Population', populationView);
 registerWorldView('map', 'Sea map', seaMapView);
 registerWorldView('feed', 'Feed', feedView);
+
+// One view as a whole tab. Views marked `offline` need no connection bar and no name.
+export const viewTab = (id) => (state, ctx) => {
+  rerender = ctx.refresh;
+  const v = views.find((x) => x.id === id);
+  if (!v) return h('div', { class: 'world-root' });
+  const root = h('div', { class: 'world-root' }, v.offline ? null : connectionBar());
+  if (!v.offline && !net.online()) root.append(h('div', { class: 'empty' }, h('h3', {}, 'Offline'), h('p', { class: 'muted' }, 'This needs the world server. Everything else works without it.')));
+  else {
+    if (!v.offline && !hasName()) root.append(h('div', { class: 'name-card' }, h('strong', {}, 'Choose a display name'), nameForm()));
+    root.append(v.render(state, ctx, net.getWorld()));
+  }
+  return root;
+};
 
 export function worldTab(state, ctx) {
   rerender = ctx.refresh; // these redraws come from the server, so they wait while the player types

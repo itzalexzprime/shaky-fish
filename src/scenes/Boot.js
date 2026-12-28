@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { fish } from '../data/fish.js';
 import { drawFish, FISH_W, FISH_H } from '../art/fishArt.js';
 import { icons } from '../art/icons.js';
+import { loadArt } from '../art/raster.js';
 
 export class Boot extends Phaser.Scene {
   constructor() {
@@ -23,8 +24,8 @@ export class Boot extends Phaser.Scene {
     }
 
     const fontsReady = document.fonts
-      ? Promise.all([document.fonts.load('500 24px Fredoka'), document.fonts.load('400 16px Nunito'), document.fonts.load('500 16px Nunito')])
+      ? Promise.all([document.fonts.load('24px Monocraft', 'Aa1'), document.fonts.load('24px Monocraft', 'Яя')])
       : Promise.resolve();
-    fontsReady.catch(() => {}).finally(() => this.scene.start('Lake'));
+    Promise.all([fontsReady.catch(() => {}), loadArt()]).finally(() => this.scene.start('Lake'));
   }
 }

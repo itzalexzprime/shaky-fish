@@ -27,13 +27,16 @@ import { entryOf, masteredRod } from '../systems/mastery.js';
 import { profileTab } from './tabs-profile.js';
 import { settingsTab } from './tabs-settings.js';
 import { audio } from '../systems/audio.js';
-import { worldTab } from './tabs-world.js';
+import { worldTab, viewTab, viewShown, viewDot } from './tabs-world.js';
 import './tabs-titan.js';
 import './tabs-tournament.js';
 import './tabs-friends.js';
 import { setMenuOpener } from './menus-bridge.js';
 import { displayName } from '../systems/roll.js';
 import { palette } from '../art/lakeArt.js';
+import { Raster } from '../art/raster.js';
+import { paintPlace } from '../art/places.js';
+import { mix } from '../art/theme.js';
 import { mutationTags, sizeTag, toast } from './overlays.js';
 
 let open = null; // { tab, el, veil, unsub, ... }
@@ -45,7 +48,7 @@ function bagRow(i, state) {
   if (i.kind === 'junk') {
     const j = junkById[i.junkId];
     const row = h('div', { class: 'catch-row tier-0 junk-row' },
-      h('div', { class: 'junk-ico' }, icon('bag', 20)),
+      h('div', { class: 'junk-ico' }, icon('bag', 32)),
       h('div', { class: 'catch-info' }, h('strong', {}, j.name), h('span', { class: 'tier-chip' }, 'Junk'), h('span', { class: 'muted small' }, j.desc)),
       h('button', { class: 'btn small', onclick: () => { row.classList.add('leaving'); audio.play('coin'); setTimeout(() => sellOne(i.uid), 200); } }, `Sell ${fmt(i.price)} D`));
     return row;
@@ -106,7 +109,7 @@ const forSale = rods.filter((r) => !r.admin); // an admin rod would squash every
 const MAX = { luck: Math.max(...forSale.map((r) => r.luck)), lure: Math.max(...forSale.map((r) => r.lure)), control: Math.max(...rods.map((r) => r.control)), haste: Math.max(...rods.map((r) => r.haste)) };
 // square-root scale so early rods still show a visible bar next to the 520% wand
 const meter = (label, value, max, suffix = '') => h('div', { class: 'meter' },
-  h('span', { class: 'muted' }, label),
+  h('span', { class: 'meter-name' }, icon(label.toLowerCase(), 16), label),
   h('span', { class: 'bar' }, h('i', { style: { width: `${Math.min(100, Math.max(3, Math.sqrt(value / max) * 100))}%` } })),
   h('b', {}, `${value}${suffix}`));
 
@@ -154,35 +157,16 @@ function rodsTab(state) {
 }
 
 // ---------- map ----------
-// A small picture of each place, painted in today's season and time of day.
+// A small picture of each place, painted like the lake itself in today's season and time of day.
 function placeArt(loc, c) {
-  const ns = 'http://www.w3.org/2000/svg';
-  const p = palette(loc.id, c.season, c.nightness);
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 200 110');
-  svg.setAttribute('class', 'place-art');
-  svg.setAttribute('aria-hidden', 'true');
-  const add = (tag, attrs) => { const el = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); svg.append(el); };
-  add('rect', { width: 200, height: 110, fill: hex(p.sky) });
-  if (loc.id === 'null') { add('rect', { x: 0, y: 18, width: 120, height: 4, fill: '#f040c8', opacity: 0.6 }); add('rect', { x: 70, y: 40, width: 130, height: 3, fill: '#3af0e8', opacity: 0.6 }); }
-  if (loc.id === 'frost') {
-    add('polygon', { points: '60,70 110,18 170,70', fill: hex(p.hill2) });
-    add('polygon', { points: '110,18 98,32 122,32', fill: '#fff' });
-    add('polygon', { points: '-10,70 40,36 100,70', fill: hex(p.hill1) });
-    [30, 52, 150].forEach((x) => add('polygon', { points: `${x},64 ${x - 7},78 ${x + 7},78`, fill: hex(p.leaf) }));
-  } else if (loc.id === 'murk') {
-    add('polygon', { points: '30,70 90,44 170,70', fill: hex(p.hill2) });
-    [[42, 70], [150, 70]].forEach(([x, y]) => { add('rect', { x: x - 2, y: y - 30, width: 4, height: 30, fill: "#2a2a1e" }); add('rect', { x: x + 2, y: y - 22, width: 2, height: 14, fill: hex(p.leaf) }); });
-  } else {
-    add('polygon', { points: '30,70 80,36 140,70', fill: hex(p.hill2) });
-    add('polygon', { points: '100,70 160,30 215,70', fill: hex(p.hill1) });
-  }
-  if (loc.id === 'spikes') [[24, 34], [46, 20], [66, 40], [150, 26], [172, 44]].forEach(([x, top]) => add('polygon', { points: `${x - 9},72 ${x},${top} ${x + 9},72`, fill: '#eaf8ff' }));
-  add('rect', { y: 68, width: 200, height: 42, fill: hex(p.lake1) });
-  add('rect', { y: 84, width: 200, height: 26, fill: hex(p.lake2) });
-  add('rect', { y: 92, width: 70, height: 5, fill: hex(p.pier) });
-  add('circle', { cx: loc.id === 'frost' ? 150 : 40, cy: 26, r: 10, fill: c.night ? '#ede9e0' : '#f2b84b' });
-  return svg;
+  const full = document.createElement('canvas'); full.width = 320; full.height = 180;
+  const r = new Raster(full.getContext('2d'), 320, 180), n = Math.round(c.nightness * 4) / 4, p = palette(loc.id, c.season, n);
+  r.grad(0, 86, [mix(p.sky, 0x0a0d1f, 0.12), p.sky, mix(p.sky, 0xffffff, 0.12)]);
+  r.grad(84, 180, [mix(p.lake1, 0xffffff, 0.1), p.lake1, p.lake2, p.lake3]);
+  paintPlace(r, loc.id, p, { season: c.season, n, snowy: c.season === 'winter' || c.weather === 'snow', xmas: xmasActive() });
+  const canvas = h('canvas', { class: 'place-art', width: 192, height: 108, 'aria-hidden': 'true' });
+  canvas.getContext('2d').drawImage(full, 0, 12, 192, 108, 0, 0, 192, 108);
+  return canvas;
 }
 
 function mapTab(state, ctx) {
@@ -241,10 +225,20 @@ function boatsTab(state, ctx) {
     }))));
 }
 
+// id: [label, what it shows, icon]
 const TABS = {
-  bag: ['Bag', bagTab], rods: ['Rods', rodsTab], boats: ['Boats', boatsTab], book: ['Book', bookTab],
-  map: ['Map', mapTab], magic: ['Magic', magicTab], quests: ['Quests', questsTab], world: ['World', worldTab], profile: ['Profile', profileTab], settings: ['Settings', settingsTab],
+  bag: ['Bag', bagTab, 'bag'], rods: ['Rods', rodsTab, 'rod'], magic: ['Enchants', magicTab, 'magic'], book: ['Book', bookTab, 'book'],
+  map: ['Map', mapTab, 'map'], quests: ['Quests', questsTab, 'quests'], world: ['World', worldTab, 'world'], boats: ['Row out', boatsTab, 'boat'],
+  friends: ['Friends', viewTab('friends'), 'friends'], invite: ['Invites', viewTab('invite'), 'invite'], tournament: ['Leaders', viewTab('tournament'), 'crown'], characters: ['Characters', viewTab('characters'), 'heart'],
+  advent: ['Advent', viewTab('advent'), 'calendar'], wish: ['Wish', viewTab('wish'), 'gift'],
+  profile: ['Profile', profileTab, 'trophy'], settings: ['Settings', settingsTab, 'gear'],
 };
+// What the four buttons on the main screen open. A menu shows the tabs of one group.
+const GROUPS = [['bag', 'rods', 'magic', 'book'], ['map', 'quests', 'world', 'boats'], ['friends', 'invite', 'tournament', 'characters'], ['advent', 'wish'], ['profile'], ['settings']];
+const HIDEABLE = new Set(['advent', 'wish', 'characters']);
+const groupOf = (tab) => GROUPS.find((g) => g.includes(tab)).filter((id) => !HIDEABLE.has(id) || viewShown(id));
+export const eventsOpen = () => ['advent', 'wish'].some(viewShown);
+export const openEvents = () => openMenu(viewShown('wish') && viewDot('wish') ? 'wish' : ['advent', 'wish'].find(viewShown));
 
 function movePill() {
   if (!open) return;
@@ -295,14 +289,15 @@ export function closeMenu() {
 }
 
 export function openMenu(tab) {
-  if (open) { if (open.tab !== tab) { open.tab = tab; render(); } return; }
+  if (open && groupOf(open.tab).includes(tab)) { if (open.tab !== tab) { open.tab = tab; render(); } return; }
+  if (open) { open.unsub(); open.el.remove(); open.veil.remove(); open = null; }
   const veil = h('div', { class: 'veil', onclick: closeMenu });
   const pill = h('span', { class: 'tab-pill' });
-  const tabs = h('div', { class: 'tabs', role: 'tablist' }, pill, Object.entries(TABS).map(([id, [label]]) =>
-    h('button', { class: 'tab', 'data-tab': id, role: 'tab', onclick: () => { open.tab = id; render(); } }, label)));
+  const tabs = h('div', { class: 'tabs', role: 'tablist' }, groupOf(tab).map((id) =>
+    h('button', { class: `tab ${HIDEABLE.has(id) && viewDot(id) ? 'has-dot' : ''}`, 'data-tab': id, role: 'tab', onclick: () => { open.tab = id; render(); } }, icon(TABS[id][2], 32), h('span', {}, TABS[id][0]))));
   const body = h('div', { class: 'menu-body' });
   const el = h('div', { class: 'modal menu', role: 'dialog' },
-    h('div', { class: 'menu-head' }, tabs, h('button', { class: 'btn ghost small round', onclick: closeMenu, 'aria-label': 'Close' }, icon('close', 18))),
+    h('div', { class: 'menu-head' }, tabs, h('button', { class: 'btn ghost round menu-close', onclick: closeMenu, 'aria-label': 'Close' }, icon('close', 32))),
     body);
   document.getElementById('ui').append(veil, el);
   // a sale or purchase refreshes the list in place, without replaying the entrance

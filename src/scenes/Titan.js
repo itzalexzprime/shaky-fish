@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { isHeld, clearHold } from '../systems/hold.js';
-import { fitCamera } from '../art/scale.js';
+import { S } from '../art/scale.js';
+import { frameCamera } from '../art/view.js';
 import { PAL, FONT_HEAD } from '../art/theme.js';
 import { W, H } from '../art/lakeArt.js';
 import { settings } from '../systems/settings.js';
@@ -35,7 +36,7 @@ export class Titan extends Phaser.Scene {
   }
 
   create() {
-    fitCamera(this);
+    frameCamera(this, S, { x: 0, y: 0, w: 960, h: 540 });
     clearHold(); // a finger still down from the last tap must not count as holding
     this.moveIdx = 0;
     this.strikes = 0;
@@ -52,7 +53,7 @@ export class Titan extends Phaser.Scene {
     this.hpShown = null;
     this.t = 0;
 
-    this.add.rectangle(W / 2, H / 2, W, H, 0x0b1a24, 0.9);
+    this.add.rectangle(W / 2, H / 2, W * 4, H * 4, 0x0a0d1f, 0.92);
     this.back = this.add.graphics();
     this.gfx = this.add.graphics().setDepth(2);
     this.over = this.add.graphics().setDepth(5);

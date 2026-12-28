@@ -6,9 +6,9 @@ import { balance } from '../data/balance.js';
 import { fish, fishById } from '../data/fish.js';
 import { locationById } from '../data/locations.js';
 import { PAL } from '../art/theme.js';
-import { W, LAKE, drawLake } from '../art/lakeArt.js';
-import { drawFisher } from '../art/fisher.js';
-import { WeatherFx } from '../art/weatherFx.js';
+import { W, LAKE } from '../art/lakeArt.js';
+import { PixelScene } from '../art/pixelScene.js';
+import { view } from '../art/view.js';
 import { SkinFx } from '../art/skinFx.js';
 import { splash } from '../art/fx.js';
 import { TrailFx } from '../art/trailFx.js';
@@ -50,15 +50,10 @@ export class Lake extends Phaser.Scene {
     this.loc = saved.location;
     this.zone = saved.zone;
     this.spot = saved.spot;
-    this.bg = this.add.graphics();
-    this.fxGfx = this.add.graphics().setDepth(4);
-    this.darkGfx = this.add.graphics().setDepth(8);
-    this.fisher = this.add.graphics().setDepth(3);
-    this.rodGfx = this.add.graphics().setDepth(5);
+    this.pixels = new PixelScene(this);
     this.lineGfx = this.add.graphics().setDepth(6);
     this.skinFx = new SkinFx(this);
     this.trail = new TrailFx();
-    this.weatherFx = new WeatherFx(this);
     this.state = 'idle'; // idle | casting | waiting | bite | minigame | result | travel
     this.menuOpen = false;
     this.swing = 0;
@@ -69,11 +64,11 @@ export class Lake extends Phaser.Scene {
     this.shadows = Array.from({ length: 4 }, (_, i) => ({ x: Math.random() * W, y: 360 + i * 28, v: (i % 2 ? -1 : 1) * (14 + i * 6) }));
     this.flies = Array.from({ length: 16 }, (_, i) => ({ x: 80 + ((i * 173) % 820), y: 300 + ((i * 59) % 190), p: i * 1.7, s: 0.4 + (i % 4) * 0.15 }));
 
-    this.bang = this.add.text(0, 0, '!', { fontFamily: 'Fredoka', fontSize: '72px', color: '#f2b84b', stroke: '#1f3b4d', strokeThickness: 9, fontStyle: '500' }).setOrigin(0.5).setDepth(9).setVisible(false);
+    this.bang = this.add.text(0, 0, '!', { fontFamily: 'Monocraft', fontSize: '72px', color: '#f2b84b', stroke: '#1f3b4d', strokeThickness: 9, fontStyle: '500' }).setOrigin(0.5).setDepth(9).setVisible(false);
     this.cameras.main.fadeIn(500, 15, 32, 44);
     this.scheduleLeap();
     bus.emit('state', this.state);
-    audio.setMood({ location: this.loc, night: this.env.night, weather: this.env.weather });
+    audio.setMood({ location: this.loc, season: this.env.season, night: this.env.night, weather: this.env.weather });
 
     this.spaceKey = this.input.keyboard.addKey('SPACE');
     this.spaceKey.on('down', () => this.press());
@@ -193,7 +188,7 @@ export class Lake extends Phaser.Scene {
     this.bait = consumeBait(); // uses up one bait if one is selected
     audio.play('cast');
     const w = LAKE.water;
-    const tx = Phaser.Math.Between(w.x1, w.x2);
+    const tx = Phaser.Math.Between(w.x1, Math.min(w.x2, Math.round(view.x + view.w - 40))); // always on the screen
     const ty = Phaser.Math.Between(w.y1, w.y2);
     this.bobber = { x: BASE_TIP.x, y: BASE_TIP.y, dip: 0, landed: false, ripple: 0 };
     // wind up, then whip forward and let go
@@ -371,9 +366,11 @@ export class Lake extends Phaser.Scene {
     this.state = 'minigame';
     bus.emit('state', this.state);
     bus.emit('minigame', true);
+    audio.setMood({ titan: true });
     this.scene.launch('Titan', {
       stats: { ...this.reelStats(currentRod()), fireworks: false, slowStart: 0 }, // the Titan has its own attacks
       onDone: (res) => {
+        audio.setMood({ titan: false });
         this.state = 'idle'; bus.emit('state', this.state); bus.emit('minigame', false);
         if (res.strikes > 0) titan.recordFight();
         titan.loadMe(true);
@@ -383,23 +380,6 @@ export class Lake extends Phaser.Scene {
         else if (res.reason === 'offline') toast('Lost the connection to the world.');
       },
     });
-  }
-
-  // The Abyss and the Depths are dark. A lantern lights a small circle round the bobber; a Glow rod lights a wider one.
-  drawDarkness(time) {
-    const g = this.darkGfx;
-    g.clear();
-    if (!locationById(this.loc).dark) return;
-    const glow = currentRod().effects.revealHidden ? 1.7 : 1;
-    const b = this.bobber ?? BASE_TIP;
-    g.fillStyle(0x010610, 0.86);
-    g.fillRect(0, 0, W, 540);
-    g.setBlendMode(Phaser.BlendModes.ADD);
-    const pulse = 1 + Math.sin(time / 500) * 0.03;
-    for (let i = 5; i >= 1; i--) {
-      g.fillStyle(0x6a9ac8, 0.085);
-      g.fillCircle(b.x, b.y, (30 + i * 20) * glow * pulse);
-    }
   }
 
   // Owl's Land only exists at night: at sunrise the elevator brings you back to the shore.
@@ -448,20 +428,13 @@ export class Lake extends Phaser.Scene {
     pEnd('lake.conditions', tp);
     if (locationById(this.loc).deep || locationById(this.loc).biome) this.env = { ...this.env, weather: 'clear', night: false, nightness: 0, season: 'summer' };
     const c = this.env;
-    tp = pStart();
-    drawLake(this.bg, time, c);
-    pEnd('lake.drawLake', tp);
-    tp = pStart();
-    this.drawDarkness(time);
-    pEnd('lake.darkness', tp);
-
     const sec = Math.floor(c.ms / 1000);
     if (sec !== this.lastClockSecond) {
       this.lastClockSecond = sec;
       christmas.tick();
       nullbiome.tick();
       bus.emit('clock', c);
-      audio.setMood({ night: c.night, weather: c.weather });
+      audio.setMood({ season: c.season, night: c.night, weather: c.weather });
       this.checkStorm();
       this.checkDaybreak();
       this.checkEventOver();
@@ -469,43 +442,29 @@ export class Lake extends Phaser.Scene {
     }
 
     tp = pStart();
-    // swimming fish shadows under the water
-    this.bg.fillStyle(0x0b1a24, 0.22);
-    this.shadows.forEach((s) => {
+    for (const s of this.shadows) { // swimming fish shadows under the water
       s.x += s.v * dt;
       if (s.x > W + 60) s.x = -60;
       if (s.x < -60) s.x = W + 60;
-      const dir = Math.sign(s.v);
-      this.bg.fillEllipse(s.x, s.y, 46, 16);
-      this.bg.fillTriangle(s.x - dir * 22, s.y, s.x - dir * 36, s.y - 9, s.x - dir * 36, s.y + 9);
-    });
-
-    // fireflies fade in with the night (not in the cold or the rain)
-    const g = this.fxGfx;
-    g.clear();
-    if (c.nightness > 0.1 && c.weather !== 'rain' && c.weather !== 'storm' && c.weather !== 'snow') {
-      this.flies.forEach((f) => {
-        const x = f.x + Math.sin(time / 1400 * f.s + f.p) * 34;
-        const y = f.y + Math.cos(time / 1100 * f.s + f.p * 2) * 18;
-        const blink = 0.35 + 0.65 * Math.max(0, Math.sin(time / 520 + f.p * 3));
-        g.fillStyle(0xf2e06a, 0.2 * blink * c.nightness); g.fillCircle(x, y, 9);
-        g.fillStyle(0xfff3a0, blink * c.nightness); g.fillCircle(x, y, 2.6);
-      });
     }
-
-    pEnd('lake.shadows+flies', tp);
-    tp = pStart();
     // where the rod tip is right now (it whips during a cast and shudders on a bite)
     const bend = this.state === 'bite' ? Math.sin(time / 35) * 5 : 0;
     const tip = { x: BASE_TIP.x - this.swing * 26, y: BASE_TIP.y + bend + this.swing * 34 };
-    const { grip } = drawFisher(this.fisher, time, c, { ...this.poseFor(time), tip });
-    pEnd('lake.fisher', tp);
-    tp = pStart();
-    this.drawRodAndLine(time, dt, tip, grip);
-    pEnd('lake.rod+line', tp);
-    tp = pStart();
-    this.weatherFx.update(time, dt, c, settings.get().shake);
-    pEnd('lake.weatherFx', tp);
+    const rod = currentRod(), skin = activeSkin();
+    const b = this.bobber;
+    if (this.state === 'idle' || this.state === 'travel') { b.x = tip.x; b.y = tip.y + 12; }
+    const flying = this.state === 'casting' && !b.landed;
+    const bob = b.landed ? Math.sin(time / 380) * 2 + (this.state === 'bite' ? Math.sin(time / 40) * 7 + 6 : 0) : 0;
+    if (b.landed && b.ripple > 0) b.ripple = Math.max(0, b.ripple - 0.012);
+    this.pixels.draw(time, dt, c, {
+      ...this.poseFor(time), tip, rod, skin, character: saved.cosmetics.character ?? 'base', shadows: this.shadows, flies: this.flies,
+      bobber: { ...b, y: b.y + bob }, sag: b.landed ? 26 : flying ? 4 : 0, showLine: !(this.state === 'casting' && this.swing !== 0 && b.x === BASE_TIP.x && b.y === BASE_TIP.y),
+      glow: rod.effects.revealHidden ? 1.7 : 1, intensity: settings.get().shake,
+    });
+    this.skinFx.update(dt, tip, skin);
+    this.lineGfx.clear();
+    if (this.state !== 'idle' && this.state !== 'travel') this.trail.draw(this.lineGfx, time, saved.cosmetics.trail, b, flying);
+    pEnd('lake.pixels', tp);
   }
 
   // How the angler holds themselves: leaning into the cast, bracing on a bite, reeling.
@@ -515,49 +474,8 @@ export class Lake extends Phaser.Scene {
       case 'waiting': return { lean: 0.15, mood: 'smile' };
       case 'bite': return { lean: -0.9 + Math.sin(time / 40) * 0.15, mood: 'shock' };
       case 'minigame': return { lean: -0.55 + Math.sin(time / 110) * 0.12, mood: 'focus' };
-      case 'result': return { lean: 0.25, mood: 'grin' };
+      case 'result': return { lean: 0.25, jump: Math.max(0, Math.sin(time / 110)) * 4 };
       default: return { lean: 0, mood: 'smile' };
     }
-  }
-
-  drawRodAndLine(time, dt, tip, grip) {
-    const rod = currentRod();
-    const skin = activeSkin();
-    const r = this.rodGfx;
-    r.clear();
-    r.lineStyle(5, skin?.shaft ?? rod.look.shaft, 1); r.beginPath(); r.moveTo(grip.x - 8, grip.y + 5); r.lineTo(tip.x, tip.y); r.strokePath();
-    r.fillStyle(skin?.tip ?? rod.look.tip, 1); r.fillCircle(tip.x, tip.y, 5);
-    this.skinFx.update(dt, tip, skin);
-
-    const l = this.lineGfx;
-    l.clear();
-    const b = this.bobber;
-    if (this.state === 'idle' || this.state === 'travel') { b.x = tip.x; b.y = tip.y; }
-    const flying = this.state === 'casting' && !b.landed;
-    const bob = b.landed ? Math.sin(time / 380) * 2 + (this.state === 'bite' ? Math.sin(time / 40) * 7 + 6 : 0) : 0;
-    const by = b.y + bob;
-    if (!(this.state === 'casting' && this.swing !== 0 && b.x === BASE_TIP.x && b.y === BASE_TIP.y)) {
-      l.lineStyle(2, 0xede9e0, 0.9);
-      l.beginPath(); l.moveTo(tip.x, tip.y);
-      const sag = b.landed ? 26 : flying ? 4 : 8;
-      const mx = (tip.x + b.x) / 2, my = (tip.y + by) / 2 + sag;
-      for (let i = 1; i <= 16; i++) {
-        const t = i / 16;
-        l.lineTo((1 - t) * (1 - t) * tip.x + 2 * (1 - t) * t * mx + t * t * b.x, (1 - t) * (1 - t) * tip.y + 2 * (1 - t) * t * my + t * t * by);
-      }
-      l.strokePath();
-    }
-    if (b.landed && b.ripple > 0) {
-      b.ripple = Math.max(0, b.ripple - 0.012);
-      l.lineStyle(3, 0xffffff, b.ripple * 0.7); l.strokeEllipse(b.x, b.y + 4, 70 * (1.2 - b.ripple), 20 * (1.2 - b.ripple));
-    }
-    if (b.landed && (this.state === 'waiting' || this.state === 'bite')) {
-      const k = (time % 2400) / 2400;
-      l.lineStyle(2, 0xffffff, (1 - k) * 0.35); l.strokeEllipse(b.x, b.y + 5, 26 + k * 60, 8 + k * 16);
-    }
-    if (this.state !== 'idle' && this.state !== 'travel') this.trail.draw(l, time, store.get().cosmetics.trail, b, flying);
-    l.fillStyle(0x0b1a24, 0.3); l.fillCircle(b.x + 2, by + 3, 9);
-    l.fillStyle(PAL.rust, 1); l.fillCircle(b.x, by, 9);
-    l.fillStyle(0xffffff, 1); l.fillRect(b.x - 9, by - 2, 18, 4);
   }
 }

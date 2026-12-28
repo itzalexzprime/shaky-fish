@@ -5,32 +5,31 @@ import { bus } from '../systems/bus.js';
 import { xpForNext, currentRod } from '../systems/actions.js';
 import { balance } from '../data/balance.js';
 import { formatLeft, cap } from '../systems/world.js';
-import { openMenu, closeMenu, menuIsOpen } from './menus.js';
+import { openMenu, closeMenu, menuIsOpen, openEvents, eventsOpen } from './menus.js';
 import { toast, showDaily } from './overlays.js';
 import { setZone, currentBoat } from '../systems/actions.js';
 import { audio } from '../systems/audio.js';
 import { baitIcon } from './baits.js';
+import './characters.js';
 import { baitById } from '../data/bait.js';
 import * as christmas from '../systems/christmas.js';
 import { inBiome as inNull } from '../systems/nullbiome.js';
 import { openNullShop } from './nullshop.js';
 import { openFrostShop } from './frostshop.js';
-import { showWorldView, worldViewDot } from './tabs-world.js';
+import { worldViewDot, viewDot } from './tabs-world.js';
 import './tabs-advent.js';
 import { locationById } from '../data/locations.js';
 import * as net from '../online/net.js';
-import { getIdentity } from '../online/identity.js';
 import * as titan from '../online/titan.js';
 import { wishWaiting } from '../online/newyear.js';
-import { boostActive } from '../systems/nyclock.js';
+import { boostActive, snowActive } from '../systems/nyclock.js';
 import './wish.js';
 import * as tournament from '../online/tournament.js';
 
 const SEASON_ICON = { spring: 'sprout', summer: 'sun', autumn: 'leaf', winter: 'snowflake' };
 const WEATHER_ICON = { clear: 'sun', rain: 'rain', storm: 'storm', fog: 'fog', snow: 'snowflake', rainbow: 'rainbow' };
 
-const dockBtn = (name, label, onclick) =>
-  h('button', { class: 'dock-btn', onclick, 'aria-label': label }, icon(name, 20), h('span', {}, label));
+const navBtn = (name, label, onclick, cls = '') => h('button', { class: `nav-btn ${cls}`, onclick }, h('span', { class: 'snowcap' }), icon(name, 48), h('span', {}, label));
 
 // One piece of the conditions panel: an icon, a name and a countdown.
 function segment(tip) {
@@ -44,70 +43,53 @@ function segment(tip) {
 export function initHud() {
   const ui = document.getElementById('ui');
 
-  const levelBadge = h('div', { class: 'lvl-badge' });
-  const rodName = h('strong', {});
+  // the plate: level, name, rod, money and XP. It opens the profile
+  const levelBadge = h('span', { class: 'lvl' });
+  const rodName = h('span', { class: 'plate-name' });
   const baitChip = h('span', { class: 'hud-bait' });
   const streakChip = h('span', { class: 'hud-streak', hidden: true, title: 'Catches in a row with this rod. A fish that gets away breaks it' });
-  const xpFill = h('span', { class: 'xp-fill' });
+  const xpFill = h('i', {});
   const money = h('span', { class: 'money' });
-  const moneyWrap = h('div', { class: 'pill paper money-wrap' }, h('span', { class: 'coin', 'aria-hidden': 'true' }, 'D'), money);
+  const moneyWrap = h('span', { class: 'money-wrap' }, icon('coin', 16), money);
   const nullMoney = h('span', { class: 'money' });
-  const nullWrap = h('div', { class: 'pill paper money-wrap null-wrap', hidden: true, title: 'N$: only exists in the NULL' }, h('span', { class: 'coin null-coin', 'aria-hidden': 'true' }, 'N$'), nullMoney);
-  const castBtn = h('button', { class: 'btn big cast ready', onclick: () => bus.emit('cast') }, 'Cast');
+  const nullWrap = h('span', { class: 'money-wrap null-wrap', hidden: true, title: 'N$: only exists in the NULL' }, h('span', { class: 'coin null-coin', 'aria-hidden': 'true' }, 'N'), nullMoney);
+  const plate = h('button', { class: 'plate', 'aria-label': 'Your profile', onclick: () => openMenu('profile') },
+    h('span', { class: 'plate-row' }, levelBadge, moneyWrap, nullWrap), h('span', { class: 'xp-bar' }, xpFill), h('span', { class: 'plate-row sub' }, rodName, baitChip, streakChip));
+
+  const castLabel = h('span', {}, 'Cast');
+  const castBtn = h('button', { class: 'cast ready', onclick: () => bus.emit('cast') }, h('span', { class: 'snowcap' }), castLabel);
 
   const seasonSeg = segment('Season. Changes every 5 hours 15 minutes.');
   const dnSeg = segment('Day and night each last 20 minutes.');
   const wxSeg = segment('Weather changes about every 15 minutes.');
-  const eventName = h('span', { class: 'seg-name' }, 'Event');
-  const eventLeft = h('span', { class: 'seg-left' }, 'None soon');
-  const eventSlot = h('div', { class: 'seg event-slot', id: 'event-slot', title: 'Special events will show up here' }, h('span', { class: 'ico' }, icon('calendar', 18)), h('div', { class: 'seg-text' }, eventName, eventLeft));
-  const conditionsEl = h('div', { class: 'conditions paper', 'aria-label': 'World conditions' }, seasonSeg.el, dnSeg.el, wxSeg.el, eventSlot);
+  const eventName = h('span', { class: 'seg-name' }, ''), eventLeft = h('span', { class: 'seg-left' }, '');
+  const eventSlot = h('div', { class: 'seg event-slot', hidden: true }, h('span', { class: 'ico' }, icon('events', 32)), h('div', { class: 'seg-text' }, eventName, eventLeft));
+  const conditionsEl = h('div', { class: 'conditions', 'aria-label': 'World conditions' }, seasonSeg.el, dnSeg.el, wxSeg.el, eventSlot);
 
-  // the little tree shows while the Christmas Event runs
-  const xmasBtn = h('button', { class: 'btn ghost round gear xmas-btn', 'aria-label': 'Christmas Event', hidden: true, onclick: () => { showWorldView('advent'); openMenu('world'); } }, icon('tree', 22));
+  const boostNote = h('div', { class: 'boost-note', hidden: true }, icon('luck', 16), h('span', {}, 'x5 luck, x2 bar until Jan 3'));
+  const settingsBtn = h('button', { class: 'plate settings-btn', onclick: () => openMenu('settings') }, icon('gear', 32), h('span', {}, 'Settings'));
+  const top = h('div', { class: 'hud-top' }, h('div', { class: 'hud-left' }, plate, boostNote), h('div', { class: 'hud-mid' }, conditionsEl), settingsBtn);
 
-  const top = h('div', { class: 'hud-top' },
-    h('div', { class: 'player paper' }, levelBadge, h('div', { class: 'player-info' }, h('div', { class: 'rod-line' }, rodName, baitChip, streakChip), h('div', { class: 'xp-bar' }, xpFill))),
-    conditionsEl,
-    h('div', { class: 'row gap' }, moneyWrap, nullWrap, xmasBtn, h('button', { class: 'btn ghost round gear', 'aria-label': 'Settings', onclick: () => openMenu('settings') }, icon('gear', 20))));
+  const mapBtn = navBtn('map', 'Map', () => openMenu('map'));
+  const eventsBtn = navBtn('events', 'Events', () => openEvents(), 'events');
+  const nav = h('div', { class: 'nav' }, navBtn('bag', 'Bag', () => openMenu('bag')), mapBtn, castBtn, navBtn('friends', 'Friends', () => openMenu('friends')), eventsBtn);
 
-  const boatLabel = h('span', {}, 'Boats');
-  const boatBtn = h('button', { class: 'dock-btn', 'aria-label': 'Boat', onclick: () => {
-    const s = store.get();
-    if (!s.boat) return openMenu('boats');
-    const r = setZone(s.zone === 'far' ? 'near' : 'far');
-    if (!r.ok) toast(r.reason);
-  } }, icon('boat', 20), boatLabel);
+  // buttons that belong to where you are: a shop, the boat, a wish
+  const shopBtn = h('button', { class: 'place-btn', hidden: true, onclick: openFrostShop }, icon('gift', 32), "Santa's Shop");
+  const nullShopBtn = h('button', { class: 'place-btn null-shop-btn', hidden: true, onclick: openNullShop }, icon('magic', 32), 'The Trader');
+  const boatLabel = h('span', {}, 'Row out');
+  const boatBtn = h('button', { class: 'place-btn', hidden: true, onclick: () => { const r = setZone(store.get().zone === 'far' ? 'near' : 'far'); if (!r.ok) toast(r.reason); } }, icon('boat', 32), boatLabel);
+  const wishBtn = h('button', { class: 'place-btn wish-btn', hidden: true, onclick: () => openMenu('wish') }, icon('gift', 32), 'Make a wish');
+  const bottom = h('div', { class: 'hud-bottom' }, h('div', { class: 'place-btns' }, wishBtn, shopBtn, nullShopBtn, boatBtn), nav);
 
-  const worldBtn = dockBtn('globe', 'World', () => openMenu('world'));
-  const bottom = h('div', { class: 'hud-bottom' },
-    h('div', { class: 'dock paper' },
-      dockBtn('bag', 'Bag', () => openMenu('bag')),
-      dockBtn('rod', 'Rods', () => openMenu('rods')),
-      dockBtn('book', 'Book', () => openMenu('book')),
-      dockBtn('scroll', 'Quests', () => openMenu('quests'))),
-    castBtn,
-    h('div', { class: 'dock paper end' },
-      dockBtn('map', 'Map', () => openMenu('map')),
-      worldBtn,
-      boatBtn,
-      dockBtn('trophy', 'Profile', () => openMenu('profile'))));
-
-  // Santa's shop, only while you stand in Frozen Spikes
-  const shopBtn = h('button', { class: 'btn small shop-btn', hidden: true, onclick: openFrostShop }, icon('gift', 16), "Santa's Shop");
-
-  const nullShopBtn = h('button', { class: 'btn small shop-btn null-shop-btn', hidden: true, onclick: openNullShop }, icon('gift', 16), 'The Trader');
-  // New Year: the wish button, and what is boosted right now
-  const wishBtn = h('button', { class: 'btn small shop-btn wish-btn', hidden: true, onclick: () => { showWorldView('wish'); openMenu('world'); } }, icon('gift', 16), 'Make a wish');
-  const boostNote = h('div', { class: 'boost-note paper', hidden: true }, 'x5 luck and a x2 white bar until January 3');
-  const paintNewYear = () => { wishBtn.hidden = !wishWaiting(); boostNote.hidden = !boostActive(); };
-  for (const e of ['newyear', 'world', 'net']) bus.on(e, paintNewYear);
+  const paintNewYear = () => { wishBtn.hidden = !wishWaiting(); boostNote.hidden = !boostActive(); eventsBtn.hidden = !eventsOpen(); eventsBtn.classList.toggle('alert', viewDot('advent') || viewDot('wish')); ui.classList.toggle('snowy', snowActive()); };
+  for (const e of ['newyear', 'world', 'net', 'xmas', 'advent']) bus.on(e, paintNewYear);
   paintNewYear();
 
   // Keys typed into a text box belong to the box: the game listens to Space and W for the whole page.
   for (const type of ['keydown', 'keyup', 'keypress']) ui.addEventListener(type, (e) => { if (isTextBox(e.target) && e.key !== 'Escape') e.stopPropagation(); });
 
-  ui.append(top, bottom, shopBtn, nullShopBtn, wishBtn, boostNote);
+  ui.append(top, bottom);
 
   // A small dot on World while the Titan is awake or a reward is waiting.
   const flagWorld = () => {
@@ -116,8 +98,7 @@ export function initHud() {
     const reward = rw && !store.get().online.claimedBoss.includes(rw.cycle);
     const tw = tournament.getMe()?.reward;
     const prize = tw && !store.get().online.claimedWeeks.includes(tw.week);
-    worldBtn.classList.toggle('alert', !!(b && b.status === 'active') || !!reward || !!prize || worldViewDot());
-    xmasBtn.classList.toggle('alert', worldViewDot());
+    mapBtn.classList.toggle('alert', !!(b && b.status === 'active') || !!reward || !!prize || worldViewDot());
   };
   bus.on('world', flagWorld); bus.on('titan', flagWorld); bus.on('net', flagWorld); bus.on('tournament', flagWorld); bus.on('advent', flagWorld);
   flagWorld();
@@ -159,9 +140,10 @@ export function initHud() {
   let lastLevel = store.get().level;
   let lastMoney = store.get().money;
   const paint = (s) => {
-    levelBadge.textContent = s.level;
-    boatLabel.textContent = !s.boat ? 'Boats' : s.zone === 'far' ? 'Shore' : 'Row out';
-    rodName.textContent = getIdentity()?.name ? `${getIdentity().name} · ${currentRod().name}` : currentRod().name;
+    levelBadge.textContent = `Level ${s.level}`;
+    boatBtn.hidden = !s.boat;
+    boatLabel.textContent = s.zone === 'far' ? 'Back to shore' : 'Row out';
+    rodName.textContent = currentRod().name;
     const bait = s.activeBait ? baitById[s.activeBait] : null;
     baitChip.hidden = !bait;
     baitChip.title = bait ? `${bait.name}: ${s.bait[bait.id] ?? 0} left` : '';
@@ -191,10 +173,8 @@ export function initHud() {
   paint(store.get());
 
   const paintXmas = () => {
-    xmasBtn.hidden = !christmas.isActive();
     const atSpikes = christmas.isActive() && !!locationById(store.get().location).eventOnly;
     shopBtn.hidden = !atSpikes;
-    ui.classList.toggle('snowy', christmas.isActive()); // snow settles on the buttons for the whole event
   };
   const paintNull = () => {
     const here = inNull(store.get());
@@ -221,7 +201,7 @@ export function initHud() {
   const setSeg = (seg, kind, iconName, label, ms, cls) => {
     if (seg.kind !== kind) {
       seg.kind = kind;
-      seg.ico.replaceChildren(icon(iconName, 18));
+      seg.ico.replaceChildren(icon(iconName, 32));
       seg.el.dataset.kind = cls;
       seg.name.textContent = label;
       seg.el.classList.remove('swap'); void seg.el.offsetWidth; seg.el.classList.add('swap');
@@ -232,13 +212,13 @@ export function initHud() {
     setSeg(seasonSeg, c.season, SEASON_ICON[c.season], cap(c.season), c.seasonMsLeft, c.season);
     setSeg(dnSeg, c.night ? 'night' : 'day', c.night ? 'moon' : 'sun', c.night ? 'Night' : 'Day', c.dayNightMsLeft, c.night ? 'night' : 'day');
     setSeg(wxSeg, c.weather, WEATHER_ICON[c.weather], cap(c.weather), c.weatherMsLeft, c.weather);
-    eventName.textContent = c.event ? c.event.name : 'Event';
-    eventLeft.textContent = c.event ? formatLeft(c.event.msLeft) : 'None soon';
+    eventSlot.hidden = !c.event;
+    if (c.event) { eventName.textContent = c.event.name; eventLeft.textContent = formatLeft(c.event.msLeft); }
   });
 
   bus.on('minigame', (on) => ui.classList.toggle('minigame', on));
   bus.on('state', (st) => {
-    castBtn.textContent = st === 'waiting' ? 'Pull in' : st === 'idle' ? 'Cast' : 'Fishing…';
+    castLabel.textContent = st === 'waiting' ? 'Pull in' : st === 'idle' ? 'Cast' : 'Fishing…';
     castBtn.classList.toggle('busy', st !== 'idle' && st !== 'waiting');
     castBtn.classList.toggle('ready', st === 'idle');
   });

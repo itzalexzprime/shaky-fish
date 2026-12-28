@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { fitCamera } from '../art/scale.js';
+import { S } from '../art/scale.js';
+import { frameCamera } from '../art/view.js';
 import { balance } from '../data/balance.js';
 import { PAL, FONT_HEAD } from '../art/theme.js';
 import { W, H } from '../art/lakeArt.js';
@@ -19,7 +20,8 @@ export class Shake extends Phaser.Scene {
   }
 
   create() {
-    fitCamera(this);
+    this.box = { x: 40, y: 0, w: 880, h: 540 }; // the field where the discs appear
+    frameCamera(this, S, this.box);
     const cfg = balance.shake;
     this.need = cfg.hitsBase + cfg.hitsPerTier * this.fishTier;
     this.life = Math.max(cfg.minLifetime, cfg.lifetime + cfg.lifetimePerTier * this.fishTier);
@@ -28,9 +30,9 @@ export class Shake extends Phaser.Scene {
     this.finished = false;
     this.last = null;
 
-    this.add.rectangle(W / 2, H / 2, W, H, PAL.pond, 0.55);
+    this.add.rectangle(W / 2, H / 2, W * 4, H * 4, 0x0a0d1f, 0.55);
     this.add.text(W / 2, 46, 'Shake it!', { fontFamily: FONT_HEAD, fontSize: '40px', color: '#f2b84b', fontStyle: '500' }).setOrigin(0.5);
-    this.add.text(W / 2, 86, 'Tap each disc before its ring closes', { fontFamily: FONT_HEAD, fontSize: '20px', color: '#ede9e0' }).setOrigin(0.5);
+    this.add.text(W / 2, 86, 'Tap each disc before its ring closes', { fontFamily: FONT_HEAD, fontSize: '17px', color: '#ede9e0', align: 'center', wordWrap: { width: this.box.w - 40 } }).setOrigin(0.5);
     this.pips = this.add.graphics();
     this.drawPips();
     this.target = null;
@@ -52,19 +54,20 @@ export class Shake extends Phaser.Scene {
     const x0 = W / 2 - ((this.need - 1) * gap) / 2;
     for (let i = 0; i < this.need; i++) {
       g.fillStyle(i < this.hits ? PAL.reed : PAL.bone, i < this.hits ? 1 : 0.35);
-      g.fillCircle(x0 + i * gap, H - 36, 8);
+      g.fillCircle(x0 + i * gap, this.box.h - 30, 8);
     }
     for (let i = 0; i < balance.shake.missesAllowed; i++) {
       g.fillStyle(PAL.rust, i < this.misses ? 1 : 0.25);
-      g.fillCircle(W - 40 - i * 24, 36, 7);
+      g.fillCircle(this.box.x + this.box.w - 20 - i * 24, 18, 7);
     }
   }
 
   pickSpot() {
     const r = balance.shake.buttonRadius;
     for (let tries = 0; tries < 20; tries++) {
-      const x = Phaser.Math.Between(110, W - 110);
-      const y = Phaser.Math.Between(140, H - 90);
+      const b = this.box;
+      const x = Phaser.Math.Between(b.x + 60, b.x + b.w - 60);
+      const y = Phaser.Math.Between(150, b.h - 90);
       if (!this.last || Phaser.Math.Distance.Between(x, y, this.last.x, this.last.y) > r * 3) return { x, y };
     }
     return { x: W / 2, y: H / 2 };
@@ -76,8 +79,9 @@ export class Shake extends Phaser.Scene {
     const { x, y } = this.pickSpot();
     this.last = { x, y };
     const ring = this.add.graphics();
-    const shadow = this.add.circle(x + 4, y + 6, r, 0x000000, 0.3);
-    const disc = this.add.circle(x, y, r, PAL.lantern).setStrokeStyle(4, PAL.bone);
+    this.discTexture(r);
+    const shadow = this.add.image(x + 6, y + 6, 'shake-disc').setTint(0x000000).setAlpha(0.35);
+    const disc = this.add.image(x, y, 'shake-disc');
     const label = this.add.text(x, y, '!', { fontFamily: FONT_HEAD, fontSize: '40px', color: '#1f3b4d', fontStyle: '500' }).setOrigin(0.5);
     const state = { t: 0, done: false };
     [disc, label, shadow].forEach((o) => o.setScale(0));
@@ -108,6 +112,18 @@ export class Shake extends Phaser.Scene {
     } };
     const cur = this.target;
     state.release = () => { if (this.target === cur) this.target = null; };
+  }
+
+  // the disc, drawn once in blocks
+  discTexture(r) {
+    if (this.textures.exists('shake-disc')) return;
+    const g = this.make.graphics({ x: 0, y: 0, add: false }), c = r + 9;
+    g.fillStyle(0x0a0d1f, 1).fillCircle(c, c, r + 6);
+    g.fillStyle(0xd9702e, 1).fillCircle(c, c, r);
+    g.fillStyle(0xffd76a, 1).fillCircle(c, c - 3, r - 3);
+    g.fillStyle(0xfff0b8, 1).fillRect(c - 18, c - r + 9, 18, 6);
+    g.generateTexture('shake-disc', c * 2, c * 2);
+    g.destroy();
   }
 
   hit() {

@@ -18,7 +18,7 @@ export const LAKE = {
 
 // ---------- palettes: one per place, bent by season and by night ----------
 const DAY = {
-  shore: { sky: 0xe9e4d4, hill1: 0x9bb86b, hill2: 0x7c9c5a, lake1: 0x3f7f8c, lake2: 0x2e6577, lake3: 0x1f3b4d, bank: 0x9bb86b, pier: 0x6b4a36, pierDark: 0x4a3326, cloud: 0xffffff, leaf: 0x5f9a3e },
+  shore: { sky: 0x9fd4ee, hill1: 0x9bb86b, hill2: 0x7c9c5a, lake1: 0x3f7f8c, lake2: 0x2e6577, lake3: 0x1f3b4d, bank: 0x9bb86b, pier: 0x6b4a36, pierDark: 0x4a3326, cloud: 0xffffff, leaf: 0x5f9a3e },
   frost: { sky: 0xe3edf2, hill1: 0xcfdde4, hill2: 0xa9bccb, lake1: 0x6fb0c8, lake2: 0x4f8fae, lake3: 0x2e5f7e, bank: 0xe3ecef, pier: 0x8a6a52, pierDark: 0x5e4636, cloud: 0xf6f9fb, leaf: 0x3f6a5a },
   murk: { sky: 0xc5cbab, hill1: 0x6b7a4a, hill2: 0x55663c, lake1: 0x56764a, lake2: 0x3f5d3d, lake3: 0x2a4030, bank: 0x58673a, pier: 0x5a4a38, pierDark: 0x3d3226, cloud: 0xaab09a, leaf: 0x4f6a35 },
   // v4a

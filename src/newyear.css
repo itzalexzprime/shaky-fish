@@ -8,8 +8,8 @@
 .wish-item:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .wish-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; background: var(--page); border-top: 1px solid var(--line); }
 .wish-foot p { margin: 0; }
-.boost-note { position: absolute; left: 12px; top: 64px; padding: 4px 12px; font-weight: 500; }
-#ui.minigame .boost-note, #ui.minigame .wish-btn { display: none; }
+
+
 
 /* The scene fills the screen in whole pixels; the note sits over the snow. */
 .santa { position: fixed; inset: 0; z-index: 60; background: #0b1230; display: grid; place-items: center; font-family: Monocraft, monospace; color: #2c3350; }
@@ -25,5 +25,5 @@
 @keyframes santa-note { from { opacity: 0; margin-top: 12px; } }
 @media (max-height: 480px) { .santa-note { top: 4%; padding: 12px 20px; } .santa-actions { margin-top: 8px; } }
 @media (prefers-reduced-motion: reduce) { .santa-note { animation: none; } }
-.wish-btn { bottom: calc(112px + max(12px, var(--safe-b))); }
+
 .other-tab { z-index: 80; }

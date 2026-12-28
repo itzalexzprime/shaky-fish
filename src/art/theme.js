@@ -24,5 +24,5 @@ export function mix(a, b, t) {
   return (r << 16) | (g << 8) | bl;
 }
 
-export const FONT_HEAD = 'Fredoka, system-ui, sans-serif';
-export const FONT_BODY = 'Nunito, system-ui, sans-serif';
+export const FONT_HEAD = 'Monocraft, monospace';
+export const FONT_BODY = FONT_HEAD;

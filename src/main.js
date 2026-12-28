@@ -1,8 +1,6 @@
-import '@fontsource/fredoka/500.css';
-import '@fontsource/nunito/400.css';
-import '@fontsource/nunito/500.css';
 import '@fontsource/monocraft/400.css';
 import './style.css';
+import './pixel.css';
 import './newyear.css';
 import Phaser from 'phaser';
 import { Boot } from './scenes/Boot.js';
@@ -23,10 +21,13 @@ import { initLink } from './ui/link.js';
 import { initSync } from './ui/sync.js';
 import { start as startOnline } from './online/net.js';
 import { S, LOGICAL_W, LOGICAL_H, sharpText } from './art/scale.js';
+import { pixelGraphics } from './art/pixelGraphics.js';
+import { initView } from './art/view.js';
 import { fpsLimit } from './systems/power.js';
 import { initBatterySuggest } from './ui/battery.js';
 
 sharpText(Phaser);
+pixelGraphics(Phaser);
 
 // In-app browsers (Google app, etc.) ignore user-scalable=no, so fast taps in the shake minigame zoomed the page. Block page zoom ourselves.
 {
@@ -49,13 +50,16 @@ const game = new Phaser.Game({
   parent: 'game',
   width: LOGICAL_W * S,
   height: LOGICAL_H * S,
-  backgroundColor: '#1F3B4D',
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  backgroundColor: '#131c46',
+  render: { pixelArt: true, roundPixels: true },
+  scale: { mode: Phaser.Scale.NONE }, // art/view.js places the picture
   input: { activePointers: 3 },
   fps: { limit: fpsLimit() }, // 0 = no limit, so the game runs at the screen's rate (60 FPS stays 60 FPS); 30 only when Battery Saver is on
   disableContextMenu: true,
   scene: [Boot, Lake, Shake, Reel, Titan],
 });
+
+initView(game);
 
 // dev server and profile builds only: the performance overlay (absent from the production build)
 if (import.meta.env.DEV || import.meta.env.MODE === 'profile') import('./dev/perf.js').then((m) => m.installPerfOverlay(game));

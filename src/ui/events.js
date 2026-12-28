@@ -30,7 +30,7 @@ function eventIcon(path) {
 export function initEvents() {
   const ui = document.getElementById('ui');
   const strip = h('div', { class: 'event-strip', 'aria-live': 'polite' });
-  ui.append(strip);
+  (ui.querySelector('.hud-mid') ?? ui).append(strip);
   let known = new Set();
   let timer = null;
 

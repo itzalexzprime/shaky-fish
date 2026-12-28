@@ -21,7 +21,7 @@ export function settingsTab(_state, ctx) {
   return h('div', { class: 'settings' },
     h('h3', { class: 'section first' }, 'Sound'),
     h('label', { class: 'setting' }, h('div', {}, h('strong', {}, 'Mute everything'), h('span', { class: 'muted small' }, 'Music and sound effects')), muted, h('span', {})),
-    slider('Music', 'The loop for each place and time of day', 'music', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`),
+    slider('Music', 'Changes with the place, the season and the hour', 'music', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`),
     slider('Sound effects', 'Casting, bites, catches and more', 'sfx', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`),
     h('h3', { class: 'section' }, 'Battery'),
     h('label', { class: 'setting' }, h('div', {}, h('strong', {}, 'Battery Saver'), h('span', { class: 'muted small' }, 'Lower resolution, fewer particles, lighter weather and 30 FPS. Off by default. The game restarts to apply it.')),
@@ -34,7 +34,7 @@ export function settingsTab(_state, ctx) {
     h('h3', { class: 'section' }, 'Practice'),
     h('div', { class: 'setting' }, h('div', {}, h('strong', {}, 'Reel lab'), h('span', { class: 'muted small' }, 'Try the reel with any fish and your own numbers. Nothing is saved.')),
       h('button', { class: 'btn small', onclick: () => { ctx.close(); setTimeout(openLab, 220); } }, 'Open lab'), h('span', {})),
-    h('p', { class: 'muted pad' }, 'Shaky Fish saves in this browser. Sound is generated in your browser too, so there are no audio files.'));
+    h('p', { class: 'muted pad' }, 'Shaky Fish saves in this browser. Music: "Lo-Fi and Chill" by HoliznaCC0 (public domain).'));
 }
 
 // The address of the world server. Leave it empty to play single-player.

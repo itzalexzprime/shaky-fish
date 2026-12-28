@@ -78,7 +78,7 @@ function wishView(state, ctx) {
         pick.sure ? `Yes, wish for ${access.price ? `${fmt(access.price)} D` : 'it'}` : 'Make the wish')));
 }
 
-registerWorldView('wish', 'Wish', wishView, { shown: () => wishActive() || !!store.get().newyear.wish || !!store.get().newyear.pending, dot: () => wishWaiting() });
+registerWorldView('wish', 'Wish', wishView, { offline: true, shown: () => wishActive() || !!store.get().newyear.wish || !!store.get().newyear.pending, dot: () => wishWaiting() });
 
 // ---------------- the gift ----------------
 let shown = false;
