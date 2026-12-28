@@ -86,7 +86,7 @@ export const balance = {
     achievementPct: 50,
     achievementSkinMult: 2, // achievements that also unlock a rod skin
     // [level, multiplier] anchors, smooth in between (straight lines on a log scale). Written by tools/sim/calibrate.mjs.
-    pace: [[1,1], [5,4.758], [10,1.741], [20,3.501], [35,13.268], [50,3.93], [75,0.555], [100,0.69], [150,0.871], [200,0.607], [250,0.348], [300,0.091], [400,0.18], [500,0.161], [600,0.134], [800,0.183], [1000,0.201]],
+    pace: [[1,1], [5,2.44], [10,2.914], [20,3.514], [35,5.961], [50,7.257], [75,6.076], [100,4.962], [150,3.617], [200,2.455], [250,1.388], [300,0.668], [400,0.457], [500,0.398], [600,0.325], [800,0.28], [1000,0.266]],
   },
 
   economy: { minPrice: 1, bonusFishChance: 0.1 },

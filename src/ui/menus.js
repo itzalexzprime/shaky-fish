@@ -5,7 +5,7 @@ import { buyElevatorToken, buyElevatorPass, ELEVATOR } from '../systems/magic.js
 import { icon } from './svg.js';
 import { icons } from '../art/icons.js';
 import { fish, describeReq } from '../data/fish.js';
-import { rods, rodInMode } from '../data/rods.js';
+import { rods, rodInMode, rodGate } from '../data/rods.js';
 import { locations, locationById } from '../data/locations.js';
 import { balance } from '../data/balance.js';
 import { store } from '../systems/store.js';
@@ -141,7 +141,7 @@ export function rodCard(r, state) {
     const price = r.unlock ? 'Not for sale' : r.gift ? 'New Year gift' : r.admin ? 'Admin only' : r.price ? `${fmt(r.price)} D` : 'Free';
     return h('div', { class: `rod-card with-pic ${equipped ? 'equipped' : ''} ${owned && entryOf(r.id)?.status === 'mastered' ? 'mastered' : ''} ${!owned && !access.ok && access.kind !== 'money' ? 'locked' : ''}` },
       h('div', { class: 'rod-art' }, rodPic(r.id, 2)),
-      h('div', { class: 'rod-head' }, h('strong', {}, r.name), h('span', { class: 'muted' }, r.unlock ? r.unlock.text : r.friendship ? `Level ${r.friendship.invitedLevel} if invited, ${r.friendship.inviterLevel} if you invited · ${price}` : r.shop === 'null' ? `Any level · ${fmt(r.nullPrice)} N$` : `Level ${r.level} · ${price}`)),
+      h('div', { class: 'rod-head' }, h('strong', {}, r.name), h('span', { class: 'muted' }, r.unlock ? r.unlock.text : r.friendship ? `Level ${r.friendship.invitedLevel} if invited, ${r.friendship.inviterLevel} if you invited · ${price}` : r.shop === 'null' ? `Any level · ${fmt(r.nullPrice)} N$` : `Level ${rodGate(r)} · ${price}`)),
       h('div', { class: 'meters' },
         meter('Luck', shown.luck, MAX.luck, '%'), meter('Lure', shown.lure, MAX.lure),
         meter('Control', shown.control, MAX.control), meter('Haste', shown.haste, MAX.haste, '%')),

@@ -24,7 +24,7 @@ const nice = (n) => { const d = Math.pow(10, Math.floor(Math.log10(n)) - 1); ret
 if (process.argv[1].endsWith('set-prices.mjs')) {
   let rodSrc = fs.readFileSync(rodsFile, 'utf8'), boatSrc = fs.readFileSync(boatsFile, 'utf8');
   const lines = [];
-  const next = (item) => FIXED_PRICES[item.id] ?? nice(curvePrice(item.level) * (JOKE_RODS[item.id] ?? 1));
+  const next = (item) => Math.min(item.price, FIXED_PRICES[item.id] ?? nice(curvePrice(item.level) * (JOKE_RODS[item.id] ?? 1))); // a price never goes up
   for (const r of rods) {
     if (!(r.price > 0) || r.unlock || r.level < CURVE_FROM_LEVEL) continue;
     const n = next(r);

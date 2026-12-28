@@ -3,7 +3,7 @@
 //   node tools/sim/sim.mjs --model before|after [--seeds 5] [--out tools/sim/out/before.json]
 import fs from 'node:fs';
 import { balance } from '../../src/data/balance.js';
-import { rods } from '../../src/data/rods.js';
+import { rods, rodGate } from '../../src/data/rods.js';
 import { boats } from '../../src/data/boats.js';
 import { quests } from '../../src/data/quests.js';
 import { achievements } from '../../src/data/achievements.js';
@@ -44,11 +44,12 @@ function rng32(seed) {
 }
 
 const rodScore = (r) => r.luck + P.rodScoreSlotWeight * r.slots;
-const buyable = (r) => !r.unlock && !r.friendship && !r.shop && !r.calendar && r.price > 0; // event rods are not part of the normal pace
+const buyable = (r) => !r.unlock && !r.friendship && !r.shop && !r.calendar && !r.gift && !r.admin && r.price > 0; // event rods are not part of the normal pace
 
 function run(model, seed) {
   const rng = rng32(seed);
-  const s = { t: 0, level: 1, xp: 0, money: 0, earned: 0, sold: 0, caught: 0, byLoc: {}, book: {}, owned: new Set(['rusty']), rod: rods[0], boats: new Set(), claimed: new Set(), earnedAch: new Set(), visited: ['shore'],
+  const startRod = args.rod ? rods.find((r) => r.id === args.rod) : rods[0]; // --rod firework2026 --luck 5: a player with the gift rod while the luck boost runs
+  const s = { t: 0, level: 1, xp: 0, money: 0, earned: 0, sold: 0, caught: 0, byLoc: {}, book: {}, owned: new Set(['rusty', startRod.id]), rod: startRod, boats: new Set(), claimed: new Set(), earnedAch: new Set(), visited: ['shore'],
     stats: { caught: 0, mutated: 0, maxStack: 0, agonoic: 0, cosmic: 0, giants: 0, colossal: 0, tiny: 0, junk: 0, treasure: 0, sold: 0 } };
   // the part of the save that quest and achievement checks read
   const view = () => ({ ...s, stats: { ...s.stats, sold: s.sold, caught: s.caught }, book: Object.fromEntries(Object.entries(s.book).map(([k, n]) => [k, { caught: n }])), boats: [...s.boats], quests: Object.fromEntries([...s.claimed].map((id) => [id, { claimed: true }])) });
@@ -88,15 +89,15 @@ function run(model, seed) {
       }
     }
     for (const b of boats) if (!s.boats.has(b.id) && s.level >= b.level && s.money >= b.price) { s.money -= b.price; s.boats.add(b.id); }
-    for (const r of rods) if (walletAtGate[r.id] == null && s.level >= r.level) walletAtGate[r.id] = s.money; // D in hand the moment the gate opens
+    for (const r of rods) if (walletAtGate[r.id] == null && s.level >= rodGate(r)) walletAtGate[r.id] = s.money; // D in hand the moment the gate opens
     const cur = rodScore(s.rod);
-    const options = rods.filter((r) => buyable(r) && !s.owned.has(r.id) && (!r.requires || s.earnedAch.has(r.requires.achievement)) && s.level >= r.level && s.money >= r.price && rodScore(r) > cur);
+    const options = rods.filter((r) => buyable(r) && !s.owned.has(r.id) && (!r.requires || s.earnedAch.has(r.requires.achievement)) && s.level >= rodGate(r) && s.money >= r.price && rodScore(r) > cur);
     if (options.length) {
       const best = options.reduce((a, b) => (rodScore(b) > rodScore(a) ? b : a));
       s.money -= best.price; s.owned.add(best.id); tBought[best.id] = s.t; s.rod = best;
     }
     for (const r of rods) {
-      if (tLevel[r.id] == null && s.level >= r.level) tLevel[r.id] = s.t;
+      if (tLevel[r.id] == null && s.level >= rodGate(r)) tLevel[r.id] = s.t;
       if (tAfford[r.id] == null && buyable(r) && s.money >= r.price) tAfford[r.id] = s.t; // first moment the D is in hand
     }
     for (const m of P.milestoneLevels) if (tMilestone[m] == null && s.level >= m) { tMilestone[m] = s.t; iMilestone[m] = fishIncome; }
@@ -109,7 +110,7 @@ function run(model, seed) {
     const zone = s.boats.size ? 'far' : 'near';
     const rod = s.rod;
     const ctx = rodContext(rod, c, place);
-    const f = pickFish({ luck: ctx.luck, location: place, zone, rareBoost: ctx.rareBoost, exoticBoost: ctx.exoticBoost, conditions: c, revealHidden: !!rod.effects.revealHidden }, rng);
+    const f = pickFish({ luck: ctx.luck * Number(args.luck ?? 1), location: place, zone, rareBoost: ctx.rareBoost, exoticBoost: ctx.exoticBoost, conditions: c, revealHidden: !!rod.effects.revealHidden }, rng);
     const skip = rod.lure >= P.skipShakeLure || rod.effects.skipShake;
     const cycle = biteWait(rod, null, rng) + P.castOverheadSeconds + (skip ? 0 : P.shakeSeconds) + P.reelBaseSeconds + f.tier * P.reelSecondsPerTier + P.resultSeconds;
     const fail = Math.min(P.failMax, Math.max(P.failMin, P.failBase + f.tier * P.failPerTier - rod.control * P.failPerControl));

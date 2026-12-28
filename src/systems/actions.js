@@ -4,7 +4,7 @@ import { enchantedRod, rollRelicDrops } from './magic.js';
 import { materials as materialList } from '../data/crafting.js';
 const materialName = (id) => materialList.find((m) => m.id === id)?.name ?? id;
 import { fishById, fish } from '../data/fish.js';
-import { rods, rodById, rodInMode } from '../data/rods.js';
+import { rods, rodById, rodInMode, rodGate } from '../data/rods.js';
 import { boatById } from '../data/boats.js';
 import { baitById } from '../data/bait.js';
 import { questById, loreById } from '../data/quests.js';
@@ -105,7 +105,7 @@ export function rodAccess(rod, state = store.get()) {
       : { ok: false, kind: 'locked', reason: `${rod.unlock.text} (${have}/${rod.unlock.types})` };
   }
   if (rod.friendship) return friendshipAccess(rod, state);
-  if (state.level < rod.level) return { ok: false, kind: 'level', reason: `Reach level ${rod.level} first` };
+  if (state.level < rodGate(rod)) return { ok: false, kind: 'level', reason: `Reach level ${rodGate(rod)} first` };
   if (rod.requires?.achievement && !state.achievements[rod.requires.achievement]) return { ok: false, kind: 'locked', reason: rod.requires.text };
   if (state.money < rod.price) return { ok: false, kind: 'money', reason: 'Not enough D' };
   return { ok: true, kind: 'buy' };

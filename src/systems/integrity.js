@@ -1,7 +1,7 @@
 import { sha256 } from '../../shared/sha256.js';
 import { fishById } from '../data/fish.js';
 import { mutations } from '../data/mutations.js';
-import { rods } from '../data/rods.js';
+import { rods, rodGate } from '../data/rods.js';
 import { quests } from '../data/quests.js';
 import { priceOf, SWEET_MULT } from './roll.js';
 import { xpForNext, totalXp, maxLevel } from './xp.js';
@@ -59,7 +59,7 @@ export function checkState(s) {
     const ok = rod.unlock?.quest ? !!quest && !!s.quests?.[quest.id]?.claimed
       : rod.unlock?.types ? types >= rod.unlock.types
         : rod.friendship ? s.level >= rod.friendship.invitedLevel // the invite records live on the server; here only the lowest level can be checked
-          : s.level >= rod.level; // bought or crafted: the level gate must have been reached
+          : s.level >= rodGate(rod); // bought or crafted: the level gate must have been reached
     if (!ok) out.push(`rod ${id} is not unlocked`);
   }
 
