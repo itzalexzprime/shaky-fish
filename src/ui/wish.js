@@ -1,9 +1,10 @@
-import { h, fmt } from './dom.js';
+import { h, fmt, setText } from './dom.js';
 import { toast } from './overlays.js';
 import { registerWorldView } from './tabs-world.js';
 import { playSanta } from './santa.js';
 import { openMenu } from './menus-bridge.js';
 import { icon } from './svg.js';
+import { whenFree } from './queue.js';
 import { rodPic } from '../art/sheets.js';
 import { bus } from '../systems/bus.js';
 import { audio } from '../systems/audio.js';
@@ -84,14 +85,15 @@ registerWorldView('wish', 'Wish', wishView, { offline: true, shown: () => wishAc
 // ---------------- the gift ----------------
 let shown = false;
 function showGift() {
-  shown = true;
+  if (!giftWaiting()) return null;
+  return new Promise((resolve) => {
   const veil = h('div', { class: 'veil' });
-  const shut = () => { card.remove(); veil.remove(); bus.emit('menu', false); };
+  const shut = () => { card.remove(); veil.remove(); bus.emit('menu', false); resolve(); };
   const rod = rodById(NEWYEAR.gift.rod);
   const take = h('button', { class: 'btn big', onclick: async () => {
     take.disabled = true;
     const r = await claimGift();
-    if (!r.ok) { take.disabled = false; msg.textContent = r.reason; return; }
+    if (!r.ok) { take.disabled = false; setText(msg, r.reason); return; }
     audio.play('gift');
     shut();
     toast(r.applied ? `${fmt(NEWYEAR.gift.money)} D, ${rod.name} and a title are yours` : 'You already have this gift');
@@ -103,17 +105,14 @@ function showGift() {
     msg, take, h('button', { class: 'btn ghost', onclick: shut }, 'Later'));
   bus.emit('menu', true);
   document.getElementById('ui').append(veil, card);
+  });
 }
 
 // Offered once per visit, when nothing else is on the screen and the server has answered (so the date is right).
 export function initNewYear() {
   bus.on('world', (w) => {
     if (!w || shown || !giftWaiting()) return;
-    const wait = setInterval(() => {
-      if (shown || !giftWaiting()) return clearInterval(wait);
-      if (document.querySelector('#ui .modal, #ui.minigame, .santa')) return;
-      clearInterval(wait);
-      showGift();
-    }, 700);
+    shown = true;
+    whenFree(showGift);
   });
 }

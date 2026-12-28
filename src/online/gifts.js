@@ -29,6 +29,7 @@ net.onAfterPoll(async () => {
     lastGiftRev = rev;
     const r = await net.authed('POST', '/api/ping', { body: { level: store.get().level, loc: store.get().location } });
     if (!r.ok) return;
+    if (r.data.social) bus.emit('social', r.data.social);
     for (const gift of r.data.gifts ?? []) await claim(gift);
     if (r.data.invite?.counted) friendship.refresh(true); // an invite just started to count: the rod and the quest may have opened
   } finally { busy = false; }

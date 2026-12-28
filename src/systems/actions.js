@@ -615,20 +615,6 @@ export function wearCosmetic(id) {
   return true;
 }
 
-// ---------------- friends (kept in your save; the code is public, never your secret key) ----------------
-export function addFriend(friend) {
-  const s = store.get();
-  if (s.friends.some((f) => f.id === friend.id)) return false;
-  if (s.friends.length >= 50) return false;
-  store.set({ friends: [...s.friends, { id: friend.id, name: friend.name }] });
-  return true;
-}
-
-export function removeFriend(id) {
-  const s = store.get();
-  store.set({ friends: s.friends.filter((f) => f.id !== id) });
-}
-
 // ---------------- gifts from the admin panel ----------------
 // The one place a gift becomes part of the save. Everything given is recorded in save.legit, so the fair-play checks let it through.
 // Returns { title, lines } for the "A gift from Itz!" popup.

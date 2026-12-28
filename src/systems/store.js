@@ -75,6 +75,9 @@ export const defaults = () => ({
   newyear: { gift: false, wish: null, asked: false, pending: null },
   wishEnchants: {}, // rod id -> [enchant id, enchant id], beside the normal enchant in `enchants`
   rodModes: {}, // rod id -> the chosen mode
+  friendsImported: false, // the friend list has been handed to the server (online/friends.js)
+  trades: { out: {}, got: [] }, // fish on their way to a trade, and deliveries already received (online/trades.js)
+  chestLevel: 0, // the last level whose chest was opened (systems/chests.js)
 });
 
 const asObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -142,6 +145,9 @@ export function migrate(raw) {
     asked: d.newyear?.asked === true, pending: d.newyear?.pending && typeof d.newyear.pending === 'object' ? d.newyear.pending : null };
   out.wishEnchants = Object.fromEntries(Object.entries(asObject(d.wishEnchants)).filter(([, v]) => Array.isArray(v)));
   out.rodModes = asObject(d.rodModes);
+  out.trades = { out: asObject(d.trades?.out), got: asArray(d.trades?.got) };
+  out.friendsImported = d.friendsImported === true;
+  out.chestLevel = Number.isInteger(d.chestLevel) && d.chestLevel >= 0 ? d.chestLevel : Math.floor((Number(out.level) || 1) / 10) * 10; // a player from before the chests gets only the ones ahead
   out.mastery = cleanMastery(d.mastery);
   out.nullCash = Number.isFinite(d.nullCash) && d.nullCash > 0 ? Math.floor(d.nullCash) : 0;
   out.nullb = d.nullb && typeof d.nullb === 'object' && Number.isFinite(d.nullb.endTime) ? d.nullb : null;
@@ -252,7 +258,7 @@ export function incomingProblem({ save, sig } = {}) {
     return null;
   } catch { return 'damaged'; }
 }
-const IMPORTANT = ['ownedRods', 'boats', 'flags', 'achievements', 'quests', 'newyear'];
+const IMPORTANT = ['ownedRods', 'boats', 'flags', 'achievements', 'quests', 'newyear', 'trades'];
 
 export const store = {
   get: () => state,

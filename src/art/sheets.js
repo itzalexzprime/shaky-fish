@@ -44,3 +44,7 @@ function pic(url, atlas, frame, k, cls) {
 // baits, relics, materials, junk and treasure (16x16), and the people you meet (32x32)
 export const itemPic = (id, k = 2) => (itemsAtlas.frames[`it_${id}`] ? pic(itemsUrl, itemsAtlas, itemsAtlas.frames[`it_${id}`], k, 'item-pic') : null);
 export const personPic = (id, k = 2) => pic(peopleUrl, peopleAtlas, peopleAtlas.frames[`np_${id}`] ?? peopleAtlas.frames.np_barnaby, k, 'portrait');
+import funUrl from './px/fun.png';
+import funAtlas from './px/fun.json';
+// the seagull, the buoys and the frenzy splash
+export const funPic = (id, k = 3) => pic(funUrl, funAtlas, funAtlas.frames[`fn_${id}`], k, `fun-pic fn-${id}`);

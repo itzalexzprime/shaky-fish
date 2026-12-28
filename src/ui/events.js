@@ -1,4 +1,4 @@
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { bus } from '../systems/bus.js';
 import { activeEvents, activeWorld } from '../systems/adminState.js';
 import { eventById, EVENT_TIERS } from '../../shared/events.js';
@@ -59,9 +59,9 @@ export function initEvents() {
     const soon = nullbiome.closingSoon();
     nullButton.classList.toggle('soon', soon);
     nullButton.title = soon ? 'Closing soon' : 'The NULL biome is open';
-    nullName.textContent = soon ? 'NULL closing' : 'NULL open';
-    nullLeft.textContent = nullbiome.countdown(nullbiome.msLeft());
-    nullGo.textContent = nullbiome.inBiome(store.get()) ? 'Trader' : 'Enter';
+    setText(nullName, soon ? 'NULL closing' : 'NULL open');
+    setText(nullLeft, nullbiome.countdown(nullbiome.msLeft()));
+    setText(nullGo, nullbiome.inBiome(store.get()) ? 'Trader' : 'Enter');
     return nullButton;
   };
   let warned = null;

@@ -1,20 +1,23 @@
 import { cosmeticById } from '../data/cosmetics.js';
-import { h, fmt, fmtKg } from './dom.js';
+import { h, fmt, fmtKg, setText, raw } from './dom.js';
 import { icon } from './svg.js';
 import { icons } from '../art/icons.js';
 import { fishById } from '../data/fish.js';
 import { balance } from '../data/balance.js';
 import { displayName } from '../systems/roll.js';
-import { addFriend, removeFriend } from '../systems/actions.js';
 import { store } from '../systems/store.js';
-import { bus } from '../systems/bus.js';
-import { formatCode, parseCode } from '../../shared/names.js';
+import { parseCode, SEARCH_RE } from '../../shared/names.js';
 import { registerWorldView } from './tabs-world.js';
 import { toast, sizeTag, mutationTags } from './overlays.js';
 import { friendCode, hasName } from '../online/identity.js';
+import { inviteLink } from '../online/referral.js';
+import * as friends from '../online/friends.js';
+import { copyText } from './tabs-invite.js';
+import { startTrade } from './tabs-trades.js';
+import { openMenu } from './menus-bridge.js';
 import * as tournament from '../online/tournament.js';
 
-// World tab > Friends, and the window that shows another player's public profile and trophy shelf.
+// Friends > Friends, and the window that shows another player.
 const root = () => document.getElementById('ui');
 
 function catchCard(c, label) {
@@ -48,7 +51,7 @@ export async function showProfile(code) {
   body.replaceChildren(
     h('div', { class: 'profile-head' },
       h('div', { class: 'profile-name', style: prof?.frame ? { borderLeft: `4px solid ${cosmeticById[prof.frame]?.css}`, paddingLeft: '8px' } : null }, h('strong', { style: prof?.nameColor ? { color: cosmeticById[prof.nameColor]?.css } : null }, prof?.title ? `${p.name}, ${prof.title}` : p.name), h('span', { class: 'muted' }, prof ? `Level ${prof.level} of ${balance.xp.maxLevel}` : 'Has not shared a profile yet'), h('span', { class: 'muted small' }, p.code)),
-      !mine && !isFriend ? h('button', { class: 'btn small', onclick: (e) => { if (addFriend({ id: p.id, name: p.name })) { toast(`${p.name} added`); bus.emit('friends', {}); e.target.remove(); } } }, 'Add friend') : null),
+      !mine && !isFriend ? h('button', { class: 'btn small', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; const r = await friends.add(p.id); if (!r.ok) b.disabled = false; toast(r.ok ? (r.mutual ? 'You are friends now' : 'Request sent. They need to say yes') : r.reason); } }, 'Add friend') : null),
     prof ? h('div', {},
       prof.titles.length ? h('div', { class: 'chips' }, prof.titles.map((t) => h('span', { class: 'badge' }, t))) : null,
       prof.rarest ? h('div', {}, h('h3', { class: 'section' }, 'Rarest catch'), h('div', { class: 'shelf' }, catchCard(prof.rarest))) : null,
@@ -56,69 +59,68 @@ export async function showProfile(code) {
       prof.shelf.length ? h('div', { class: 'shelf' }, prof.shelf.map((c) => catchCard(c))) : h('p', { class: 'muted' }, 'Nothing on the shelf yet.')) : null);
 }
 
-function copyCode(code) {
-  const done = () => toast('Friend code copied');
-  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(done, () => toast('Select the code and copy it'));
-  else toast('Select the code and copy it');
-}
-
-// The box for adding a friend is built once and used again on every redraw, so the text and the results stay.
-let addBox = null;
-function buildAddBox() {
-  const code = friendCode();
-  const input = h('input', { type: 'text', class: 'text-input', placeholder: 'Nickname or friend code', 'aria-label': 'Nickname or friend code', maxlength: 24 });
-  const msg = h('span', { class: 'muted small' }, 'Type a friend\'s nickname or paste their code. Adding someone only saves their name here; there is no trading.');
-  const results = h('div', { class: 'list' });
-  async function searchNames(q) {
-    results.replaceChildren();
-    if (q.length < 2) { msg.textContent = 'Type at least 2 letters of a nickname, or a friend code.'; return; }
-    add.disabled = true;
-    const r = await tournament.search(q);
-    add.disabled = false;
-    if (r.error) { msg.textContent = r.error === 'slow' ? 'Searching too fast. Wait a moment.' : r.error === 'bad_query' ? 'Nicknames use letters, numbers, spaces, dashes and underscores.' : 'Could not reach the server right now.'; return; }
-    const found = r.players.filter((p) => p.code !== code);
-    msg.textContent = found.length ? 'Pick a player to add.' : 'Nobody with that nickname.';
-    results.replaceChildren(...found.map((p) => h('div', { class: 'feed-row' }, h('div', { class: 'board-name' }, h('strong', {}, p.name), h('span', { class: 'muted small' }, p.code)),
-      h('div', { class: 'row gap' }, h('button', { class: 'btn small ghost', onclick: () => showProfile(p.code) }, 'View'),
-        h('button', { class: 'btn small', onclick: () => { const id = parseCode(p.code); if (addFriend({ id, name: p.name })) { toast(`${p.name} added`); bus.emit('friends', {}); } else toast('Already in your list'); } }, 'Add')))));
+// My link: one tap to share it. On phones the share sheet opens, elsewhere it is copied.
+export async function shareLink() {
+  const url = inviteLink();
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: 'Shaky Fish', url }); return; } catch (err) { if (err?.name === 'AbortError') return; }
   }
-  const add = h('button', { class: 'btn', onclick: async () => {
-    const clean = parseCode(input.value);
-    if (!clean) { await searchNames(input.value.trim()); return; }
-    if (formatCode(clean) === code) { msg.textContent = 'That is your own code.'; return; }
-    add.disabled = true;
-    const r = await tournament.lookup(clean);
-    add.disabled = false;
-    if (r.error) { msg.textContent = r.error === 'not_found' ? 'Nobody has that code.' : 'Could not reach the server right now.'; return; }
-    if (!addFriend({ id: r.player.id, name: r.player.name })) { msg.textContent = 'Already in your list (or the list is full).'; return; }
-    input.value = ''; msg.textContent = `${r.player.name} added.`; toast(`${r.player.name} added`);
-    bus.emit('friends', {});
-  } }, 'Add friend');
-
-  return h('div', { class: 'titan-card' }, h('strong', { class: 'titan-title' }, 'Add a friend'), h('div', { class: 'row gap' }, input, add), msg, results);
+  toast((await copyText(url)) ? 'Link copied. Send it to a friend' : 'Could not copy the link');
 }
+
+// The search box is built once and used again on every redraw, so the text and the results stay.
+let findBox = null;
+function buildFindBox() {
+  const input = h('input', { type: 'text', class: 'text-input', placeholder: 'Nickname', 'aria-label': 'Nickname', maxlength: 16 });
+  const msg = h('span', { class: 'muted small', role: 'status' }, 'They get a request and have to say yes');
+  const results = h('div', { class: 'list' });
+  const find = h('button', { class: 'btn', type: 'submit' }, 'Search');
+  const form = h('form', { class: 'row gap' }, input, find);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = input.value.trim();
+    results.replaceChildren();
+    if (!SEARCH_RE.test(q)) { setText(msg, 'Type at least 2 letters of a nickname'); return; }
+    find.disabled = true;
+    const r = await tournament.search(q);
+    find.disabled = false;
+    if (r.error) { setText(msg, r.error === 'slow' ? 'Searching too fast. Wait a moment.' : 'Could not reach the server right now.'); return; }
+    const found = r.players.filter((p) => p.code !== friendCode());
+    setText(msg, found.length ? 'Is it one of these?' : 'Nobody with that nickname.');
+    results.replaceChildren(...found.map((p) => {
+      const id = parseCode(p.code), known = store.get().friends.some((f) => f.id === id);
+      const ask = h('button', { class: 'btn small', disabled: known, onclick: async () => { ask.disabled = true; const x = await friends.add(id); if (!x.ok) ask.disabled = false; toast(x.ok ? (x.mutual ? 'You are friends now' : 'Request sent. They need to say yes') : x.reason); } }, known ? 'Added' : 'Add friend');
+      return h('div', { class: 'feed-row' }, h('strong', {}, raw(p.name)), h('div', { class: 'row gap' }, h('button', { class: 'btn small ghost', onclick: () => showProfile(id) }, 'View'), ask));
+    }));
+  });
+  return h('div', { class: 'titan-card' }, h('strong', { class: 'titan-title' }, 'Find a friend by nickname'), form, msg, results);
+}
+
+const answer = (job, text) => async (e) => { e.currentTarget.disabled = true; const r = await job(); toast(r.ok ? text : r.reason); };
 
 function friendsView(state) {
-  const code = friendCode();
-  if (!addBox || addBox.code !== code) addBox = { code, el: buildAddBox() };
-  const list = state.friends.length
-    ? state.friends.map((f) => h('div', { class: 'feed-row' },
-      h('div', { class: 'board-name' }, h('strong', {}, f.name), h('span', { class: 'muted small' }, formatCode(f.id))),
-      h('div', { class: 'row gap' },
-        h('button', { class: 'btn small', onclick: () => showProfile(f.id) }, 'Visit shelf'),
-        h('button', { class: 'btn ghost small round', 'aria-label': `Remove ${f.name}`, onclick: () => { removeFriend(f.id); bus.emit('friends', {}); } }, icon('close', 16)))))
-    : [h('div', { class: 'empty' }, h('p', { class: 'muted' }, 'No friends yet. Share your code or add theirs.'))];
-
+  friends.refresh();
+  if (!hasName()) return h('div'); // the name screen comes first
+  findBox ??= buildFindBox();
+  const asks = friends.friendRequests();
+  const remove = (f) => (e) => { // the first tap asks, the second one does it
+    if (e.currentTarget.dataset.sure) return answer(() => friends.remove(f.id), 'Removed')(e);
+    e.currentTarget.dataset.sure = '1'; e.currentTarget.replaceChildren(h('span', {}, 'Remove?'));
+  };
   return h('div', { class: 'titan-view' },
-    h('div', { class: 'titan-card' },
-      h('strong', { class: 'titan-title' }, 'Your nickname and friend code'),
-      hasName() && code
-        ? h('div', { class: 'row gap' }, h('code', { class: 'friend-code' }, code), h('button', { class: 'btn small', onclick: () => copyCode(code) }, 'Copy'), h('button', { class: 'btn small ghost', onclick: () => showProfile(code) }, 'See my profile'))
-        : h('p', { class: 'muted' }, 'Choose a display name first. Then you get a code to share.'),
-      h('p', { class: 'muted' }, 'Your profile shows your name, level, titles, rarest catch and trophy shelf. It never shows your secret key.')),
-    addBox.el,
+    asks.length ? h('div', {}, h('h3', { class: 'section' }, 'Want to be friends'), h('div', { class: 'list' }, asks.map((f) => h('div', { class: 'feed-row' },
+      h('div', { class: 'board-name' }, h('strong', {}, raw(f.name)), h('span', { class: 'muted small' }, `Level ${f.level}`)),
+      h('div', { class: 'row gap' }, h('button', { class: 'btn small ghost', onclick: answer(() => friends.hide(f.id), 'Request hidden') }, 'Not now'), h('button', { class: 'btn small go', onclick: answer(() => friends.add(f.id), 'You are friends now') }, 'Say yes')))))) : null,
+    h('div', { class: 'titan-card share-card' }, h('div', {}, h('strong', { class: 'titan-title' }, 'Your friend link'), h('p', { class: 'muted' }, 'Send it to anyone. They tap Add, and you are friends. New players count as your invite too')),
+      h('button', { class: 'btn big', onclick: shareLink }, 'Share my link')),
     h('h3', { class: 'section' }, `Friends (${state.friends.length})`),
-    h('div', { class: 'list' }, list));
+    h('div', { class: 'list' }, state.friends.length ? state.friends.map((f) => h('div', { class: 'feed-row' },
+      h('div', { class: 'board-name' }, h('strong', {}, raw(f.name)), h('span', { class: 'muted small' }, f.mutual ? `Level ${f.level ?? 1}` : 'Has not added you back yet')),
+      h('div', { class: 'row gap' },
+        f.mutual ? h('button', { class: 'btn small', onclick: () => { startTrade(f); openMenu('trades'); } }, 'Trade') : null,
+        h('button', { class: 'btn small ghost', onclick: () => showProfile(f.id) }, 'Profile'),
+        h('button', { class: 'btn ghost small', 'aria-label': 'Remove friend', onclick: remove(f) }, icon('close', 16))))) : [h('div', { class: 'empty' }, h('p', { class: 'muted' }, 'No friends yet. One link fixes that.'))]),
+    findBox);
 }
 
-registerWorldView('friends', 'Friends', friendsView);
+registerWorldView('friends', 'Friends', friendsView, { dot: () => friends.friendRequests().length > 0 });

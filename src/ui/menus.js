@@ -231,12 +231,12 @@ function boatsTab(state, ctx) {
 const TABS = {
   bag: ['Bag', bagTab, 'bag'], rods: ['Rods', rodsTab, 'rod'], magic: ['Enchants', magicTab, 'magic'], book: ['Book', bookTab, 'book'],
   map: ['Map', mapTab, 'map'], quests: ['Quests', questsTab, 'quests'], world: ['World', worldTab, 'world'], boats: ['Row out', boatsTab, 'boat'],
-  friends: ['Friends', viewTab('friends'), 'friends'], invite: ['Invites', viewTab('invite'), 'invite'], tournament: ['Leaders', viewTab('tournament'), 'crown'], characters: ['Characters', viewTab('characters'), 'heart'],
+  friends: ['Friends', viewTab('friends'), 'friends'], trades: ['Trades', viewTab('trades'), 'trade'], invite: ['Invites', viewTab('invite'), 'invite'], tournament: ['Leaders', viewTab('tournament'), 'crown'], characters: ['Characters', viewTab('characters'), 'heart'],
   advent: ['Advent', viewTab('advent'), 'calendar'], wish: ['Wish', viewTab('wish'), 'gift'],
   profile: ['Profile', profileTab, 'trophy'], settings: ['Settings', settingsTab, 'gear'],
 };
 // What the four buttons on the main screen open. A menu shows the tabs of one group.
-const GROUPS = [['bag', 'rods', 'magic', 'book'], ['map', 'quests', 'world', 'boats'], ['friends', 'invite', 'tournament', 'characters'], ['advent', 'wish'], ['profile'], ['settings']];
+const GROUPS = [['bag', 'rods', 'magic', 'book'], ['map', 'quests', 'world', 'boats'], ['friends', 'trades', 'invite', 'tournament', 'characters'], ['advent', 'wish'], ['profile'], ['settings']];
 const HIDEABLE = new Set(['advent', 'wish', 'characters']);
 const groupOf = (tab) => GROUPS.find((g) => g.includes(tab)).filter((id) => !HIDEABLE.has(id) || viewShown(id));
 export const eventsOpen = () => ['advent', 'wish'].some(viewShown);
@@ -296,7 +296,7 @@ export function openMenu(tab) {
   const veil = h('div', { class: 'veil', onclick: closeMenu });
   const pill = h('span', { class: 'tab-pill' });
   const tabs = h('div', { class: 'tabs', role: 'tablist' }, groupOf(tab).map((id) =>
-    h('button', { class: `tab ${HIDEABLE.has(id) && viewDot(id) ? 'has-dot' : ''}`, 'data-tab': id, role: 'tab', onclick: () => { open.tab = id; render(); } }, icon(TABS[id][2], 32), h('span', {}, TABS[id][0]))));
+    h('button', { class: `tab ${viewDot(id) ? 'has-dot' : ''}`, 'data-tab': id, role: 'tab', onclick: () => { open.tab = id; render(); } }, icon(TABS[id][2], 32), h('span', {}, TABS[id][0]))));
   const body = h('div', { class: 'menu-body' });
   const el = h('div', { class: 'modal menu', role: 'dialog' },
     h('div', { class: 'menu-head' }, tabs, h('button', { class: 'btn ghost round menu-close', onclick: closeMenu, 'aria-label': 'Close' }, icon('close', 32))),

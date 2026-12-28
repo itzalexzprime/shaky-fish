@@ -1,5 +1,5 @@
 // The screens for connecting another device to this account: making a link and opening one.
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { toast } from './overlays.js';
 import { copyText } from './tabs-invite.js';
 import { store } from '../systems/store.js';
@@ -99,14 +99,14 @@ export function openSend() {
   async function tick() {
     if (busy || !code) return;
     const left = Math.max(0, expiresAt - Date.now());
-    if (countdown) countdown.textContent = `This link works for ${Math.ceil(left / 1000)} more seconds`;
+    if (countdown) setText(countdown, `This link works for ${Math.ceil(left / 1000)} more seconds`);
     if (document.hidden || (left > 0 && Date.now() - polledAt < LINK.pollMs)) return;
     busy = true;
     polledAt = Date.now();
     const state = await linkState(code);
     busy = false;
     if (state === 'done') return connected();
-    if (state === 'claimed') { countdown.textContent = 'Your other device is connecting…'; return; }
+    if (state === 'claimed') { setText(countdown, 'Your other device is connecting…'); return; }
     if (state === 'gone') {
       if (made < LINK.maxCodes) return fresh();
       return offer('The link ran out.');

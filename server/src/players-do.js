@@ -1,9 +1,11 @@
 import { DurableObject } from 'cloudflare:workers';
 import { readConfig } from '../../shared/config.js';
-import { formatCode } from '../../shared/names.js';
+import { formatCode, nameSkeleton } from '../../shared/names.js';
 import { maxPlausibleLevel } from '../../shared/friends.js';
 import { rods } from '../../src/data/rods.js';
 import { initLinks, createLink, claimLink, finishLink, linkStatus, cancelLink } from './link-store.js';
+import { initFriends, listFriends, addFriend, removeFriend, hideRequest, importFriends, requestCount } from './friends-store.js';
+import { initTrades, listTrades, offerTrade, answerTrade, acceptTrade, endTrade, endTradesBetween, ackDeliveries, tradeCount } from './trades-store.js';
 import { initCloud, openCloud, pushCloud, pullCloud } from './cloud-store.js';
 
 const FRIEND_ROD = rods.find((r) => r.friendship);
@@ -35,12 +37,36 @@ export class PlayersDO extends DurableObject {
       add('level_seen', 'INTEGER NOT NULL DEFAULT 1');
       add('ip_hash', 'TEXT');
       add('rod_friend', 'TEXT');
+      // New Year 2026: friend links, and names that look the same in Latin and Russian letters
+      add('link_code', 'TEXT');
+      if (!have.has('name_look')) {
+        add('name_look', 'TEXT');
+        for (const p of this.sql.exec('SELECT id, name FROM players').toArray()) this.sql.exec('UPDATE players SET name_look = ? WHERE id = ?', nameSkeleton(p.name), p.id);
+      }
       this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
       this.sql.exec('CREATE INDEX IF NOT EXISTS players_invited_by ON players (invited_by)');
       initLinks(this.sql);
       initCloud(this.sql);
+      initFriends(this.sql);
+      initTrades(this.sql);
     });
   }
+
+  // Friends and trades (friends-store.js, trades-store.js). A Durable Object runs one call at a time, and each of these is one transaction.
+  tx(fn) { return this.ctx.storage.transactionSync(fn); }
+  friendList(id) { return listFriends(this.sql, id); }
+  friendAdd(me, other, link) { return this.tx(() => addFriend(this.sql, me, other, link)); }
+  friendRemove(me, other) { return this.tx(() => { endTradesBetween(this.sql, me, other); return removeFriend(this.sql, me, other); }); }
+  friendHide(me, other) { return hideRequest(this.sql, me, other); }
+  friendImport(me, ids) { return this.tx(() => importFriends(this.sql, me, ids)); }
+  tradeList(id) { return this.tx(() => listTrades(this.sql, id, this.now())); }
+  tradeOffer(id, offer) { return this.tx(() => offerTrade(this.sql, id, offer, this.now())); }
+  tradeAnswer(id, answer) { return this.tx(() => answerTrade(this.sql, id, answer, this.now())); }
+  tradeAccept(id, trade) { return this.tx(() => acceptTrade(this.sql, id, trade, this.now())); }
+  tradeEnd(id, trade) { return this.tx(() => endTrade(this.sql, id, trade, this.now())); }
+  tradeAck(id, ids) { return this.tx(() => ackDeliveries(this.sql, id, ids)); }
+  now() { return Date.now() + (this.offset ?? 0); }
+  devOffset(ms) { this.offset = ms; return { ok: true }; } // test-only
 
   // A shared account across devices (link-store.js, cloud-store.js).
   cloudOpen(owner, data, baseRev) { return openCloud(this.sql, owner, data, baseRev); }
@@ -64,17 +90,18 @@ export class PlayersDO extends DurableObject {
   async register(id, name, { ip = 'local', ref = null, now = Date.now() } = {}) {
     const lc = name.toLowerCase();
     const me = this.sql.exec('SELECT * FROM players WHERE id = ?', id).toArray()[0];
-    const clash = this.sql.exec('SELECT id FROM players WHERE name_lc = ? AND id != ?', lc, id).toArray()[0];
+    const look = nameSkeleton(name);
+    const clash = this.sql.exec('SELECT id FROM players WHERE (name_lc = ? OR name_look = ?) AND id != ?', lc, look, id).toArray()[0];
     if (clash) return { error: 'name_taken' };
     if (!me) {
       const ipHash = await this.hashIp(ip);
-      this.sql.exec('INSERT INTO players (id, name, name_lc, created, name_changed, ip_hash) VALUES (?, ?, ?, ?, ?, ?)', id, name, lc, now, now, ipHash);
+      this.sql.exec('INSERT INTO players (id, name, name_lc, name_look, created, name_changed, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?)', id, name, lc, look, now, now, ipHash);
       return { ok: true, name, created: true, invite: ref ? this.recordInvite(id, ref, ipHash, now) : 'none' };
     }
     if (me.name === name) return { ok: true, name, created: false };
     const wait = this.cfg.nameChangeCooldownMs - (now - me.name_changed);
     if (wait > 0) return { error: 'name_cooldown', retryMs: wait };
-    this.sql.exec('UPDATE players SET name = ?, name_lc = ?, name_changed = ? WHERE id = ?', name, lc, now, id);
+    this.sql.exec('UPDATE players SET name = ?, name_lc = ?, name_look = ?, name_changed = ? WHERE id = ?', name, lc, look, now, id);
     return { ok: true, name, created: false };
   }
 
@@ -106,7 +133,7 @@ export class PlayersDO extends DurableObject {
       this.sql.exec('UPDATE players SET invite_counted_at = ? WHERE id = ?', now, id);
       counted = true;
     }
-    return { ok: true, counted, playMinutes: Math.floor(playMs / 60000) };
+    return { ok: true, counted, playMinutes: Math.floor(playMs / 60000), social: { requests: requestCount(this.sql, id), trades: tradeCount(this.sql, id, this.now()) } };
   }
 
   // My invites and links, for the World tab and the rod menu. Only COUNTED links can receive gifts.
@@ -241,6 +268,8 @@ export class PlayersDO extends DurableObject {
     this.sql.exec('DELETE FROM players');
     this.sql.exec('DELETE FROM links');
     this.sql.exec('DELETE FROM cloud');
+    for (const t of ['friends', 'trades', 'deliveries']) this.sql.exec(`DELETE FROM ${t}`);
+    this.offset = 0;
     return { ok: true };
   }
 }

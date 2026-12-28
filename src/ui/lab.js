@@ -1,4 +1,4 @@
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { tierLabel } from '../data/fish.js';
 import { fish } from '../data/fish.js';
 import { balance } from '../data/balance.js';
@@ -34,9 +34,9 @@ export function openLab() {
     fish.map((f) => h('option', { value: f.id }, `${f.name} (${tierLabel(f)})`)));
 
   const rowOf = (label, input, out) => h('label', { class: 'lab-row' }, h('span', {}, label), input, out);
-  const ctl = h('input', { type: 'range', min: 0, max: 60, step: 1, value: 0, oninput: (e) => { state.control = +e.target.value; ctlOut.textContent = state.control; } });
+  const ctl = h('input', { type: 'range', min: 0, max: 60, step: 1, value: 0, oninput: (e) => { state.control = +e.target.value; setText(ctlOut, state.control); } });
   const ctlOut = h('output', {}, '0');
-  const hst = h('input', { type: 'range', min: 0, max: 40, step: 1, value: 0, oninput: (e) => { state.haste = +e.target.value; hstOut.textContent = `${state.haste}%`; } });
+  const hst = h('input', { type: 'range', min: 0, max: 40, step: 1, value: 0, oninput: (e) => { state.haste = +e.target.value; setText(hstOut, `${state.haste}%`); } });
   const hstOut = h('output', {}, '0%');
 
   const rows = sliders.map((s) => {
@@ -59,7 +59,7 @@ export function openLab() {
     if (!panel) return;
     panel.style.display = '';
     veil.style.display = '';
-    result.textContent = ok ? 'Last try: you caught it.' : 'Last try: it got away.';
+    setText(result, ok ? 'Last try: you caught it.' : 'Last try: it got away.');
     bus.emit('menu', true);
   });
 

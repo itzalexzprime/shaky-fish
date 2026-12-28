@@ -1,7 +1,7 @@
 // Rules for invites and the Friendship Rod that both the Worker and the game read.
 // A level is reported by the game, so the Worker never trusts it blindly: it must be believable for the time the server has actually seen the player online.
 // (Real playtime is counted by the server from heartbeats, so a hidden tab or a closed game earns nothing.)
-const CURVE = [[0, 3], [5, 30], [10, 50], [20, 90], [60, 160], [180, 300], [600, 550], [1500, 800], [3000, 1000]]; // [minutes played, highest believable level]; about 2x faster than the fastest simulated player
+const CURVE = [[0, 3], [5, 30], [10, 60], [16, 110], [30, 220], [75, 400], [150, 650], [300, 1000]]; // [minutes played, highest believable level]; about 2x faster than the fastest simulated player
 
 export function maxPlausibleLevel(minutes) {
   if (minutes <= CURVE[0][0]) return CURVE[0][1];
@@ -11,6 +11,10 @@ export function maxPlausibleLevel(minutes) {
   }
   return CURVE[CURVE.length - 1][1];
 }
+
+// The friend list. "A added B" is one row; when B adds A back they are friends. Someone who opens my link (it carries my secret link code) makes both rows at once.
+export const FRIENDS = { max: 100, requestsPerDay: 30, waitingMax: 50 };
+export const LINK_CODE_RE = /^[a-z0-9]{10}$/;
 
 export const DAY_MS = 86400000;
 export const dayStart = (ms) => Math.floor(ms / DAY_MS) * DAY_MS; // daily limits reset at 00:00 UTC

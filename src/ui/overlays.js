@@ -1,4 +1,4 @@
-import { h, fmt, fmtKg } from './dom.js';
+import { h, fmt, fmtKg, setText } from './dom.js';
 import { tierLabel } from '../data/fish.js';
 import { icons } from '../art/icons.js';
 import { balance } from '../data/balance.js';
@@ -12,6 +12,7 @@ import { materials as materialList } from '../data/crafting.js';
 import { dailyRewards } from '../data/daily.js';
 import { audio } from '../systems/audio.js';
 import { icon } from './svg.js';
+import { itemPic } from '../art/sheets.js';
 import { bus } from '../systems/bus.js';
 import { inviteLink } from '../online/referral.js';
 import { hasName } from '../online/identity.js';
@@ -135,25 +136,6 @@ export function showCatch(main, bonuses = []) {
 }
 
 // ---------------- junk and treasure ----------------
-const chestArt = (kind) => {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 120 80'); svg.setAttribute('class', 'hero-fish'); svg.setAttribute('aria-hidden', 'true');
-  const add = (tag, a) => { const e = document.createElementNS(ns, tag); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); svg.append(e); };
-  if (kind === 'treasure') {
-    add('rect', { x: 18, y: 34, width: 84, height: 38, rx: 6, fill: '#8a5a3c' });
-    add('path', { d: 'M18 40a42 26 0 0 1 84 0z', fill: '#a56f4c' });
-    add('rect', { x: 18, y: 44, width: 84, height: 8, fill: '#f2b84b' });
-    add('rect', { x: 54, y: 40, width: 12, height: 18, rx: 2, fill: '#ede9e0' });
-  } else {
-    add('ellipse', { cx: 60, cy: 52, rx: 40, ry: 18, fill: '#6b7a58' });
-    add('rect', { x: 36, y: 22, width: 22, height: 34, rx: 6, fill: '#8a5a3c' });
-    add('rect', { x: 36, y: 46, width: 40, height: 14, rx: 6, fill: '#6b4a36' });
-    add('circle', { cx: 80, cy: 34, r: 8, fill: '#c8553d' });
-  }
-  return svg;
-};
-
 const baitLine = (bait) => Object.entries(bait ?? {}).filter(([, n]) => n > 0).map(([id, n]) => `+${n} ${baitById[id]?.name ?? id}`).join(', ');
 
 export function showJunk(result) {
@@ -164,7 +146,7 @@ export function showJunk(result) {
     const close = h('button', { class: 'btn big', onclick: dismiss }, 'Keep fishing');
     const card = h('div', { class: `modal catch-card ${treasureFound ? 'tier-4' : 'tier-0'}`, role: 'dialog', 'aria-label': treasureFound ? 'Treasure' : 'Junk' },
       h('h2', {}, treasureFound ? 'You found treasure' : 'You pulled up'),
-      h('div', { class: 'hero-wrap' }, chestArt(result.kind)),
+      h('div', { class: 'hero-wrap' }, itemPic(result.item.id, 6)),
       h('h3', {}, result.item.name),
       h('p', { class: 'sub muted' }, result.item.desc),
       treasureFound
@@ -207,7 +189,7 @@ export function showDaily() {
         h('p', { class: 'price big' }, `+${rewardText(res.reward)}`),
         res.surprise ? h('div', { class: `catch-row tier-${fishById[res.surprise.fishId].tier}` }, h('img', { src: icons[res.surprise.fishId], alt: '', width: 100, height: 64 }), h('div', { class: 'catch-info' }, h('strong', {}, displayName(fishById[res.surprise.fishId], res.surprise.mutations)), h('span', { class: 'tags' }, mutationTags(res.surprise.mutations))), h('div', { class: 'price' }, `${fmt(res.surprise.price)} D`)) : null,
         res.surprise ? h('p', { class: 'muted center' }, 'A mutation surprise was added to your bag.') : null].filter(Boolean)); // null placeholders would be shown as the word "null"
-      claimBtn.textContent = 'Nice';
+      setText(claimBtn, 'Nice');
       claimBtn.onclick = close;
     }
     root().append(veil, card);

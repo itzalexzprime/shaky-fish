@@ -1,3 +1,22 @@
+import { tr, onLang } from '../systems/lang.js';
+
+// Every text and label remembers its English original, so changing the language only walks over the page and swaps the words.
+const texts = new WeakMap(); // text node -> English
+const labels = new WeakMap(); // element -> { attribute: English }
+const SPOKEN = new Set(['title', 'aria-label', 'placeholder', 'alt']);
+const textNode = (s) => { const n = document.createTextNode(tr(s)); texts.set(n, s); return n; };
+// Words that must stay as they are, such as a name somebody typed.
+export const raw = (s) => document.createTextNode(String(s));
+export function setText(el, s) { el.replaceChildren(textNode(String(s))); }
+
+onLang(() => {
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (texts.has(n)) n.data = tr(texts.get(n));
+    else if (labels.has(n)) for (const [k, v] of Object.entries(labels.get(n))) n.setAttribute(k, tr(v));
+  }
+});
+
 // Tiny element builder. Text always goes in as text, never as HTML.
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -6,11 +25,12 @@ export function h(tag, attrs = {}, ...children) {
     if (k === 'class') el.className = v;
     else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (SPOKEN.has(k) && typeof v === 'string' && v) { el.setAttribute(k, tr(v)); labels.set(el, { ...labels.get(el), [k]: v }); }
     else el.setAttribute(k, v === true ? '' : v);
   }
   for (const c of children.flat()) {
     if (c == null || c === false) continue;
-    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    el.append(c instanceof Node ? c : textNode(String(c)));
   }
   return el;
 }

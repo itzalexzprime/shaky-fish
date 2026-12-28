@@ -1,0 +1,30 @@
+/* Surprises after a catch, and the level chest. Sized to fit a phone held sideways (360 px high). */
+.fun-card { width: min(460px, calc(100vw - 32px)); text-align: center; }
+.fun-card h2 { font: 20px/26px var(--head); margin: 0; }
+.fun-card p { margin: 0; }
+.fun-stake { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.fun-stake img { background: #1a416e; padding: 4px; }
+.buoys { display: flex; justify-content: center; gap: 24px; padding: 4px; }
+.buoy { border: 0; background: #1a416e; padding: 14px 26px 0; cursor: pointer; box-shadow: var(--box); min-width: 104px; }
+.buoy:hover:not(:disabled) { background: #245a94; }
+.buoy:focus-visible, .gull:focus-visible { outline: 3px solid #6fe3ff; outline-offset: 6px; }
+.buoy:disabled { cursor: default; }
+.buoy.picked { background: #245a94; } .buoy.other { opacity: 0.35; }
+.buoy.up .fun-pic { transform: translateY(-9px); }
+.gull-layer { position: absolute; inset: 0; overflow: hidden; z-index: 30; background: rgba(10, 13, 31, 0.35); touch-action: none; }
+.gull { position: absolute; left: 0; top: 0; padding: 18px; border: 0; background: none; cursor: pointer; touch-action: none; transition: transform 620ms steps(12); -webkit-tap-highlight-color: transparent; }
+.gull.left .gull-body { transform: scaleX(-1); }
+.gull-body { display: block; position: relative; }
+.gull .fn-gull2 { display: none; } .gull.flap .fn-gull1 { display: none; } .gull.flap .fn-gull2 { display: inline-block; }
+.gull-fish { position: absolute; right: -26px; top: 34px; transform: rotate(80deg); }
+.gull.hit .gull-body { filter: brightness(1.8); }
+.gull-note { position: absolute; left: 50%; top: calc(14px + var(--safe-t)); transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; padding: 8px 16px; background: var(--night); color: #f2f6ff; font: 15px/20px var(--head); box-shadow: var(--box); white-space: nowrap; }
+.gull-note .hearts { display: flex; gap: 6px; } .gull-note .hearts i { width: 15px; height: 9px; background: #59627f; } .gull-note .hearts i.on { background: var(--gold); }
+.gull-time { width: 180px; height: 6px; background: var(--out); } .gull-time i { display: block; height: 100%; background: var(--accent); }
+.chest-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.chest-item { display: grid; justify-items: center; gap: 4px; min-width: 84px; padding: 8px; background: var(--card); box-shadow: 0 -3px var(--line), 0 3px var(--edge), -3px 0 var(--line), 3px 0 var(--line); font: 12px/16px var(--head); }
+@media (max-height: 420px) { .fun-card { padding: 12px 16px; gap: 8px; } .fun-card h2 { font: 17px/22px var(--head); } }
+@media (prefers-reduced-motion: reduce) { .gull { transition: none; } }
+/* Messages sit at the very top, so they never cover what a card is asking. */
+.toast { top: calc(8px + var(--safe-t)); bottom: auto; z-index: 40; pointer-events: none; }
+@media (max-height: 420px) { .chest-item { padding: 5px 8px; grid-template-columns: auto auto; align-items: center; } .chest-items { gap: 10px; } }

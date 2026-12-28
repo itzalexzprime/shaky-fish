@@ -80,6 +80,7 @@ export async function poll() {
 const afterPollTasks = [];
 export const onAfterPoll = (fn) => afterPollTasks.push(fn);
 async function afterPoll() {
+  if (getIdentity()?.name && !isRegistered()) await ensureRegistered(); // a name chosen offline
   for (const task of afterPollTasks) {
     try { await task(); } catch { /* an optional extra must never break the poll */ }
   }
@@ -126,7 +127,7 @@ export async function setName(rawName) {
   await ensureIdentity();
   const v = validateName(rawName);
   if (!v.ok) return { ok: false, reason: v.reason };
-  if (!online()) return { ok: false, reason: 'The server is offline right now. Try again in a moment.' };
+  if (!online()) return { ok: false, offline: true, name: v.name, reason: 'The server is offline right now. Try again in a moment.' };
   const ref = pendingRef(); // from an invite link; the server decides whether it counts
   const r = await request('POST', '/api/register', { body: { name: v.name, ...(ref ? { ref } : {}) } });
   if (r.ok) { clearRef(); setLocalName(v.name, true); bus.emit('net', { status }); return { ok: true, name: v.name }; }
@@ -134,15 +135,18 @@ export async function setName(rawName) {
   if (e === 'name_taken') return { ok: false, reason: 'That name is taken. Try another.' };
   if (e === 'name_cooldown') return { ok: false, reason: 'You changed your name recently. Try again in a few minutes.' };
   if (e === 'bad_name') return { ok: false, reason: r.data.reason ?? 'Please choose a different name' };
-  return { ok: false, reason: 'Could not reach the server.' };
+  return { ok: false, offline: true, name: v.name, reason: 'Could not reach the server.' };
 }
 
 // Registers again if the server forgot us (for example after a server reset).
 export async function ensureRegistered() {
   const id = getIdentity();
   if (!id?.name || id.registered || !online()) return isRegistered();
-  const r = await request('POST', '/api/register', { body: { name: id.name } });
-  if (r.ok) setLocalName(id.name, true);
+  const ref = pendingRef();
+  const r = await request('POST', '/api/register', { body: { name: id.name, ...(ref ? { ref } : {}) } });
+  if (r.ok) { clearRef(); setLocalName(id.name, true); bus.emit('net', { status }); }
+  // picked while offline, and somebody else was faster: ask for another one (ui/username.js)
+  else if (['name_taken', 'bad_name'].includes(r.data?.error)) { setLocalName(null, false); bus.emit('need-name', { taken: id.name }); }
   return r.ok;
 }
 

@@ -1,4 +1,4 @@
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { settings } from '../systems/settings.js';
 import { audio } from '../systems/audio.js';
 import { openLab } from './lab.js';
@@ -11,7 +11,7 @@ import { batterySaver, setBatterySaver } from '../systems/power.js';
 const slider = (label, hint, key, min, max, step, fmt) => {
   const out = h('output', {}, fmt(settings.get()[key]));
   const input = h('input', { type: 'range', min, max, step, value: settings.get()[key], 'aria-label': label,
-    oninput: (e) => { settings.set({ [key]: +e.target.value }); out.textContent = fmt(+e.target.value); },
+    oninput: (e) => { settings.set({ [key]: +e.target.value }); setText(out, fmt(+e.target.value)); },
     onchange: () => { if (key === 'sfx') audio.play('click'); } });
   return h('label', { class: 'setting' }, h('div', {}, h('strong', {}, label), h('span', { class: 'muted small' }, hint)), input, out);
 };

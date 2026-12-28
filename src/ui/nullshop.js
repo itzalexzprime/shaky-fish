@@ -1,4 +1,4 @@
-import { h, fmt } from './dom.js';
+import { h, fmt, setText } from './dom.js';
 import { baits } from '../data/bait.js';
 import { relics } from '../data/relics.js';
 import { baitIcon, effect } from './baits.js';
@@ -43,7 +43,7 @@ export function openNullShop() {
   const balance = h('strong', { class: 'null-balance' });
   const paint = () => {
     const state = store.get();
-    balance.textContent = `${fmt(state.nullCash)} N$`;
+    setText(balance, `${fmt(state.nullCash)} N$`);
     list.replaceChildren(
       h('h3', { class: 'section' }, 'Rods'),
       ...rods.filter((r) => r.shop === 'null').map((r) => rodCard(r, state)),

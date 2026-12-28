@@ -34,7 +34,7 @@ test('every window opens and closes on Moscow time with the last day included', 
 
 test('which rods can be wished for, and what they cost', () => {
   assert.equal(wishPrice(rodById('rusty'), true), 0);
-  assert.equal(wishPrice(rodById('mrfish')), 1500000000);
+  assert.equal(wishPrice(rodById('mrfish')), rodById('mrfish').price);
   assert.equal(wishPrice(rodById('mrfish'), true), 0);
   assert.equal(wishPrice(rodById('iciclerod')), 20000);
   assert.equal(wishPrice(rodById('candycanerod')), 150000);

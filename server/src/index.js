@@ -1,5 +1,7 @@
 import { readConfig } from '../../shared/config.js';
-import { validateName, formatCode, parseCode } from '../../shared/names.js';
+import { validateName, formatCode, parseCode, SEARCH_RE } from '../../shared/names.js';
+import { LINK_CODE_RE, FRIENDS } from '../../shared/friends.js';
+import { TRADE_KEY_RE } from '../../shared/trades.js';
 import { CLOUD, parseLink } from '../../shared/link.js';
 import { validateCatch, validateProfile, HARD_REASONS } from '../../shared/validate.js';
 import { isGiftable } from '../../shared/friends.js';
@@ -65,7 +67,12 @@ async function adminAuth(request, env) {
   if (wait) throw new HttpError(429, 'slow_down', { retryAfter: wait });
   throw new HttpError(403, 'forbidden');
 }
-const done = (res, status = 400) => { if (res?.error) throw new HttpError(status, res.error, { reason: res.reason }); return json(res); };
+const done = (res, status = 400) => {
+  if (res?.error) { const { error, ...extra } = res; throw new HttpError(status, error, extra); }
+  return json(res);
+};
+const codeOf = (body) => { const id = parseCode(String(body.code ?? '')); if (!id) throw new HttpError(400, 'bad_code'); return id; };
+const tradeId = (body) => { if (!isInt(body.id, 1, 1e12)) throw new HttpError(400, 'bad_trade'); return body.id; };
 
 function limit(name, burst, perSecond) {
   const wait = buckets.take(name, burst, perSecond);
@@ -252,7 +259,7 @@ const ROUTES = [
 
   { method: 'GET', path: '/api/players/search', auth: 'none', run: async ({ env, url, request }) => {
     const q = (url.searchParams.get('q') ?? '').trim();
-    if (q.length < 2 || q.length > 16 || !/^[A-Za-z0-9 _-]+$/.test(q)) throw new HttpError(400, 'bad_query');
+    if (!SEARCH_RE.test(q)) throw new HttpError(400, 'bad_query');
     limit(`search:${request.headers.get('cf-connecting-ip') ?? 'local'}`, 10, 0.5);
     const rows = await players(env).search(q, 10);
     return json({ players: rows.map((r) => ({ code: formatCode(r.id), name: r.name })) });
@@ -276,7 +283,7 @@ const ROUTES = [
     // the heartbeat also credits real playtime and may make an invite count (see PlayersDO.touch)
     const seen = await players(env).touch(player.id, level, request.headers.get('cf-connecting-ip') ?? 'local');
     const loc = isId(body.loc) ? body.loc : null; // only used to count who is in Frozen Spikes
-    return json({ ...(await world(env).ping(player.id, player.name, level, loc)), invite: { counted: !!seen.counted } });
+    return json({ ...(await world(env).ping(player.id, player.name, level, loc)), invite: { counted: !!seen.counted }, social: seen.social ?? { requests: 0, trades: 0 } });
   } },
 
   // ---- the Advent calendar. A display name is not needed, only the player's key ----
@@ -297,6 +304,38 @@ const ROUTES = [
     limit(`ny:${key.id}`, 6, 0.2);
     if (await isFlagged(env, key.id)) throw new HttpError(403, 'flagged');
     return done(await world(env).nyWish(key.id, { rodId: body.rodId, enchants: body.enchants }), 409);
+  } },
+
+  // ---- friends (see friends-store.js) ----
+  { method: 'GET', path: '/api/friends', auth: 'player', run: async ({ env, player }) => done(await players(env).friendList(player.id), 404) },
+  { method: 'POST', path: '/api/friends/add', auth: 'player', run: async ({ env, player, body }) => {
+    limit(`fa:${player.id}`, 10, 0.2);
+    const link = typeof body.link === 'string' && LINK_CODE_RE.test(body.link) ? body.link : null;
+    return done(await players(env).friendAdd(player.id, codeOf(body), link), 409);
+  } },
+  { method: 'POST', path: '/api/friends/remove', auth: 'player', run: async ({ env, player, body }) => done(await players(env).friendRemove(player.id, codeOf(body))) },
+  { method: 'POST', path: '/api/friends/hide', auth: 'player', run: async ({ env, player, body }) => done(await players(env).friendHide(player.id, codeOf(body))) },
+  { method: 'POST', path: '/api/friends/import', auth: 'player', run: async ({ env, player, body }) => {
+    limit(`fi:${player.id}`, 3, 1 / 60);
+    if (!Array.isArray(body.ids) || body.ids.length > FRIENDS.max) throw new HttpError(400, 'bad_list');
+    return done(await players(env).friendImport(player.id, body.ids.map((x) => parseCode(String(x))).filter(Boolean)), 404);
+  } },
+
+  // ---- trades between friends (see trades-store.js) ----
+  { method: 'GET', path: '/api/trades', auth: 'player', run: async ({ env, player }) => json(await players(env).tradeList(player.id)) },
+  { method: 'POST', path: '/api/trades/offer', auth: 'player', run: async ({ env, player, body }) => {
+    if (!TRADE_KEY_RE.test(body.key ?? '')) throw new HttpError(400, 'bad_key');
+    return done(await players(env).tradeOffer(player.id, { key: body.key, to: codeOf(body), give: body.give, want: body.want }), 409);
+  } },
+  { method: 'POST', path: '/api/trades/answer', auth: 'player', run: async ({ env, player, body }) => {
+    if (!TRADE_KEY_RE.test(body.key ?? '')) throw new HttpError(400, 'bad_key');
+    return done(await players(env).tradeAnswer(player.id, { id: tradeId(body), key: body.key, give: body.give }), 409);
+  } },
+  { method: 'POST', path: '/api/trades/accept', auth: 'player', run: async ({ env, player, body }) => done(await players(env).tradeAccept(player.id, tradeId(body)), 409) },
+  { method: 'POST', path: '/api/trades/end', auth: 'player', run: async ({ env, player, body }) => done(await players(env).tradeEnd(player.id, tradeId(body)), 409) },
+  { method: 'POST', path: '/api/trades/ack', auth: 'player', run: async ({ env, player, body }) => {
+    if (!Array.isArray(body.ids) || body.ids.length > 50 || !body.ids.every((n) => isInt(n, 1, 1e12))) throw new HttpError(400, 'bad_list');
+    return json(await players(env).tradeAck(player.id, body.ids));
   } },
 
   // ---- invites and the Friendship Rod: everything is decided here, the game only asks ----
@@ -398,7 +437,7 @@ const ROUTES = [
   { method: 'POST', path: '/api/dev/play', auth: 'dev', run: async ({ env, body }) => json(await players(env).devPlay(parseCode(String(body.code ?? '')), Number(body.ms) || 0)) },
   { method: 'POST', path: '/api/dev/time', auth: 'dev', run: async ({ env, body }) => {
     const ms = Number(body.offsetMs) || 0;
-    return json({ world: await world(env).devOffset(ms), tournament: await tournament(env).devOffset(ms) });
+    return json({ world: await world(env).devOffset(ms), tournament: await tournament(env).devOffset(ms), players: await players(env).devOffset(ms) });
   } },
   { method: 'POST', path: '/api/dev/null-chance', auth: 'dev', run: async ({ env, body }) => json(await world(env).devNullChance(Number(body.p))) },
   { method: 'POST', path: '/api/dev/boss-hp', auth: 'dev', run: async ({ env, body }) => json(await world(env).devBossHp(Number(body.hp))) },

@@ -1,4 +1,4 @@
-import { h, fmt, isTextBox } from './dom.js';
+import { h, fmt, isTextBox, setText } from './dom.js';
 import { icon } from './svg.js';
 import { store } from '../systems/store.js';
 import { bus } from '../systems/bus.js';
@@ -7,6 +7,7 @@ import { balance } from '../data/balance.js';
 import { formatLeft, cap } from '../systems/world.js';
 import { openMenu, closeMenu, menuIsOpen, openEvents, eventsOpen } from './menus.js';
 import { toast, showDaily } from './overlays.js';
+import { whenFree } from './queue.js';
 import { setZone, currentBoat } from '../systems/actions.js';
 import { audio } from '../systems/audio.js';
 import { baitIcon } from './baits.js';
@@ -72,7 +73,9 @@ export function initHud() {
 
   const mapBtn = navBtn('map', 'Map', () => openMenu('map'));
   const eventsBtn = navBtn('events', 'Events', () => openEvents(), 'events');
-  const nav = h('div', { class: 'nav' }, navBtn('bag', 'Bag', () => openMenu('bag')), mapBtn, castBtn, navBtn('friends', 'Friends', () => openMenu('friends')), eventsBtn);
+  const friendsBtn = navBtn('friends', 'Friends', () => openMenu(viewDot('trades') && !viewDot('friends') ? 'trades' : 'friends'));
+  bus.on('friends', () => friendsBtn.classList.toggle('alert', viewDot('friends') || viewDot('trades')));
+  const nav = h('div', { class: 'nav' }, navBtn('bag', 'Bag', () => openMenu('bag')), mapBtn, castBtn, friendsBtn, eventsBtn);
 
   // buttons that belong to where you are: a shop, the boat, a wish
   const shopBtn = h('button', { class: 'place-btn', hidden: true, onclick: openFrostShop }, icon('gift', 32), "Santa's Shop");
@@ -112,7 +115,7 @@ export function initHud() {
     const next = queue.shift();
     if (!next) { showing = false; ticker.classList.remove('show'); setTimeout(() => { if (!showing) ticker.hidden = true; }, 300); return; }
     showing = true;
-    ticker.textContent = next.text;
+    setText(ticker, next.text);
     ticker.hidden = false;
     requestAnimationFrame(() => ticker.classList.add('show'));
     setTimeout(showNext, 6500);
@@ -130,27 +133,27 @@ export function initHud() {
     const tick = (now) => {
       const k = Math.min(1, (now - start) / dur);
       shown = from + (target - from) * (1 - Math.pow(1 - k, 3));
-      money.textContent = fmt(shown);
+      setText(money, fmt(shown));
       if (k < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
   };
-  money.textContent = fmt(shown);
+  setText(money, fmt(shown));
 
   let lastLevel = store.get().level;
   let lastMoney = store.get().money;
   const paint = (s) => {
-    levelBadge.textContent = `Level ${s.level}`;
+    setText(levelBadge, `Level ${s.level}`);
     boatBtn.hidden = !s.boat;
-    boatLabel.textContent = s.zone === 'far' ? 'Back to shore' : 'Row out';
-    rodName.textContent = currentRod().name;
+    setText(boatLabel, s.zone === 'far' ? 'Back to shore' : 'Row out');
+    setText(rodName, currentRod().name);
     const bait = s.activeBait ? baitById[s.activeBait] : null;
     baitChip.hidden = !bait;
     baitChip.title = bait ? `${bait.name}: ${s.bait[bait.id] ?? 0} left` : '';
     baitChip.replaceChildren(...(bait ? [baitIcon(bait.id, 16), h('small', {}, `${s.bait[bait.id] ?? 0}`)] : []));
     const st = s.mastery.streak;
     streakChip.hidden = !(st.rod === s.rod && st.n >= 2);
-    streakChip.textContent = `Streak ${st.n}`;
+    setText(streakChip, `Streak ${st.n}`);
     const need = xpForNext(s.level);
     xpFill.style.width = `${s.level >= balance.xp.maxLevel ? 100 : Math.min(100, (s.xp / need) * 100)}%`;
     if (s.money !== lastMoney) {
@@ -180,7 +183,7 @@ export function initHud() {
     const here = inNull(store.get());
     nullWrap.hidden = !here;
     nullShopBtn.hidden = !here;
-    nullMoney.textContent = fmt(store.get().nullCash);
+    setText(nullMoney, fmt(store.get().nullCash));
   };
   bus.on('nullb', paintNull);
   store.subscribe(paintNull);
@@ -203,22 +206,22 @@ export function initHud() {
       seg.kind = kind;
       seg.ico.replaceChildren(icon(iconName, 32));
       seg.el.dataset.kind = cls;
-      seg.name.textContent = label;
+      setText(seg.name, label);
       seg.el.classList.remove('swap'); void seg.el.offsetWidth; seg.el.classList.add('swap');
     }
-    seg.left.textContent = formatLeft(ms);
+    setText(seg.left, formatLeft(ms));
   };
   bus.on('clock', (c) => {
     setSeg(seasonSeg, c.season, SEASON_ICON[c.season], cap(c.season), c.seasonMsLeft, c.season);
     setSeg(dnSeg, c.night ? 'night' : 'day', c.night ? 'moon' : 'sun', c.night ? 'Night' : 'Day', c.dayNightMsLeft, c.night ? 'night' : 'day');
     setSeg(wxSeg, c.weather, WEATHER_ICON[c.weather], cap(c.weather), c.weatherMsLeft, c.weather);
     eventSlot.hidden = !c.event;
-    if (c.event) { eventName.textContent = c.event.name; eventLeft.textContent = formatLeft(c.event.msLeft); }
+    if (c.event) { setText(eventName, c.event.name); setText(eventLeft, formatLeft(c.event.msLeft)); }
   });
 
   bus.on('minigame', (on) => ui.classList.toggle('minigame', on));
   bus.on('state', (st) => {
-    castLabel.textContent = st === 'waiting' ? 'Pull in' : st === 'idle' ? 'Cast' : 'Fishing…';
+    setText(castLabel, st === 'waiting' ? 'Pull in' : st === 'idle' ? 'Cast' : 'Fishing…');
     castBtn.classList.toggle('busy', st !== 'idle' && st !== 'waiting');
     castBtn.classList.toggle('ready', st === 'idle');
   });
@@ -230,5 +233,5 @@ export function initHud() {
   });
 
   // the daily login reward shows up shortly after the game loads
-  setTimeout(() => { if (!menuIsOpen()) showDaily(); }, 1400);
+  setTimeout(() => whenFree(showDaily), 1400);
 }

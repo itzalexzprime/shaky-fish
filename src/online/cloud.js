@@ -34,7 +34,7 @@ function settled(p) {
   return { ...p, bag: p.bag.filter((i) => !i.nullFish), nullCash: p.nullCash + left, ledger: { ...p.ledger, nullEarned: (p.ledger.nullEarned ?? 0) + left } };
 }
 // Where the player stands is not progress either: when the NULL or Frozen Spikes closes, the game walks them home by itself.
-const markOf = ({ xmas, nullb, hints, friendship, flags, advent, location, zone, spot, ...raw }) => {
+const markOf = ({ xmas, nullb, hints, friendship, friends, friendsImported, flags, advent, location, zone, spot, ...raw }) => {
   const progress = settled(raw);
   const doors = playedDoors(advent);
   return signText(JSON.stringify(doors ? { ...progress, advent: doors } : progress));

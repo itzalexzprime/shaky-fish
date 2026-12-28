@@ -22,6 +22,9 @@ import { settings } from '../systems/settings.js';
 import { audio } from '../systems/audio.js';
 import { bus } from '../systems/bus.js';
 import { showCatch, showJunk, showMasteryDone, toast } from '../ui/overlays.js';
+import { showDouble, showFrenzy, showGull, showChest } from '../ui/surprise.js';
+import { createSurprises } from '../systems/surprises.js';
+import { openChests } from '../systems/chests.js';
 import * as net from '../online/net.js';
 import * as titan from '../online/titan.js';
 import { rodContext } from '../systems/rodEffects.js';
@@ -58,6 +61,8 @@ export class Lake extends Phaser.Scene {
     this.menuOpen = false;
     this.swing = 0;
     this.bait = null; // bait used for the current cast
+    this.surprises = createSurprises();
+    this.frenzy = 0; // casts left in a feeding frenzy, counting this one
     this.lastClockSecond = -1;
     this.env = { ...conditions(), location: this.loc, zone: this.zone, boat: saved.boat };
     this.bobber = { x: BASE_TIP.x, y: BASE_TIP.y, dip: 0, landed: false, ripple: 0 };
@@ -185,7 +190,9 @@ export class Lake extends Phaser.Scene {
   cast() {
     this.state = 'casting';
     bus.emit('state', this.state);
-    this.bait = consumeBait(); // uses up one bait if one is selected
+    this.frenzy = this.surprises.takeFrenzy();
+    this.bait = this.frenzy ? null : consumeBait(); // uses up one bait if one is selected; a frenzy needs none
+    if (this.frenzy) toast(this.frenzy > 1 ? `Feeding frenzy: ${this.frenzy} casts left` : 'Feeding frenzy: last cast');
     audio.play('cast');
     const w = LAKE.water;
     const tx = Phaser.Math.Between(w.x1, Math.min(w.x2, Math.round(view.x + view.w - 40))); // always on the screen
@@ -218,7 +225,7 @@ export class Lake extends Phaser.Scene {
   }
 
   scheduleBite() {
-    const wait = biteWait(currentRod(), this.bait);
+    const wait = this.frenzy ? 0.3 : biteWait(currentRod(), this.bait);
     this.biteTimer = this.time.delayedCall(wait * 1000, () => this.onBite());
   }
 
@@ -296,7 +303,7 @@ export class Lake extends Phaser.Scene {
     bus.emit('state', this.state);
     bus.emit('minigame', true);
     const rod = currentRod();
-    const skip = rod.lure + fx().lureAdd >= balance.shake.skipAtLure || rod.effects.skipShake;
+    const skip = rod.lure + fx().lureAdd >= balance.shake.skipAtLure || rod.effects.skipShake || this.frenzy > 0;
     // The Null Rod can swap the fish mid-reel, except for server-hooked fish and secret ones.
     const canSwap = !!rod.effects.nullSwap && !hook && !f.secret;
     const reel = () => this.scene.launch('Reel', { fish: f, stats: this.reelStats(rod), canSwap, swap: (cur) => swapFish(cur, this.swapContext(rod)), onDone: (ok, final) => this.afterReel(final ?? f, rod, ok, hook) });
@@ -336,7 +343,19 @@ export class Lake extends Phaser.Scene {
     bus.emit('caught', { f, ...main, rod: rod.id });
     showCatch({ f, ...main, globalLeft }, bonuses)
       .then(() => (main.mastery?.completed ? showMasteryDone(rod, main.mastery.buff) : null))
+      .then(() => this.surprise({ f, ...main }, !!hook))
+      .then(() => { const chest = openChests(); return chest ? showChest(chest) : null; })
+      .catch((err) => console.error('After the catch:', err)) // never leave the player stuck on this screen
       .then(() => this.reelBackIn());
+  }
+
+  // About every fifth catch something extra happens. Everything the catch earned is already saved.
+  surprise(main, global) {
+    const kind = store.isFrozen() ? null : this.surprises.next({ f: main.f, item: main.item, caught: store.get().stats.caught, global });
+    if (kind === 'double') return showDouble(main);
+    if (kind === 'gull') return showGull(main, { toast });
+    if (kind === 'frenzy') { this.surprises.startFrenzy(); return showFrenzy(); }
+    return null;
   }
 
   // played: the player reeled it in and only the server said no (a lost connection, someone was faster), so the streak stays

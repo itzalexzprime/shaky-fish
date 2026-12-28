@@ -1,5 +1,5 @@
 import { visibleInterval } from '../systems/lifecycle.js';
-import { h, fmt } from './dom.js';
+import { h, fmt, setText } from './dom.js';
 import { icons } from '../art/icons.js';
 import { bus } from '../systems/bus.js';
 import { sailToSpot } from '../systems/actions.js';
@@ -22,7 +22,7 @@ export function registerWorldView(id, label, render, opts = {}) {
   if (!views.some((v) => v.id === id)) views.push({ id, label, render, ...opts });
 }
 // Some views have a tab of their own in the menu (Friends, Invites, Leaderboards, Advent, Wish); the World tab shows the rest.
-const OWN_TAB = new Set(['friends', 'invite', 'tournament', 'advent', 'wish', 'characters']);
+const OWN_TAB = new Set(['friends', 'trades', 'invite', 'tournament', 'advent', 'wish', 'characters']);
 export const viewShown = (id) => { const v = views.find((x) => x.id === id); return !!v && (v.shown?.() ?? true); };
 export const viewDot = (id) => !!views.find((x) => x.id === id)?.dot?.();
 export const worldViewDot = () => views.some((v) => !OWN_TAB.has(v.id) && v.dot?.());
@@ -31,7 +31,7 @@ const shownViews = () => views.filter((v) => !OWN_TAB.has(v.id) && (v.shown?.() 
 // ---- keeps countdowns ticking without re-drawing the screen ----
 visibleInterval(() => {
   const now = Date.now();
-  document.querySelectorAll('[data-until]').forEach((el) => { el.textContent = formatLeft(Number(el.dataset.until) - now); });
+  document.querySelectorAll('[data-until]').forEach((el) => { setText(el, formatLeft(Number(el.dataset.until) - now)); });
 }, 1000);
 
 const refresh = () => { if (document.querySelector('.world-root')) rerender(); };
@@ -54,11 +54,11 @@ function buildNameForm() {
   const msg = h('span', { class: 'muted small' }, '3 to 16 letters, numbers, spaces, dashes or underscores.');
   const save = h('button', { class: 'btn', onclick: async () => {
     const v = validateName(input.value);
-    if (!v.ok) { msg.textContent = v.reason; return; }
+    if (!v.ok) { setText(msg, v.reason); return; }
     save.disabled = true;
     const r = await net.setName(v.name);
     save.disabled = false;
-    if (r.ok) { toast(`Welcome, ${r.name}`); nameBox = null; rerender(); } else msg.textContent = r.reason;
+    if (r.ok) { toast(`Welcome, ${r.name}`); nameBox = null; rerender(); } else setText(msg, r.reason);
   } }, 'Save name');
   return h('div', { class: 'name-form' }, h('div', { class: 'row gap' }, input, save), msg);
 }
@@ -114,7 +114,7 @@ function seaMapView(state) {
   svg.setAttribute('class', 'sea-map');
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'Map of the far spots and where the global fish are');
-  const add = (tag, attrs, text) => { const el = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); if (text) el.textContent = text; svg.append(el); return el; };
+  const add = (tag, attrs, text) => { const el = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); if (text) setText(el, text); svg.append(el); return el; };
   add('rect', { x: 0, y: 0, width: 100, height: 100, fill: '#cfe0e0' });
   add('ellipse', { cx: 20, cy: 80, rx: 26, ry: 20, fill: '#bfd5c0' });
   add('ellipse', { cx: 55, cy: 22, rx: 30, ry: 18, fill: '#dfe9ee' });
@@ -140,12 +140,12 @@ function seaMapView(state) {
     if (fishHere.length) {
       const t = document.createElementNS(ns, 'text');
       t.setAttribute('x', sp.x); t.setAttribute('y', sp.y + 1.4); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', 4); t.setAttribute('fill', '#1b2b36');
-      t.textContent = fishHere.map((f) => f.name[0]).join('');
+      setText(t, fishHere.map((f) => f.name[0]).join(''));
       g.append(t);
     }
     const label = document.createElementNS(ns, 'text');
     label.setAttribute('x', sp.x); label.setAttribute('y', sp.y + 7); label.setAttribute('text-anchor', 'middle'); label.setAttribute('font-size', 2.8); label.setAttribute('fill', '#1b2b36');
-    label.textContent = sp.name;
+    setText(label, sp.name);
     g.append(label);
     svg.append(g);
   }
