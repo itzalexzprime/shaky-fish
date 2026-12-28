@@ -14,6 +14,7 @@ export const isBlocked = () => Date.now() < blockedUntil;
 
 export async function request(method, path, { body, auth = true, keepalive = false } = {}) {
   if (store.isModified()) return { ok: false, status: 0, data: { error: 'locked' } }; // a modified save never reaches the server
+  if (store.isFrozen()) return { ok: false, status: 0, data: { error: 'other_tab' } }; // an answer could not be saved here, so a gift would be lost
   const base = getServerUrl();
   if (!base) return { ok: false, status: 0, data: { error: 'no_server' } };
   if (isBlocked()) return { ok: false, status: 429, data: { error: 'slow_down' } };

@@ -372,7 +372,7 @@ export class Lake extends Phaser.Scene {
     bus.emit('state', this.state);
     bus.emit('minigame', true);
     this.scene.launch('Titan', {
-      stats: this.reelStats(currentRod()),
+      stats: { ...this.reelStats(currentRod()), fireworks: false, slowStart: 0 }, // the Titan has its own attacks
       onDone: (res) => {
         this.state = 'idle'; bus.emit('state', this.state); bus.emit('minigame', false);
         if (res.strikes > 0) titan.recordFight();

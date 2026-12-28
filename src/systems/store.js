@@ -71,7 +71,8 @@ export const defaults = () => ({
   // refuse this save, because it would sell NULL fish for D.
   nullb: null,
   // v12 (New Year 2026): the once-per-player gift and wish (systems/newyear.js), and rods with modes
-  newyear: { gift: false, wish: null }, // wish: { rodId, enchants: [id, id] } once the server has granted it
+  // wish: { rodId, enchants: [id, id] } once the server has granted it. asked / pending: a gift or wish was sent and no answer has arrived yet
+  newyear: { gift: false, wish: null, asked: false, pending: null },
   wishEnchants: {}, // rod id -> [enchant id, enchant id], beside the normal enchant in `enchants`
   rodModes: {}, // rod id -> the chosen mode
 });
@@ -137,7 +138,8 @@ export function migrate(raw) {
   out.xmas = d.xmas && typeof d.xmas === 'object' && Number.isFinite(d.xmas.endTime) ? d.xmas : null;
   out.relics = asObject(d.relics);
   out.enchants = asObject(d.enchants);
-  out.newyear = { gift: d.newyear?.gift === true, wish: d.newyear?.wish && typeof d.newyear.wish === 'object' ? d.newyear.wish : null };
+  out.newyear = { gift: d.newyear?.gift === true, wish: d.newyear?.wish && typeof d.newyear.wish === 'object' ? d.newyear.wish : null,
+    asked: d.newyear?.asked === true, pending: d.newyear?.pending && typeof d.newyear.pending === 'object' ? d.newyear.pending : null };
   out.wishEnchants = Object.fromEntries(Object.entries(asObject(d.wishEnchants)).filter(([, v]) => Array.isArray(v)));
   out.rodModes = asObject(d.rodModes);
   out.mastery = cleanMastery(d.mastery);
@@ -285,6 +287,7 @@ export const store = {
     return state.flags;
   },
   isModified: () => !!state.flags.modified,
+  isFrozen: () => frozen, // another tab has taken the game over (or the page is about to reload): nothing here may be saved or claimed
 
   // The save as the previous version of the game left it, kept when this version first loaded it.
   beforeUpgrade: () => localStorage.getItem(`${KEY}:before-v${SAVE_VERSION}`),

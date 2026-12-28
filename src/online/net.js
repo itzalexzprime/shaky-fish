@@ -172,7 +172,11 @@ export async function requestHook(spot) {
 
 export async function claimCatch(token) {
   if (!online()) return { error: 'offline' };
-  const r = await authed('POST', '/api/catch', { body: { token } });
+  let r = await authed('POST', '/api/catch', { body: { token } });
+  if (r.data?.error === 'too_fast' && r.data.retryMs > 0 && r.data.retryMs < 9000) { // a strong rod can land it sooner than the server believes: wait, then ask again
+    await new Promise((done) => setTimeout(done, r.data.retryMs + 150));
+    r = await authed('POST', '/api/catch', { body: { token } });
+  }
   if (r.ok) { setTimeout(poll, 300); return r.data; }
   return { error: r.data?.error ?? 'offline' };
 }

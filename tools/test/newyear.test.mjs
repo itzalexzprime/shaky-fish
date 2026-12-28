@@ -55,7 +55,7 @@ test('a v11 save upgrades with its enchant and mastery intact', () => {
   assert.equal(out.version, 12);
   assert.deepEqual(out.enchants, { rusty: 'lucky' });
   assert.equal(out.mastery.rods.rusty.status, 'active');
-  assert.deepEqual(out.newyear, { gift: false, wish: null });
+  assert.deepEqual(out.newyear, { gift: false, wish: null, asked: false, pending: null });
   assert.deepEqual(checkState(out), []);
 });
 

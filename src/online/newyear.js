@@ -11,26 +11,28 @@ import { request } from './api.js';
 // this file puts an answer into the save exactly once, in one change, so a lost connection or a second tap costs nothing.
 const withRod = (s, id) => (s.ownedRods.includes(id) ? {} : { ownedRods: [...s.ownedRods, id], legit: { ...s.legit, rods: [...s.legit.rods, id] } });
 
-export const giftWaiting = () => giftActive() && !store.get().newyear.gift && !store.isModified();
-export const wishWaiting = () => wishActive() && !store.get().newyear.wish && !store.isModified();
+// A request that never got its answer can still be asked about after the event: the server remembers it.
+export const giftWaiting = () => { const n = store.get().newyear; return !n.gift && (giftActive() || n.asked) && !store.isModified(); };
+export const wishWaiting = () => { const n = store.get().newyear; return !n.wish && (wishActive() || !!n.pending) && !store.isModified(); };
 
 // Returns false when this save already has the gift.
 export function applyGiftAnswer(gift) {
   const s = store.get();
   if (s.newyear.gift) return false;
-  store.set({ ...withRod(s, gift.rod), money: s.money + gift.money, titles: s.titles.includes(gift.title) ? s.titles : [...s.titles, gift.title], newyear: { ...s.newyear, gift: true } });
+  store.set({ ...withRod(s, gift.rod), money: s.money + gift.money, titles: s.titles.includes(gift.title) ? s.titles : [...s.titles, gift.title], newyear: { ...s.newyear, gift: true, asked: false } });
   checkAchievements();
   return true;
 }
 
-// Takes the D, hands over the rod and puts the two enchants on it. Returns false when this save already has a wish.
+// Takes the D, hands over the rod and puts the two enchants on it. Returns false when this save already has a wish or cannot pay for it.
 export function applyWishAnswer(wish) {
   const s = store.get();
   if (s.newyear.wish) return false;
   const cost = wishPrice(rodById(wish.rodId), s.ownedRods.includes(wish.rodId)) ?? 0;
+  if (s.money < cost) return false;
   store.set({
-    ...withRod(s, wish.rodId), money: Math.max(0, s.money - cost),
-    wishEnchants: { ...s.wishEnchants, [wish.rodId]: [...wish.enchants] }, newyear: { ...s.newyear, wish: { rodId: wish.rodId, enchants: [...wish.enchants] } },
+    ...withRod(s, wish.rodId), money: s.money - cost,
+    wishEnchants: { ...s.wishEnchants, [wish.rodId]: [...wish.enchants] }, newyear: { ...s.newyear, wish: { rodId: wish.rodId, enchants: [...wish.enchants] }, pending: null },
   });
   checkAchievements();
   return true;
@@ -56,11 +58,12 @@ async function ask(path, body) {
   try {
     await ensureIdentity();
     const r = await request('POST', path, { body });
-    return r.ok ? { ok: true, data: r.data } : { ok: false, reason: reasonOf(r) };
+    return r.ok ? { ok: true, data: r.data } : { ok: false, reason: reasonOf(r), refused: r.status >= 400 && r.status < 429 };
   } finally { busy = false; }
 }
 
 export async function claimGift() {
+  store.set({ newyear: { ...store.get().newyear, asked: true } });
   const r = await ask('/api/newyear/gift', {});
   if (!r.ok) return r;
   const applied = applyGiftAnswer(r.data.gift);
@@ -68,15 +71,34 @@ export async function claimGift() {
   return { ok: true, applied, gift: r.data.gift };
 }
 
+const sameWish = (a, b) => a.rodId === b.rodId && a.enchants.length === b.enchants.length && a.enchants.every((e) => b.enchants.includes(e));
+
+// The server keeps the first wish it ever got from a player. If that is not the one just asked for (its answer was lost), nothing is
+// taken: the result says `earlier` and the player decides with acceptWish().
 export async function makeWish(rodId, enchants) {
   if (store.get().newyear.wish) return { ok: false, reason: 'You already made your wish' };
   const check = checkWish({ rodId, enchants });
   if (check.error) return { ok: false, reason: REASONS[check.error] };
   const access = wishAccess(rodById(rodId));
   if (!access.ok) return { ok: false, reason: access.reason };
-  const r = await ask('/api/newyear/wish', { rodId, enchants });
-  if (!r.ok) return r;
-  const applied = applyWishAnswer(r.data.wish);
+  const wanted = { rodId, enchants: [...enchants] };
+  if (!store.get().newyear.pending) store.set({ newyear: { ...store.get().newyear, pending: wanted } });
+  const r = await ask('/api/newyear/wish', wanted);
+  if (!r.ok) {
+    if (r.refused) store.set({ newyear: { ...store.get().newyear, pending: null } }); // the server said no, so nothing is on its way
+    return r;
+  }
+  if (!sameWish(r.data.wish, wanted)) {
+    store.set({ newyear: { ...store.get().newyear, pending: r.data.wish } });
+    return { ok: false, earlier: r.data.wish, reason: `You already wished for the ${rodById(r.data.wish.rodId).name}` };
+  }
+  return acceptWish(r.data.wish);
+}
+
+export function acceptWish(wish) {
+  const access = wishAccess(rodById(wish.rodId));
+  if (!access.ok) return { ok: false, earlier: wish, reason: access.reason };
+  const applied = applyWishAnswer(wish);
   bus.emit('newyear', {});
-  return { ok: true, applied, wish: r.data.wish, earlier: !!r.data.again }; // `earlier`: the server already had a wish from this player
+  return { ok: true, applied, wish };
 }

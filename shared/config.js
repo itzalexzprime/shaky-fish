@@ -7,7 +7,7 @@ export const DEFAULTS = {
   restockAfterHours: 24, // only for zeroBehavior 'restock'
   moveMinutes: 30, // how often every global fish moves to a new spot
   hookChance: 0.2, // chance that a cast in the right zone hooks the fish (decided by the server)
-  minCatchMs: 8000, // fastest believable time from hook to landed fish
+  minCatchMs: 4000, // fastest believable time from hook to landed fish
   hookExpireMs: 180000,
   castMinIntervalMs: 3000, // a normal cast cycle is never faster than this
   maxPerPlayerPerSpecies: 3, // a week, until the Saturday reset; stops one player from emptying the sea
@@ -23,7 +23,7 @@ export const DEFAULTS = {
   bossHpPerPlayer: 6000, // times everyone active lately, and never less than this
   bossActiveMinutes: 10,
   bossDamagePerStrike: 100,
-  bossMinStrikeMs: 6000, // one strike needs at least this long, so the server can spot fake bursts
+  bossMinStrikeMs: 3000, // one strike needs at least this long, so the server can spot fake bursts
   bossMaxStrikesPerHit: 3,
   bossDurationMinutes: 45,
   bossCooldownMinutes: 60,

@@ -33,8 +33,14 @@ function settled(p) {
   if (!left) return p;
   return { ...p, bag: p.bag.filter((i) => !i.nullFish), nullCash: p.nullCash + left, ledger: { ...p.ledger, nullEarned: (p.ledger.nullEarned ?? 0) + left } };
 }
-const markOf = ({ xmas, nullb, hints, friendship, flags, advent, ...raw }) => {
+// Where the player stands is not progress either: when the NULL or Frozen Spikes closes, the game walks them home by itself.
+const markOf = ({ xmas, nullb, hints, friendship, flags, advent, location, zone, spot, ...raw }) => {
   const progress = settled(raw);
+  const doors = playedDoors(advent);
+  return signText(JSON.stringify(doors ? { ...progress, advent: doors } : progress));
+};
+// The fingerprint as the version 11 game took it, to recognise a save that game had already uploaded.
+const markBefore12 = ({ xmas, nullb, hints, friendship, flags, advent, ...progress }) => {
   const doors = playedDoors(advent);
   return signText(JSON.stringify(doors ? { ...progress, advent: doors } : progress));
 };
@@ -48,7 +54,7 @@ export function rebase() {
   const at = read();
   if (!at || at.v === SAVE_VERSION) return;
   const before = store.beforeUpgrade();
-  const unplayed = before && markOf(JSON.parse(before)) === at.mark;
+  const unplayed = before && [markOf, markBefore12].some((mark) => mark(JSON.parse(before)) === at.mark);
   write({ ...at, mark: unplayed ? markOfSave(before) : at.mark });
 }
 

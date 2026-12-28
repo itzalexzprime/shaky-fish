@@ -60,6 +60,8 @@ test('the NULL closing by itself does not look like playing on this device', () 
   assert.equal(store.get().bag.length, 0);
   assert.ok(store.get().nullCash > 0);
   assert.equal(cloud.hasChanges(), false, 'nobody played');
+  store.set({ location: 'shore', zone: 'near' });
+  assert.equal(cloud.hasChanges(), false, 'being walked home is not playing');
   store.set({ money: 5 });
   assert.equal(cloud.hasChanges(), true, 'real play still counts');
 });

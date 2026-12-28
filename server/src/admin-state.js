@@ -18,6 +18,7 @@ const GIFT_TTL_MS = 30 * DAY;
 const AUDIT_KEEP = 500;
 const FREE_DAILY_REQUESTS = 100000; // the free plan's daily Durable Object request allowance
 const rodIds = new Set(rods.map((r) => r.id));
+const giftRodIds = new Set(rods.filter((r) => r.gift).map((r) => r.id));
 const adminRodIds = new Set(rods.filter((r) => r.admin).map((r) => r.id)); // only for the owner
 const relicIds = new Set(relics.map((r) => r.id));
 const enchantIds = new Set(enchants.map((e) => e.id));
@@ -201,6 +202,7 @@ export const adminMethods = {
     const payload = this.buildGift(gift);
     if (payload.error) return payload;
     let ids = null;
+    if (payload.kind === 'rod' && giftRodIds.has(payload.rodId)) return fail('gift_rod'); // players get it from the New Year gift; an old open game would not know this rod
     if (payload.kind === 'rod' && adminRodIds.has(payload.rodId) && (target !== 'player' || !player || player !== this.adminOwner())) return fail('owner_only');
     if (target === 'online') {
       ids = this.onlinePlayers().map((p) => p.id);

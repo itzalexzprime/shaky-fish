@@ -63,10 +63,19 @@ export async function fetchBoss() {
 }
 
 // One landed strike. The server decides the damage; this only says "I did n strikes".
-export async function strike(n = 1) {
-  const r = await net.authed('POST', '/api/boss/hit', { body: { n } });
-  if (r.ok) return r.data;
-  return { error: r.data?.error ?? 'offline' };
+// Strikes go one after another; one that comes sooner than the server allows waits its turn instead of being lost.
+let line = Promise.resolve();
+export function strike(n = 1) {
+  const turn = line.then(async () => {
+    for (let tries = 0; ; tries++) {
+      const r = await net.authed('POST', '/api/boss/hit', { body: { n } });
+      if (r.ok) return r.data;
+      if (r.data?.error !== 'too_fast' || !(r.data.retryMs > 0) || tries >= 2) return { error: r.data?.error ?? 'offline' };
+      await new Promise((done) => setTimeout(done, r.data.retryMs + 100));
+    }
+  });
+  line = turn.catch(() => {});
+  return turn;
 }
 
 export function recordFight() {

@@ -89,6 +89,7 @@ test('admin rods go to the owner and nobody else', async () => {
   assert.equal((await give('player', otherId)).data.error, 'owner_only');
   assert.equal((await give('everyone')).data.error, 'owner_only');
   assert.equal((await give('player', ownerId)).data.ok, true);
+  assert.equal((await adminPost('gift', { target: 'player', player: ownerId, gift: { kind: 'rod', rodId: 'firework2026' } })).data.error, 'gift_rod');
   assert.equal((await adminPost('gift', { target: 'player', player: otherId, gift: { kind: 'rod', rodId: 'mrfish' } })).data.ok, true);
 });
 

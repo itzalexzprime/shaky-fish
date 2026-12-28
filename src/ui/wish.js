@@ -25,10 +25,8 @@ const closeMenu = () => openMenu(null);
 const enchantNames = (ids) => ids.map((id) => enchantById[id].name).join(' and ');
 
 async function send(rerender) {
-  const rod = rodById(pick.rod);
   const r = await makeWish(pick.rod, [...pick.enchants]);
-  if (!r.ok) { pick.sure = false; toast(r.reason); return rerender(); }
-  if (r.earlier && r.wish.rodId !== rod.id) toast('You had already wished before. Here is that wish');
+  if (!r.ok) { pick.sure = false; toast(r.reason); if (r.earlier) Object.assign(pick, { rod: r.earlier.rodId, enchants: [...r.earlier.enchants] }); return rerender(); }
   closeMenu();
   await playSanta({
     name: getIdentity()?.name, rod: rodById(r.wish.rodId), lines: [`With ${enchantNames(r.wish.enchants)}`],
@@ -44,6 +42,8 @@ function wishView(state, ctx) {
       h('p', {}, `${rodById(made.rodId).name}, with ${enchantNames(made.enchants)}`),
       h('button', { class: 'btn small', onclick: () => { closeMenu(); playSanta({ name: getIdentity()?.name, rod: rodById(made.rodId), lines: [`With ${enchantNames(made.enchants)}`] }); } }, 'Watch it again'));
   }
+  const waiting = state.newyear.pending; // sent, and the answer never came: only that wish can be finished
+  if (waiting) Object.assign(pick, { rod: waiting.rodId, enchants: [...waiting.enchants] });
   const rod = pick.rod ? rodById(pick.rod) : null;
   const access = rod ? wishAccess(rod, state) : null;
   const ready = !!rod && access.ok && pick.enchants.length === NEWYEAR.wishEnchants;
@@ -54,6 +54,12 @@ function wishView(state, ctx) {
     pick.sure = false;
     rerender();
   };
+  if (waiting) {
+    return h('div', { class: 'titan-card' }, h('strong', { class: 'titan-title' }, 'Your wish is on its way'),
+      h('p', {}, `${rod.name} with ${enchantNames(pick.enchants)}, for ${access.price ? `${fmt(access.price)} D` : 'free'}. The connection was lost before the answer arrived. Nothing was taken yet.`),
+      access.ok ? null : h('p', {}, `${access.reason}. It waits for you.`),
+      h('button', { class: `btn big ${access.ok ? '' : 'busy'}`, disabled: !access.ok, onclick: () => send(rerender) }, 'Finish my wish'));
+  }
   return h('div', { class: 'wish-view' },
     h('div', { class: 'titan-card' }, h('strong', { class: 'titan-title' }, 'One wish, any level'),
       h('p', { class: 'muted' }, `Pick a rod and two enchants. You pay the price of the rod, the enchants are free. Only one wish per player. Ends in ${formatLeft(NEWYEAR.wish[1] - nyNow())}.`)),
@@ -72,7 +78,7 @@ function wishView(state, ctx) {
         pick.sure ? `Yes, wish for ${access.price ? `${fmt(access.price)} D` : 'it'}` : 'Make the wish')));
 }
 
-registerWorldView('wish', 'Wish', wishView, { shown: () => wishActive() || !!store.get().newyear.wish, dot: () => wishWaiting() });
+registerWorldView('wish', 'Wish', wishView, { shown: () => wishActive() || !!store.get().newyear.wish || !!store.get().newyear.pending, dot: () => wishWaiting() });
 
 // ---------------- the gift ----------------
 let shown = false;
