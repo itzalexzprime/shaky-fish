@@ -29,7 +29,7 @@ const give = (scene, kind, o) => {
   p.live = Math.max(0, p.live - 1);
 };
 const room = (scene, n) => poolOf(scene).live + n <= MAX_LIVE;
-const circle = (scene, x, y, r, color, alpha, depth) => take(scene, 'circles', () => scene.add.circle(0, 0, 1, 0xffffff)).setPosition(x, y).setRadius(r).setFillStyle(color, alpha).setDepth(depth);
+const circle = (scene, x, y, r, color, alpha, depth) => take(scene, 'circles', () => scene.add.rectangle(0, 0, 2, 2, 0xffffff)).setPosition(x, y).setSize(Math.max(3, Math.round((r * 2) / 3) * 3), Math.max(3, Math.round((r * 2) / 3) * 3)).setFillStyle(color, alpha).setDepth(depth);
 const rect = (scene, x, y, w, h, color, depth) => take(scene, 'rects', () => scene.add.rectangle(0, 0, 1, 1, 0xffffff)).setPosition(x, y).setSize(w, h).setFillStyle(color).setDepth(depth);
 
 // The "Snowflake Splash" cast effect: the drops are six-armed flakes that drift down slowly instead.

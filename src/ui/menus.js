@@ -35,7 +35,7 @@ import { setMenuOpener } from './menus-bridge.js';
 import { displayName } from '../systems/roll.js';
 import { palette } from '../art/lakeArt.js';
 import { Raster } from '../art/raster.js';
-import { rodPic } from '../art/sheets.js';
+import { rodPic, itemPic } from '../art/sheets.js';
 import { paintPlace } from '../art/places.js';
 import { mix } from '../art/theme.js';
 import { mutationTags, sizeTag, toast } from './overlays.js';
@@ -49,7 +49,7 @@ function bagRow(i, state) {
   if (i.kind === 'junk') {
     const j = junkById[i.junkId];
     const row = h('div', { class: 'catch-row tier-0 junk-row' },
-      h('div', { class: 'junk-ico' }, icon('bag', 32)),
+      h('div', { class: 'junk-ico' }, itemPic(i.junkId, 4) ?? icon('bag', 32)),
       h('div', { class: 'catch-info' }, h('strong', {}, j.name), h('span', { class: 'tier-chip' }, 'Junk'), h('span', { class: 'muted small' }, j.desc)),
       h('button', { class: 'btn small', onclick: () => { row.classList.add('leaving'); audio.play('coin'); setTimeout(() => sellOne(i.uid), 200); } }, `Sell ${fmt(i.price)} D`));
     return row;

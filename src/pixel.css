@@ -140,3 +140,4 @@ h3.section { font: 16px/22px var(--head); }
   .modal { padding: 10px 12px; width: calc(100vw - 24px - var(--safe-l) - var(--safe-r)); max-height: calc(100% - 16px); } .modal.menu { height: calc(100% - 16px); } .menu-head { margin-bottom: 8px; } .tab { min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
+.player-pic { width: 81px; background: #1a416e; } .avatar { width: 81px; height: auto; }

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { isHeld, clearHold } from '../systems/hold.js';
 import { S } from '../art/scale.js';
 import { frameCamera } from '../art/view.js';
+import { art } from '../art/raster.js';
 import { PAL, FONT_HEAD } from '../art/theme.js';
 import { W, H } from '../art/lakeArt.js';
 import { settings } from '../systems/settings.js';
@@ -55,6 +56,8 @@ export class Titan extends Phaser.Scene {
 
     this.add.rectangle(W / 2, H / 2, W * 4, H * 4, 0x0a0d1f, 0.92);
     this.back = this.add.graphics();
+    if (!this.textures.exists('titan-px') && art.titan) this.textures.addImage('titan-px', art.titan).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.titanImg = this.add.image(740, 540, 'titan-px').setOrigin(0.5, 1).setAlpha(0.85);
     this.gfx = this.add.graphics().setDepth(2);
     this.over = this.add.graphics().setDepth(5);
     this.boltGfx = this.add.graphics().setDepth(6);
@@ -173,22 +176,9 @@ export class Titan extends Phaser.Scene {
     g.clear(); o.clear(); this.back.clear();
     const beat = this.beat ?? 0;
 
-    // The Titan: a huge dark shape in the water behind everything, swelling with each heartbeat.
-    const b = this.back;
-    const cx = 740 +Math.sin(this.t * 0.6) * 12;
-    const sw = 1 + beat * 0.03;
-    b.fillStyle(0x16303d, 1);
-    b.fillEllipse(cx, 340, 520 * sw, 250 * sw);
-    b.fillStyle(0x0f2430, 1);
-    b.fillTriangle(cx - 250, 340, cx - 400, 230, cx - 380, 440);
-    b.fillTriangle(cx - 60, 230, cx + 30, 130, cx + 70, 240);
-    b.fillStyle(0x16303d, 1);
-    for (let i = 0; i < 6; i++) b.fillTriangle(cx - 200 + i * 70, 215, cx - 175 + i * 70, 175 - (i % 2) * 14, cx - 150 + i * 70, 215);
-    const eyeOpen = this.stagger > 0 ? 0.4 : 1;
-    b.fillStyle(0xf2b84b, 0.9);
-    b.fillEllipse(cx + 150, 310, 44, 26 * eyeOpen);
-    b.fillStyle(0x0b1a24, 1);
-    b.fillEllipse(cx + 150, 310, 12, 22 * eyeOpen);
+    // The Titan rises behind everything, swelling a little with each heartbeat and flinching when it is hit.
+    const flinch = this.stagger > 0 ? 9 : 0;
+    this.titanImg.setPosition(740 + Math.round((Math.sin(this.t * 0.6) * 12) / 3) * 3 + flinch, 552 + Math.round((Math.sin(this.t * 0.9) * 9) / 3) * 3).setScale(beat > 0.5 ? 4.05 : 4).setTint(this.stagger > 0 ? 0xff9a9a : 0xffffff);
 
     // health bar across the top
     const boss = this.boss;

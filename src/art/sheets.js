@@ -28,3 +28,19 @@ export function rodPic(id, k = 2) {
   Object.assign(el.style, { width: `${ROD * k}px`, height: `${ROD * k}px`, backgroundImage: `url(${rodsUrl})`, backgroundSize: `${size.w * k}px ${size.h * k}px`, backgroundPosition: `${-f.x * k}px ${-f.y * k}px` });
   return el;
 }
+
+import itemsUrl from './px/items.png';
+import itemsAtlas from './px/items.json';
+import peopleUrl from './px/people.png';
+import peopleAtlas from './px/people.json';
+
+function pic(url, atlas, frame, k, cls) {
+  const f = frame.frame, size = atlas.meta.size, el = document.createElement('span');
+  el.className = `pxi ${cls}`;
+  el.setAttribute('aria-hidden', 'true');
+  Object.assign(el.style, { width: `${f.w * k}px`, height: `${f.h * k}px`, backgroundImage: `url(${url})`, backgroundSize: `${size.w * k}px ${size.h * k}px`, backgroundPosition: `${-f.x * k}px ${-f.y * k}px` });
+  return el;
+}
+// baits, relics, materials, junk and treasure (16x16), and the people you meet (32x32)
+export const itemPic = (id, k = 2) => (itemsAtlas.frames[`it_${id}`] ? pic(itemsUrl, itemsAtlas, itemsAtlas.frames[`it_${id}`], k, 'item-pic') : null);
+export const personPic = (id, k = 2) => pic(peopleUrl, peopleAtlas, peopleAtlas.frames[`np_${id}`] ?? peopleAtlas.frames.np_barnaby, k, 'portrait');
