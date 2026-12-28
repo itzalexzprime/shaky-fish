@@ -123,7 +123,14 @@ Catches made with them are tagged. Tagged fish cannot be traded and do not enter
 
 Layout as in TikTok's 2026 profile header: a wide banner across the top with the avatar overlapping its lower edge.
 
-- **Custom banner:** pick one of 12 pixel scenes, then place up to three of your own caught fish on it. No image uploads **(call)**: strangers' pictures would need moderation.
+- **Custom banner:** pick one of 12 pixel scenes and place up to three of your own caught fish on it, or use your own photo.
+- **Photo banners** (owner's request, with protection against NSFW pictures). The steps are the builder's **(call)**:
+  1. The player crops the photo to the banner shape. The game turns it into 320x78 pixel art in the game's palette, on the player's device. It matches the look and removes fine detail, location data and file tricks.
+  2. Only the pixels are sent, as palette numbers of a fixed length. The server never stores or opens an image file.
+  3. An automatic NSFW check runs on the server. A failed check is refused and nothing is kept. If the check cannot run, the picture waits for the owner; it is never let through.
+  4. Every picture that passes waits in a "Banners" page of the admin panel. Until the owner approves it, only the uploader sees it; everyone else sees their last approved banner.
+  5. Every profile with a photo has a Report button. A reported photo is hidden at once and goes back to the owner.
+  6. Limits: a username is needed, 3 uploads a day, one waiting picture per player. Two refusals by the owner turn photo banners off for that player. Flagged players cannot upload.
 - **Frames:** 10 drawn pixel frames, earned by playing. Old frames keep working.
 - **Titles:** every title is rewritten to be specific and funny, such as "Slept Through Midnight". Earned titles carry over under their new names.
 - Shown: name, title, level, fish found, friends, favourite rod, trophy shelf.
