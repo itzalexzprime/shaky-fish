@@ -1,6 +1,20 @@
 import { balance } from '../data/balance.js';
 import { MASTERY } from '../data/mastery.js';
 
+export const BAR_CAP = 0.6; // the white bar never covers more of the track than this
+
+// The Firework 2026 Rod's Show mode: a red line shows where a firework will fly, then it flies.
+export const FIREWORK = {
+  warn: 0.8, // seconds between the red line and the firework
+  fly: 0.18, // seconds it can hit for
+  half: 0.022, // half its height on the track
+  hitProgress: 0.15, // a hit drops progress to this, never below what it was
+  first: 1.2, every: [1.5, 2.3], // seconds
+  moreAt: [7, 14], // from these times on, up to two and then three at once
+  reach: 0.42, // how far the bar can travel during the warning
+  room: 0.05, // spare space beside the bar in the gap that is always left
+};
+
 // The reel rules as plain maths with no drawing, so they can be tuned and tested.
 // Positions are 0..1 down the track.
 //   stats: { control, haste, slowDrift, deepFreeze, wobble, immuneLightning, intensity }
@@ -17,7 +31,9 @@ export function makeReelParams(fish, stats = {}, overrides = {}) {
   return {
     tier,
     behavior,
-    barSize: (overrides.barSize ?? R.barSizeByTier[tier]) * (stats.barMult ?? 1),
+    barSize: Math.min(BAR_CAP, (overrides.barSize ?? R.barSizeByTier[tier]) * (stats.barMult ?? 1)),
+    slowStart: stats.slowStart ? { seconds: stats.slowStart, shrink: 0.5 } : null,
+    fireworks: !!stats.fireworks,
     gust: stats.gust ? { seconds: stats.gust, grow: R.gustGrow } : null,
     fishSpeed: (overrides.fishSpeed ?? R.fishSpeedByTier[tier]) * speedMul * (stats.fishSpeedMult ?? 1),
     retarget: R.retargetByTier[tier],
@@ -53,12 +69,17 @@ export function makeReelState(p, rng = Math.random) {
     fishFrozen: p.deepFreeze, // counted down after the grace period
     freeze: phase(p.freeze?.every ?? 0), flip: phase(p.flip?.every ?? 0), chill: phase(p.chill?.every ?? 0),
     bolt: null, boltIn: p.lightning ? p.bolt.interval : 0, invuln: 0, hitFlash: 0, blocked: 0,
+    rockets: [], rocketIn: FIREWORK.first,
     result: null, rng,
   };
 }
 
 // The white bar can be bigger for a few seconds at the start (Cloud Dancer's Gust).
-export const barNow = (s, p) => (p.gust && s.time < p.gust.seconds ? Math.min(0.6, p.barSize * p.gust.grow) : p.barSize);
+// Show mode is the other way round: half the bar for the first seconds.
+export const barNow = (s, p) => {
+  if (p.slowStart && s.time < p.slowStart.seconds) return p.barSize * p.slowStart.shrink;
+  return p.gust && s.time < p.gust.seconds ? Math.min(BAR_CAP, p.barSize * p.gust.grow) : p.barSize;
+};
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -74,6 +95,49 @@ function stepTimed(state, cfg, dt, jitter) {
   } else if (state.phase === 'on' && state.t >= cfg.duration) {
     state.phase = 'idle'; state.t = 0; state.next = cfg.every * (0.85 + jitter() * 0.3);
   }
+}
+
+// Is there a place for the whole bar between these firework lanes, close enough to reach in time?
+export function canDodge(lanes, bar, size) {
+  const need = size + FIREWORK.room;
+  const edges = [0, ...[...lanes].sort((a, b) => a - b).flatMap((y) => [y - FIREWORK.half, y + FIREWORK.half]), 1];
+  for (let i = 0; i < edges.length; i += 2) {
+    const lo = edges[i], hi = edges[i + 1];
+    if (hi - lo < need) continue;
+    const nearest = Math.min(hi - need / 2, Math.max(lo + need / 2, bar));
+    if (Math.abs(nearest - bar) <= FIREWORK.reach) return true;
+  }
+  return false;
+}
+
+// The lanes of the next wave. Lanes that would leave no way out are drawn again, then dropped one by one.
+export function planRockets(s, p) {
+  const size = p.barSize;
+  let n = 1 + FIREWORK.moreAt.filter((t) => s.time >= t).length;
+  for (; n > 0; n--) {
+    for (let tries = 0; tries < 24; tries++) {
+      const lanes = Array.from({ length: n }, (_, i) => (i === 0 && s.rng() < 0.6 ? clamp(s.bar + (s.rng() - 0.5) * size, 0.03, 0.97) : 0.03 + s.rng() * 0.94));
+      if (canDodge(lanes, s.bar, size)) return lanes;
+    }
+  }
+  return [];
+}
+
+function stepRockets(s, p, dt) {
+  s.rocketIn -= dt;
+  if (s.rocketIn <= 0) {
+    s.rockets = [...s.rockets, ...planRockets(s, p).map((y) => ({ y, from: s.rng() < 0.5 ? -1 : 1, age: 0, hit: false }))];
+    s.rocketIn = FIREWORK.warn + FIREWORK.every[0] + s.rng() * (FIREWORK.every[1] - FIREWORK.every[0]);
+  }
+  for (const r of s.rockets) {
+    r.age += dt;
+    if (r.hit || r.age < FIREWORK.warn || r.age > FIREWORK.warn + FIREWORK.fly) continue;
+    if (Math.abs(r.y - s.bar) > barNow(s, p) / 2 + FIREWORK.half) continue;
+    r.hit = true;
+    s.progress = Math.min(s.progress, FIREWORK.hitProgress);
+    s.hitFlash = 0.5;
+  }
+  s.rockets = s.rockets.filter((r) => r.age < FIREWORK.warn + FIREWORK.fly + 0.5); // the burst stays a moment
 }
 
 // Advances one step. Returns the same (mutated) state object; the scene owns it.
@@ -172,6 +236,8 @@ export function stepReel(s, p, holding, dt) {
       if (s.bolt.age >= z.warn + 0.2) { s.bolt = null; s.boltIn = z.interval * (0.8 + s.rng() * 0.5); }
     }
   }
+
+  if (p.fireworks && s.grace <= 0) stepRockets(s, p, dt);
 
   // progress
   s.inBar = s.fade > 0.5 && Math.abs(s.fish - s.bar) <= barNow(s, p) / 2 + 0.012;

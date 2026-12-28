@@ -18,6 +18,7 @@ const GIFT_TTL_MS = 30 * DAY;
 const AUDIT_KEEP = 500;
 const FREE_DAILY_REQUESTS = 100000; // the free plan's daily Durable Object request allowance
 const rodIds = new Set(rods.map((r) => r.id));
+const adminRodIds = new Set(rods.filter((r) => r.admin).map((r) => r.id)); // only for the owner
 const relicIds = new Set(relics.map((r) => r.id));
 const enchantIds = new Set(enchants.map((e) => e.id));
 
@@ -200,6 +201,7 @@ export const adminMethods = {
     const payload = this.buildGift(gift);
     if (payload.error) return payload;
     let ids = null;
+    if (payload.kind === 'rod' && adminRodIds.has(payload.rodId) && (target !== 'player' || !player || player !== this.adminOwner())) return fail('owner_only');
     if (target === 'online') {
       ids = this.onlinePlayers().map((p) => p.id);
       if (!ids.length) return fail('nobody_online');
@@ -332,6 +334,7 @@ export const adminMethods = {
       spawn: (() => { const sp = this.adminKv().spawn; return sp && sp.until > this.now() ? sp : null; })(),
       species: state.species, boss: state.boss, wake: state.wake,
       xmas: this.xmasOverview(),
+      owner: this.adminOwner(),
       nullb: this.nullOverview(),
       usage: { requestsToday: used, freeDaily: FREE_DAILY_REQUESTS, share: used / FREE_DAILY_REQUESTS, high: used / FREE_DAILY_REQUESTS >= 0.6, note: 'An estimate from the World object only; the Cloudflare dashboard has the exact numbers.' },
     };

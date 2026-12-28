@@ -2,6 +2,8 @@ import { locationById } from '../data/locations.js';
 import { mutations } from '../data/mutations.js';
 import { fx } from './adminState.js';
 import { streakBonus, flamyBoost } from './streak.js';
+import { boostActive } from './nyclock.js';
+import { NEWYEAR } from '../../shared/newyear.js';
 
 // What a rod really does right now, given the time of day, the weather and where you are.
 // Effects on a rod are plain data (see src/data/rods.js); this turns them into numbers.
@@ -28,6 +30,7 @@ export function rodContext(rod, c, location) {
   const ev = fx();
   if (e.nightMutAll && c.night) for (const m of mutations) if (!m.needsBoost) boosts[m.id] = (boosts[m.id] ?? 1) * (m.kind === 'good' ? e.nightMutAll : 1);
   luck += ev.luckAdd;
+  if (boostActive()) luck *= NEWYEAR.luckMult; // New Year: applied last
   for (const [id, n] of Object.entries(ev.mutMult)) boosts[id] = (boosts[id] ?? 1) * n;
   if (ev.goodMutMult !== 1) for (const m of mutations) if (m.kind === 'good' && !m.needsBoost) boosts[m.id] = (boosts[m.id] ?? 1) * ev.goodMutMult;
   const rareBoost = e.seaKing && locationById(location).water ? e.seaKing : 1;

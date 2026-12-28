@@ -1,6 +1,7 @@
 import { achievements } from '../src/data/achievements.js';
 import { quests } from '../src/data/quests.js';
 import { ADVENT_TITLES } from './advent.js';
+import { NEWYEAR } from './newyear.js';
 
 export const BOSS_TITLES = { fighter: 'Titan Fighter', breaker: 'Titan Breaker', slayer: 'Titan Slayer' };
 export const TOURNAMENT_TITLES = ['Weekly Champion', 'Weekly Silver', 'Weekly Bronze'];
@@ -13,4 +14,5 @@ export const KNOWN_TITLES = new Set([
   ...Object.values(BOSS_TITLES),
   ...TOURNAMENT_TITLES,
   ...ADVENT_TITLES,
+  NEWYEAR.gift.title,
 ]);

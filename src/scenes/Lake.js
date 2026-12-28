@@ -1,3 +1,5 @@
+import { boostActive } from '../systems/nyclock.js';
+import { NEWYEAR } from '../../shared/newyear.js';
 import Phaser from 'phaser';
 import { fitCamera } from '../art/scale.js';
 import { balance } from '../data/balance.js';
@@ -284,7 +286,8 @@ export class Lake extends Phaser.Scene {
     return {
       control: rod.control, haste: rod.haste, slowDrift: !!e.slowDrift, deepFreeze: !!e.deepFreeze,
       wobble: !!e.wobble, gust: e.gust ?? 0, grip: !!e.grip, immuneLightning: !!e.immuneLightning, intensity: settings.get().shake,
-      barMult: fx().barMult, fishSpeedMult: fx().fishSpeedMult,
+      barMult: fx().barMult * (boostActive() ? NEWYEAR.barMult : 1) * (e.hugeBar ?? 1), fishSpeedMult: fx().fishSpeedMult,
+      slowStart: e.slowStart ?? 0, fireworks: !!e.fireworks,
       hasteCap: e.mastered ? MASTERY.hasteCapMastered : MASTERY.hasteCap,
     };
   }

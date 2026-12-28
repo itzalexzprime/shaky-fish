@@ -1,6 +1,7 @@
 import { bus } from '../systems/bus.js';
 import { store } from '../systems/store.js';
 import { applyAdminState } from '../systems/adminState.js';
+import { syncClock } from '../systems/nyclock.js';
 import * as christmas from '../systems/christmas.js';
 import * as nullbiome from '../systems/nullbiome.js';
 import { whenHidden } from '../systems/lifecycle.js';
@@ -57,6 +58,7 @@ export async function poll() {
     if (r.ok && r.data?.species) {
       failures = 0;
       world = r.data;
+      syncClock(r.data.serverTime);
       applyAdminState(r.data.admin, r.data.serverTime); // events and world overrides set from the admin panel
       if (r.data.admin) { christmas.sync(r.data.admin.xmas, r.data.serverTime); nullbiome.sync(r.data.admin.nullb ?? null, r.data.serverTime); }
       setStatus('online');

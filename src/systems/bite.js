@@ -7,6 +7,7 @@ import { fx } from './adminState.js';
 export const CAST_OVERHEAD_SECONDS = 1.92;
 
 export function biteWait(rod, bait = null, rng = Math.random) {
+  if (rod.effects?.instantBite) return 0.15;
   const b = balance.bite;
   const lure = rod.lure + (bait?.lure ?? 0) + fx().lureAdd;
   let wait = (b.minWait + rng() * (b.maxWait - b.minWait)) * Math.max(b.minWaitFactor, 1 - lure * b.lureReductionPerPoint);

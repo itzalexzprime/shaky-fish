@@ -6,6 +6,7 @@ import { resolveFinalCredit, planRewards } from '../../shared/boss.js';
 import { adminMethods } from './admin-state.js';
 import { xmasMethods } from './xmas-state.js';
 import { nullMethods } from './null-state.js';
+import { newyearMethods } from './newyear-state.js';
 
 // The shared world: how many global fish are left, where they are, the announcement feed.
 // Everything that must be exact (counters, hooks, feed) lives in SQLite. Pacing counters live in memory
@@ -49,6 +50,8 @@ export class WorldDO extends DurableObject {
     }
     this.initAdmin();
     this.initXmas();
+    this.initNewyear();
+    this.resetWakeOnce();
   }
 
   kvGet(k, fallback = null) {
@@ -180,6 +183,7 @@ export class WorldDO extends DurableObject {
     if (done === week) return;
     this.kvSet('reset_week', week);
     if (done == null) return; // first run on a fresh server: nothing to reset yet
+    this.sql.exec('DELETE FROM catches'); // the limit per player starts again with the sea
     let n = 0;
     for (const sp of GLOBAL_SPECIES) {
       const row = this.sql.exec('SELECT * FROM species WHERE id = ?', sp.id).one();
@@ -240,6 +244,20 @@ export class WorldDO extends DurableObject {
     return { ok: true };
   }
 
+  // The meter was past its new, lower limit when that limit arrived. It starts from zero once, so players wake the Titan themselves.
+  resetWakeOnce() {
+    if (this.kvGet('wake_reset', null) === 'ny2026') return;
+    this.kvSet('wake', { ...this.getWake(), value: 0 });
+    this.kvSet('wake_reset', 'ny2026');
+  }
+
+  // The Titan is as strong as the group that woke it: this much health for everyone active in the last minutes.
+  bossHealth() {
+    const cut = Date.now() - this.cfg.bossActiveMinutes * 60000; // presence is kept in real time
+    const n = [...this.presence.values()].filter((p) => p.at >= cut).length;
+    return Math.max(this.cfg.bossHpPerPlayer, Math.min(this.cfg.bossHp, n * this.cfg.bossHpPerPlayer));
+  }
+
   wakePublic() {
     const wake = this.getWake();
     return { value: wake.value, capacity: this.cfg.wakeCapacity, cooldownUntil: wake.cooldownUntil };
@@ -279,7 +297,8 @@ export class WorldDO extends DurableObject {
     const boss = this.getBoss();
     const now = this.now();
     const endsAt = now + this.cfg.bossDurationMinutes * 60000;
-    this.kvSet('boss', { status: 'active', cycle: boss.cycle + 1, hp: this.cfg.bossHp, maxHp: this.cfg.bossHp, startedAt: now, endsAt, finalWindowEnd: 0, candidates: [], recent: [], winners: [], endedAt: null });
+    const hp = this.bossHealth();
+    this.kvSet('boss', { status: 'active', cycle: boss.cycle + 1, hp, maxHp: hp, startedAt: now, endsAt, finalWindowEnd: 0, candidates: [], recent: [], winners: [], endedAt: null });
     this.addFeed('boss', announce.bossAwake());
     await this.armAlarm(endsAt);
   }
@@ -404,7 +423,7 @@ export class WorldDO extends DurableObject {
   }
 
   devReset() {
-    this.sql.exec('DELETE FROM hooks; DELETE FROM catches; DELETE FROM feed; DELETE FROM agonoic; DELETE FROM kv; DELETE FROM boss_damage; DELETE FROM boss_rewards; DELETE FROM gifts; DELETE FROM gift_claims; DELETE FROM audit; DELETE FROM friend_gifts; DELETE FROM advent_claims;');
+    this.sql.exec('DELETE FROM hooks; DELETE FROM catches; DELETE FROM feed; DELETE FROM agonoic; DELETE FROM kv; DELETE FROM boss_damage; DELETE FROM boss_rewards; DELETE FROM gifts; DELETE FROM gift_claims; DELETE FROM audit; DELETE FROM friend_gifts; DELETE FROM advent_claims; DELETE FROM newyear;');
     this.presence.clear();
     this.credits.clear();
     for (const s of GLOBAL_SPECIES) this.sql.exec('UPDATE species SET left = total, depleted_at = NULL WHERE id = ?', s.id);
@@ -414,4 +433,4 @@ export class WorldDO extends DurableObject {
   }
 }
 
-Object.assign(WorldDO.prototype, adminMethods, xmasMethods, nullMethods);
+Object.assign(WorldDO.prototype, adminMethods, xmasMethods, nullMethods, newyearMethods);

@@ -53,6 +53,7 @@ export function checkState(s) {
       if ((L.nullEarned ?? 0) < rod.nullPrice) out.push(`rod ${id} was bought without enough N$ earned`);
       continue;
     }
+    if (rod.gift || rod.admin) { out.push(`rod ${id} was not given by the server`); continue; }
     if (rod.calendar) { out.push(`rod ${id} was not given by the calendar`); continue; } // only the server hands these out
     const quest = quests.find((q) => q.reward?.rod === id);
     const ok = rod.unlock?.quest ? !!quest && !!s.quests?.[quest.id]?.claimed
@@ -60,6 +61,12 @@ export function checkState(s) {
         : rod.friendship ? s.level >= rod.friendship.invitedLevel // the invite records live on the server; here only the lowest level can be checked
           : s.level >= rod.level; // bought or crafted: the level gate must have been reached
     if (!ok) out.push(`rod ${id} is not unlocked`);
+  }
+
+  // the two enchants of a New Year wish sit only on the rod that was wished for
+  const wish = s.newyear?.wish;
+  for (const [id, list] of Object.entries(s.wishEnchants ?? {})) {
+    if (wish?.rodId !== id || !owned.includes(id) || JSON.stringify(wish.enchants) !== JSON.stringify(list)) out.push(`wish enchants on ${id} without a wish`);
   }
 
   // mastery: only owned rods can be mastered, and a buff must be one the game could have rolled

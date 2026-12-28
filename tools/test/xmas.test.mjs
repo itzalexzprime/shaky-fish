@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+(await import('../../src/systems/nyclock.js')).forceBoost(false); // these numbers are for an ordinary day, not the New Year boost
 const { signText } = await import('../../src/systems/integrity.js');
 const { storageKey } = await import('../../src/systems/storageKey.js');
 const KEY = storageKey('shakyfish.save.v1');

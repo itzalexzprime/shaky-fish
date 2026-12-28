@@ -14,6 +14,9 @@ import { rodContext } from '../../src/systems/rodEffects.js';
 import { biteWait } from '../../src/systems/bite.js';
 import { conditionsAt } from '../../src/systems/world.js';
 import { PLAYER as P } from './player-model.js';
+import { forceBoost } from '../../src/systems/nyclock.js';
+
+forceBoost(false); // the simulator measures an ordinary day
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1]]] : a), []));
 const MODEL = args.model ?? 'before';

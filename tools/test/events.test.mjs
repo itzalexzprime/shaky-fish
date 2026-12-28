@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+(await import('../../src/systems/nyclock.js')).forceBoost(false); // these numbers are for an ordinary day, not the New Year boost
 const { applyAdminState, fx, activeEvents } = await import('../../src/systems/adminState.js');
 const { EVENTS, mergeFx } = await import('../../shared/events.js');
 const A = await import('../../src/systems/actions.js');
@@ -36,7 +37,7 @@ test('there are 15 events and each has a duration, an icon and a tier', () => {
 test('with nothing running every number is neutral and the clock decides', () => {
   const f = fx();
   assert.deepEqual([f.luckAdd, f.lureAdd, f.xpMult, f.sellMult, f.barMult, f.fishSpeedMult, f.goodMutMult, f.relicMult], [0, 0, 1, 1, 1, 1, 1, 1]);
-  assert.equal(rodContext(rod('rusty'), day, 'shore').luck, 0);
+  assert.equal(rodContext(rod('rusty'), day, 'shore').luck, rod('rusty').luck);
 });
 
 test('1 Lucky Hour: +100% luck', () => {

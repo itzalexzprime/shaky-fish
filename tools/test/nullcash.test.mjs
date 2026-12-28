@@ -23,10 +23,10 @@ const close = () => nb.sync(null, Date.now());
 const nullFish = (uid, id = 'glitchperch', price = fishById[id].price) => ({ uid, fishId: id, kg: 50, size: null, mutations: [], price, nullFish: true });
 const reset = (patch = {}) => { store.reset(); close(); store.set({ level: 1, ...patch }); };
 
-test('the save is version 11 and a v10 save upgrades without losing anything', () => {
-  assert.equal(SAVE_VERSION, 11);
+test('the save is version 12 and a v10 save upgrades without losing anything', () => {
+  assert.equal(SAVE_VERSION, 12);
   const out = migrate({ version: 10, money: 700, level: 12, xp: 1, ownedRods: ['rusty', 'bamboo'], rod: 'bamboo', nullCash: 0, mastery: { rods: {}, streak: { n: 0, rod: null, best: 0 } } });
-  assert.equal(out.version, 11);
+  assert.equal(out.version, 12);
   assert.equal(out.money, 700);
   assert.deepEqual(out.ownedRods, ['rusty', 'bamboo']);
   assert.equal(out.nullb, null);

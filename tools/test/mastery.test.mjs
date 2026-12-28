@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+(await import('../../src/systems/nyclock.js')).forceBoost(false); // these numbers are for an ordinary day, not the New Year boost
 const { store } = await import('../../src/systems/store.js');
 const M = await import('../../src/systems/mastery.js');
 const { MASTERY } = await import('../../src/data/mastery.js');

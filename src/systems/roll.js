@@ -100,6 +100,12 @@ export function rollMutations(slots, opts = {}, rng = Math.random) {
   return got;
 }
 
+// One good mutation that this fish can really have here (the Glitch Crown gives one on every catch).
+export function anyMutation(tier, location, rng = Math.random) {
+  const pool = mutations.filter((m) => m.kind === 'good' && !m.needsBoost && !m.onlyTiers && (!m.onlyLocations || m.onlyLocations.includes(location)) && m.id !== 'agonoic');
+  return pool[Math.floor(rng() * pool.length)].id;
+}
+
 export function priceOf(f, mutationIds, size = null, kg = 0) {
   if (f.secret) return Math.max(balance.economy.minPrice, Math.round(f.perKg * kg));
   let price = f.price;

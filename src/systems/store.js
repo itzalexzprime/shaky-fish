@@ -1,12 +1,12 @@
 // One versioned save in localStorage. State is replaced, never edited in place.
-// Old saves are upgraded step by step (v1 -> v2 -> ... -> v11) every time they load.
+// Old saves are upgraded step by step (v1 -> v2 -> ... -> v12) every time they load.
 import { storageKey } from './storageKey.js';
 import { advance, maxLevel, totalXp } from './xp.js';
 import { signText, checkState, defaultFlags, defaultLedger, defaultLegit } from './integrity.js';
 import { bus } from './bus.js';
 
 const KEY = storageKey('shakyfish.save.v1'); // key stays the same so old saves are found and migrated
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 const SIGNED_SINCE = 8; // saves from this version on carry a seal that must match
 
 const defaultStats = () => ({
@@ -70,6 +70,10 @@ export const defaults = () => ({
   // v11 (the NULL biome): the run as this game last heard it from the server (systems/nullbiome.js), like `xmas`. The bump makes an older game
   // refuse this save, because it would sell NULL fish for D.
   nullb: null,
+  // v12 (New Year 2026): the once-per-player gift and wish (systems/newyear.js), and rods with modes
+  newyear: { gift: false, wish: null }, // wish: { rodId, enchants: [id, id] } once the server has granted it
+  wishEnchants: {}, // rod id -> [enchant id, enchant id], beside the normal enchant in `enchants`
+  rodModes: {}, // rod id -> the chosen mode
 });
 
 const asObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -133,6 +137,9 @@ export function migrate(raw) {
   out.xmas = d.xmas && typeof d.xmas === 'object' && Number.isFinite(d.xmas.endTime) ? d.xmas : null;
   out.relics = asObject(d.relics);
   out.enchants = asObject(d.enchants);
+  out.newyear = { gift: d.newyear?.gift === true, wish: d.newyear?.wish && typeof d.newyear.wish === 'object' ? d.newyear.wish : null };
+  out.wishEnchants = Object.fromEntries(Object.entries(asObject(d.wishEnchants)).filter(([, v]) => Array.isArray(v)));
+  out.rodModes = asObject(d.rodModes);
   out.mastery = cleanMastery(d.mastery);
   out.nullCash = Number.isFinite(d.nullCash) && d.nullCash > 0 ? Math.floor(d.nullCash) : 0;
   out.nullb = d.nullb && typeof d.nullb === 'object' && Number.isFinite(d.nullb.endTime) ? d.nullb : null;
@@ -243,7 +250,7 @@ export function incomingProblem({ save, sig } = {}) {
     return null;
   } catch { return 'damaged'; }
 }
-const IMPORTANT = ['ownedRods', 'boats', 'flags', 'achievements', 'quests'];
+const IMPORTANT = ['ownedRods', 'boats', 'flags', 'achievements', 'quests', 'newyear'];
 
 export const store = {
   get: () => state,

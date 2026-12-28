@@ -4,7 +4,7 @@ import { enchantedRod, rollRelicDrops } from './magic.js';
 import { materials as materialList } from '../data/crafting.js';
 const materialName = (id) => materialList.find((m) => m.id === id)?.name ?? id;
 import { fishById, fish } from '../data/fish.js';
-import { rods, rodById } from '../data/rods.js';
+import { rods, rodById, rodInMode } from '../data/rods.js';
 import { boatById } from '../data/boats.js';
 import { baitById } from '../data/bait.js';
 import { questById, loreById } from '../data/quests.js';
@@ -12,7 +12,7 @@ import { achievements, skinById } from '../data/achievements.js';
 import { dailyRewards, MUTATION_SURPRISE_CHANCE } from '../data/daily.js';
 import { store } from './store.js';
 import { bus } from './bus.js';
-import { priceOf, itemPrice, rollMutations, rollSize, displayName } from './roll.js';
+import { priceOf, itemPrice, rollMutations, rollSize, displayName, anyMutation } from './roll.js';
 import * as advent from './advent.js';
 import { cosmeticById } from '../data/cosmetics.js';
 import { skinById as skinNames } from '../data/achievements.js';
@@ -34,7 +34,9 @@ import { spotById } from '../../shared/world.js';
 export { rodById };
 export const currentRod = () => {
   const s = store.get();
-  const mastered = masteredRod(enchantedRod(rodById(s.rod), s.enchants?.[s.rod]), entryOf(s.rod));
+  const base = rodInMode(rodById(s.rod), s.rodModes?.[s.rod]);
+  const enchanted = [s.enchants?.[s.rod], ...(s.wishEnchants?.[s.rod] ?? [])].reduce((r, id) => enchantedRod(r, id), base); // a wish adds two enchants beside the normal one
+  const mastered = masteredRod(enchanted, entryOf(s.rod));
   const st = s.mastery.streak;
   const rod = mastered.effects.mastered ? { ...mastered, effects: { ...mastered.effects, streak: st.rod === s.rod ? st.n : 0 } } : mastered; // the streak rides on the rod, so rod maths stays pure
   const chaos = fx().chaos; // Itz's Chaos re-rolls the rod's stats on a timer
@@ -78,6 +80,8 @@ export function checkAchievements() {
 // Can the player take this rod right now? Returns { ok, reason, kind }.
 export function rodAccess(rod, state = store.get()) {
   if (state.ownedRods.includes(rod.id)) return { ok: true, kind: 'owned' };
+  if (rod.gift) return { ok: false, kind: 'locked', reason: 'The New Year gift' };
+  if (rod.admin) return { ok: false, kind: 'locked', reason: 'Not for sale' };
   if (rod.calendar) return { ok: false, kind: 'locked', reason: 'Only from the Advent calendar' }; // never for sale
   if (rod.shop === 'null') { // the NULL Trader: N$, any level, only while standing in the open biome
     if (!inNull(state)) return { ok: false, kind: 'locked', reason: 'Sold by the Trader in the NULL biome' };
@@ -143,9 +147,18 @@ export function equipRod(id) {
   const state = store.get();
   if (!state.ownedRods.includes(id)) return false;
   const rod = rodById(id);
-  if (rod.calendar && state.level < rod.level) return false; // a gift from the calendar, usable from its level
+  if (rod.calendar && state.level < rod.level && state.newyear.wish?.rodId !== id) return false; // a gift from the calendar, usable from its level (a wished rod always is)
   store.set({ rod: id });
   onRodChange(id);
+  return true;
+}
+
+// Rods with modes (the Firework 2026 Rod). Changing the mode does not count as changing rods.
+export function setRodMode(id, modeId) {
+  const state = store.get();
+  const rod = rodById(id);
+  if (!state.ownedRods.includes(id) || !rod.modes || !Object.hasOwn(rod.modes, modeId)) return false;
+  store.set({ rodModes: { ...state.rodModes, [id]: modeId } });
   return true;
 }
 
@@ -161,12 +174,13 @@ export function recordCatch(f, rod, opts = {}) {
   const rolled = rollSize(f, Math.random, rod.effects?.sizeBoost ?? 1);
   const kg = rolled.kg, size = f.secret ? null : rolled.size;
   const rc = rodContext(rod, c, state.location);
-  const mutationIds = f.secret ? [] : rollMutations(rod.slots, { tier: f.tier, location: state.location, boosts: rc.boosts, fixed: rc.fixed });
+  const rolledMutations = f.secret ? [] : rollMutations(rod.slots, { tier: f.tier, location: state.location, boosts: rc.boosts, fixed: rc.fixed });
+  const mutationIds = rod.effects?.sureMutation && !f.secret && !rolledMutations.length ? [anyMutation(f.tier, state.location)] : rolledMutations;
   const sweet = !!rod.effects?.snowSell && c.weather === 'snow';
   const price = itemPrice(f, { mutations: mutationIds, size, kg, sweet });
   const drops = { ...rollMaterialDrops({ location: state.location, tier: f.tier, size }), ...(GLOBAL_DROPS[f.id] && opts.fromGlobal ? { [GLOBAL_DROPS[f.id]]: 1 } : {}) };
   const relicDrops = bonus ? {} : rollRelicDrops({ tier: f.tier, c });
-  const item = { uid: state.nextUid, fishId: f.id, kg, size, mutations: mutationIds, price, ...(sweet ? { sweet } : {}), ...(state.location === 'null' && f.loc.includes('null') ? { nullFish: true } : {}) }; // NULL fish pay N$, never D
+  const item = { uid: state.nextUid, fishId: f.id, kg, size, mutations: mutationIds, price, ...(sweet ? { sweet } : {}), ...(state.location === 'null' && f.loc.includes('null') ? { nullFish: true } : {}), ...(rod.admin ? { admin: true } : {}) }; // NULL fish pay N$, never D. Fish from an admin rod stay out of trades and leaderboards
 
   const prev = state.book[f.id];
   const firstCatch = !prev;

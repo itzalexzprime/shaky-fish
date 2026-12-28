@@ -4,7 +4,7 @@
 const rod = (r) => ({ passive: null, effects: {}, ...r });
 
 export const rods = [
-  rod({ id: 'rusty', name: 'Rusty Stick', luck: 0, lure: 5, control: 0, haste: 0, slots: 1, price: 0, level: 1, look: { shaft: 0x8a5a3c, tip: 0xc8553d } }),
+  rod({ id: 'rusty', name: 'Rusty Stick', luck: 2, lure: 5, control: 0, haste: 0, slots: 1, price: 0, level: 1, look: { shaft: 0x8a5a3c, tip: 0xc8553d } }),
   rod({ id: 'bamboo', name: 'Bamboo Rod', luck: 5, lure: 15, control: 5, haste: 0, slots: 1, price: 100, level: 3, look: { shaft: 0x9bb86b, tip: 0xede0b0 } }),
   rod({ id: 'driftwood', name: 'Driftwood Rod', luck: 8, lure: 20, control: 8, haste: 3, slots: 1, price: 400, level: 6, look: { shaft: 0xb59a78, tip: 0xede0b0 },
     passive: { id: 'bonusFish', name: 'Washed up', text: 'Small chance of a bonus fish' }, effects: { bonusFish: true } }),
@@ -136,6 +136,37 @@ rods.push(
 );
 // calendar: true  only from door 15 of the Advent calendar. It can be used from level 60.
 rods.push(
-  rod({ id: 'candycanerod', name: 'Candy Cane Rod', luck: 130, lure: 52, control: 24, haste: 14, slots: 2, price: 0, level: 60, calendar: true, look: { shaft: 0xd8303a, tip: 0xffffff },
+  rod({ id: 'candycanerod', name: 'Candy Cane Rod', luck: 130, lure: 52, control: 24, haste: 14, slots: 2, price: 0, wishPrice: 150000, level: 60, calendar: true, look: { shaft: 0xd8303a, tip: 0xffffff },
     passive: { id: 'sweetTooth', name: 'Sweet Tooth', text: '+10% sell price on fish caught while it snows' }, effects: { snowSell: 1.1 } }),
 );
+
+// ---------------- New Year 2026 ----------------
+// gift: true  handed out once per player by the server (shared/newyear.js), never sold.
+// modes: the player switches between them next to Equip. A mode replaces the numbers it names.
+// `slots` is the most any mode has: the server and the save check read it, and each mode rolls with its own number.
+rods.push(
+  rod({ id: 'firework2026', name: 'Firework 2026 Rod', luck: 250, lure: 60, control: 60, haste: 25, slots: 5, price: 0, level: 1, gift: true, look: { shaft: 0xdd4650, tip: 0xffd76a },
+    passive: { id: 'countdown', name: 'Countdown', text: 'Two modes. Calm: a bigger bar for 2 seconds. Show: far more luck, but dodge the fireworks' },
+    modes: {
+      calm: { name: 'Calm', luck: 250, lure: 60, slots: 3, effects: { gust: 2 } },
+      show: { name: 'Show', luck: 800, lure: 42, slots: 5, effects: { slowStart: 5, fireworks: true } },
+    } }),
+);
+
+// admin: true  only the owner can have these, and only from the admin panel. Their catches are tagged and stay out of trades and leaderboards.
+rods.push(
+  rod({ id: 'itzrod', name: "Itz's Rod", luck: 845749874985749, lure: 130, control: 120, haste: 60, slots: 5, price: 0, level: 1, admin: true, look: { shaft: 0xffd76a, tip: 0xffffff },
+    passive: { id: 'because', name: 'Because I can', text: 'Luck has left the building' } }),
+  rod({ id: 'banhammer', name: 'Ban Hammer', luck: 5000, lure: 400, control: 120, haste: 60, slots: 5, price: 0, level: 1, admin: true, look: { shaft: 0x59627f, tip: 0xdd4650 },
+    passive: { id: 'banned', name: 'Banned', text: 'A huge bar, and fish bite the moment the line lands' }, effects: { hugeBar: 3, instantBite: true, skipShake: true } }),
+  rod({ id: 'glitchcrown', name: 'Glitch Crown', luck: 5000, lure: 130, control: 100, haste: 50, slots: 5, price: 0, level: 1, admin: true, look: { shaft: 0xb98cff, tip: 0x6fe3ff },
+    passive: { id: 'corrupted', name: 'Corrupted', text: 'Every catch has a random mutation' }, effects: { sureMutation: true } }),
+);
+
+// The rod as it works in the chosen mode (the first mode when none was chosen).
+export function rodInMode(r, modeId) {
+  if (!r.modes) return r;
+  const id = Object.hasOwn(r.modes, modeId ?? '') ? modeId : Object.keys(r.modes)[0];
+  const { effects = {}, name: modeName, ...numbers } = r.modes[id];
+  return { ...r, ...numbers, effects: { ...r.effects, ...effects }, mode: id, modeName };
+}

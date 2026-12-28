@@ -287,6 +287,18 @@ const ROUTES = [
     return done(await world(env).adventClaim(key.id, body.runId, body.door), 409);
   } },
 
+  // ---- New Year 2026: one gift and one wish per player (see newyear-state.js). A display name is not needed ----
+  { method: 'POST', path: '/api/newyear/gift', auth: 'key', run: async ({ env, key }) => {
+    limit(`ny:${key.id}`, 6, 0.2);
+    if (await isFlagged(env, key.id)) throw new HttpError(403, 'flagged');
+    return done(await world(env).nyGift(key.id), 409);
+  } },
+  { method: 'POST', path: '/api/newyear/wish', auth: 'key', run: async ({ env, key, body }) => {
+    limit(`ny:${key.id}`, 6, 0.2);
+    if (await isFlagged(env, key.id)) throw new HttpError(403, 'flagged');
+    return done(await world(env).nyWish(key.id, { rodId: body.rodId, enchants: body.enchants }), 409);
+  } },
+
   // ---- invites and the Friendship Rod: everything is decided here, the game only asks ----
   { method: 'GET', path: '/api/friendship', auth: 'player', run: async ({ env, player }) => done(await players(env).friendship(player.id), 404) },
 
@@ -335,6 +347,13 @@ const ROUTES = [
   { method: 'POST', path: '/api/admin/xmas/stop', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminXmasStop(ip), 409) },
   { method: 'POST', path: '/api/admin/xmas/extend', auth: 'admin', run: async ({ env, body, ip }) => done(await world(env).adminXmasExtend(body.days, ip)) },
   { method: 'POST', path: '/api/admin/xmas/skip', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminXmasSkip(ip), 409) },
+  { method: 'POST', path: '/api/admin/xmas/end', auth: 'admin', run: async ({ env, body, ip }) => done(await world(env).adminXmasEnd(body.endTime, ip), 409) },
+  // who the owner is: admin rods can only be given to this player
+  { method: 'POST', path: '/api/admin/owner', auth: 'admin', run: async ({ env, body, ip }) => {
+    const id = parseCode(String(body.code ?? ''));
+    if (!id || !(await players(env).getPlayer(id))) throw new HttpError(404, 'not_found');
+    return done(await world(env).adminSetOwner(id, ip));
+  } },
   // the NULL biome (see null-state.js)
   { method: 'POST', path: '/api/admin/null/start', auth: 'admin', run: async ({ env, body, ip }) => {
     if (body.minutes != null && !isInt(body.minutes, 1, NULLB.maxAdminMinutes)) throw new HttpError(400, 'bad_minutes');

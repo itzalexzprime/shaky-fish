@@ -6,20 +6,22 @@ export const DEFAULTS = {
   restockAmount: 50, // used by manual restocks and by zeroBehavior 'restock'
   restockAfterHours: 24, // only for zeroBehavior 'restock'
   moveMinutes: 30, // how often every global fish moves to a new spot
-  hookChance: 0.12, // chance that a cast in the right zone hooks the fish (decided by the server)
+  hookChance: 0.2, // chance that a cast in the right zone hooks the fish (decided by the server)
   minCatchMs: 8000, // fastest believable time from hook to landed fish
   hookExpireMs: 180000,
   castMinIntervalMs: 3000, // a normal cast cycle is never faster than this
-  maxPerPlayerPerSpecies: 3, // stops one player from emptying the sea
+  maxPerPlayerPerSpecies: 3, // a week, until the Saturday reset; stops one player from emptying the sea
   feedKeep: 200,
   agonoicPerDay: 3,
   agonoicMinIntervalMs: 60000,
 
   // ---- sea titan ----
-  wakeCapacity: 3000, // catches by everyone until the Titan wakes
+  wakeCapacity: 777, // catches by everyone until the Titan wakes
   wakeMaxBatch: 40,
   wakeMinCatchMs: 2500,
-  bossHp: 60000,
+  bossHp: 60000, // the most it can have
+  bossHpPerPlayer: 6000, // times everyone active lately, and never less than this
+  bossActiveMinutes: 10,
   bossDamagePerStrike: 100,
   bossMinStrikeMs: 6000, // one strike needs at least this long, so the server can spot fake bursts
   bossMaxStrikesPerHit: 3,

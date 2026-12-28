@@ -102,11 +102,12 @@ function catchView(state) {
 }
 
 // ---------- rods ----------
-const MAX = { luck: Math.max(...rods.map((r) => r.luck)), lure: Math.max(...rods.map((r) => r.lure)), control: Math.max(...rods.map((r) => r.control)), haste: Math.max(...rods.map((r) => r.haste)) };
+const forSale = rods.filter((r) => !r.admin); // an admin rod would squash every bar
+const MAX = { luck: Math.max(...forSale.map((r) => r.luck)), lure: Math.max(...forSale.map((r) => r.lure)), control: Math.max(...rods.map((r) => r.control)), haste: Math.max(...rods.map((r) => r.haste)) };
 // square-root scale so early rods still show a visible bar next to the 520% wand
 const meter = (label, value, max, suffix = '') => h('div', { class: 'meter' },
   h('span', { class: 'muted' }, label),
-  h('span', { class: 'bar' }, h('i', { style: { width: `${Math.max(3, Math.sqrt(value / max) * 100)}%` } })),
+  h('span', { class: 'bar' }, h('i', { style: { width: `${Math.min(100, Math.max(3, Math.sqrt(value / max) * 100))}%` } })),
   h('b', {}, `${value}${suffix}`));
 
 export function rodCard(r, state) {
@@ -139,7 +140,7 @@ export function rodCard(r, state) {
 
 // Event rods are sold (or given) elsewhere, so they appear here only once they are yours.
 function rodsTab(state) {
-  const cards = stagger(rods.filter((r) => !(r.shop || r.calendar) || state.ownedRods.includes(r.id)).map((r) => rodCard(r, state)));
+  const cards = stagger(rods.filter((r) => !(r.shop || r.calendar || r.gift || r.admin) || state.ownedRods.includes(r.id)).map((r) => rodCard(r, state)));
   return h('div', { class: 'rods-layout' }, h('div', { class: 'list stagger' }, cards), baitPanel(state));
 }
 

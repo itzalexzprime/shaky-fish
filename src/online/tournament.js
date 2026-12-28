@@ -22,6 +22,7 @@ const setOnline = (patch) => { const s = store.get(); store.set({ online: { ...s
 
 // ---- every catch: remember the best of the week, and my rarest ever ----
 bus.on('caught', ({ item, rod }) => {
+  if (item.admin) return; // a catch with an admin rod never enters a leaderboard
   if (!item) return;
   const s = store.get();
   const week = weekIdOf(Date.now());
