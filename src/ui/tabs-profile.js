@@ -39,7 +39,7 @@ export function profileTab(state, ctx) {
     if (!t) return h('div', { class: 'shelf-slot empty' }, h('span', { class: 'muted small' }, i === 0 ? 'Add fish from your Bag' : 'Empty'));
     const f = fishById[t.fishId];
     return h('div', { class: `shelf-slot tier-${f.tier}` },
-      h('img', { src: icons[f.id], alt: '', width: 96, height: 58 }),
+      h('img', { src: icons[f.id], alt: '', width: 100, height: 64 }),
       h('strong', {}, displayName(f, t.mutations)),
       h('span', { class: 'muted small' }, `${fmtKg(t.kg)} · ${fmt(t.price)} D`),
       h('span', { class: 'tags' }, sizeTag(t.size), mutationTags(t.mutations)),

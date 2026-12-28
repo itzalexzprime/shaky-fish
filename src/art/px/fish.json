@@ -1,0 +1,3894 @@
+{
+ "frames": {
+  "fish_cod": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_sardine": {
+   "frame": {
+    "x": 51,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_perch": {
+   "frame": {
+    "x": 102,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_minnow": {
+   "frame": {
+    "x": 153,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_carp": {
+   "frame": {
+    "x": 204,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_sunfish": {
+   "frame": {
+    "x": 255,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_bluegill": {
+   "frame": {
+    "x": 306,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_catfish": {
+   "frame": {
+    "x": 357,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_blossombream": {
+   "frame": {
+    "x": 408,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_mapleminnow": {
+   "frame": {
+    "x": 459,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_icefinminnow": {
+   "frame": {
+    "x": 510,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_frostperch": {
+   "frame": {
+    "x": 561,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_snowtailcarp": {
+   "frame": {
+    "x": 612,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_slushbluegill": {
+   "frame": {
+    "x": 663,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_chillbacksmelt": {
+   "frame": {
+    "x": 0,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_mudminnow": {
+   "frame": {
+    "x": 51,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_bogsunfish": {
+   "frame": {
+    "x": 102,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_swampcarp": {
+   "frame": {
+    "x": 153,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_slimeloach": {
+   "frame": {
+    "x": 204,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_murkcatfish": {
+   "frame": {
+    "x": 255,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_trout": {
+   "frame": {
+    "x": 306,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_pike": {
+   "frame": {
+    "x": 357,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_bass": {
+   "frame": {
+    "x": 408,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_eel": {
+   "frame": {
+    "x": 459,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_crab": {
+   "frame": {
+    "x": 510,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_pufferfish": {
+   "frame": {
+    "x": 561,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_thundertench": {
+   "frame": {
+    "x": 612,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_rainbowtrout": {
+   "frame": {
+    "x": 663,
+    "y": 33,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_frostfincod": {
+   "frame": {
+    "x": 0,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_glaciertrout": {
+   "frame": {
+    "x": 51,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_iciclepike": {
+   "frame": {
+    "x": 102,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_polarchar": {
+   "frame": {
+    "x": 153,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_gatorgar": {
+   "frame": {
+    "x": 204,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_mossbackbass": {
+   "frame": {
+    "x": 255,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_fogeel": {
+   "frame": {
+    "x": 306,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_rainpoolperch": {
+   "frame": {
+    "x": 357,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_salmon": {
+   "frame": {
+    "x": 408,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_lanternfish": {
+   "frame": {
+    "x": 459,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_swordfish": {
+   "frame": {
+    "x": 510,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_jellyfish": {
+   "frame": {
+    "x": 561,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_seaturtle": {
+   "frame": {
+    "x": 612,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_fogbelljelly": {
+   "frame": {
+    "x": 663,
+    "y": 66,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_stormmarlin": {
+   "frame": {
+    "x": 0,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_aurorasalmon": {
+   "frame": {
+    "x": 51,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_snowflakeray": {
+   "frame": {
+    "x": 102,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_yetibcrab": {
+   "frame": {
+    "x": 153,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_wispfish": {
+   "frame": {
+    "x": 204,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_cypresscatfish": {
+   "frame": {
+    "x": 255,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_marshmudskipper": {
+   "frame": {
+    "x": 306,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_hammerhead": {
+   "frame": {
+    "x": 357,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_moonlitkoi": {
+   "frame": {
+    "x": 408,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_anglerfish": {
+   "frame": {
+    "x": 459,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_tempestbarracuda": {
+   "frame": {
+    "x": 510,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_rimefangeel": {
+   "frame": {
+    "x": 561,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_glaciershark": {
+   "frame": {
+    "x": 612,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_nightshark": {
+   "frame": {
+    "x": 663,
+    "y": 99,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_voodooangler": {
+   "frame": {
+    "x": 0,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_shoaltuna": {
+   "frame": {
+    "x": 51,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_icebreakerpike": {
+   "frame": {
+    "x": 102,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_mosskinggar": {
+   "frame": {
+    "x": 153,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_tidalmanta": {
+   "frame": {
+    "x": 204,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_auroraray": {
+   "frame": {
+    "x": 255,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_bogleviathan": {
+   "frame": {
+    "x": 306,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_goldensturgeon": {
+   "frame": {
+    "x": 357,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_ghosteel": {
+   "frame": {
+    "x": 408,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_harvestmoonkoi": {
+   "frame": {
+    "x": 459,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_frostmawsturgeon": {
+   "frame": {
+    "x": 510,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_drownedsturgeon": {
+   "frame": {
+    "x": 561,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_phantomray": {
+   "frame": {
+    "x": 612,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_hexeel": {
+   "frame": {
+    "x": 663,
+    "y": 132,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_zeusfish": {
+   "frame": {
+    "x": 0,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_cryokoi": {
+   "frame": {
+    "x": 51,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_cloudcarp": {
+   "frame": {
+    "x": 102,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_prismtrout": {
+   "frame": {
+    "x": 153,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_skybream": {
+   "frame": {
+    "x": 204,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_rainfinkoi": {
+   "frame": {
+    "x": 255,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_spectrumray": {
+   "frame": {
+    "x": 306,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_auroraeel": {
+   "frame": {
+    "x": 357,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_pastelpike": {
+   "frame": {
+    "x": 408,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_halomanta": {
+   "frame": {
+    "x": 459,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_irisdragonfish": {
+   "frame": {
+    "x": 510,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_nimbuswhale": {
+   "frame": {
+    "x": 561,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_sunbowleviathan": {
+   "frame": {
+    "x": 612,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_rainbowkoiking": {
+   "frame": {
+    "x": 663,
+    "y": 165,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_marblecarp": {
+   "frame": {
+    "x": 0,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_olivebass": {
+   "frame": {
+    "x": 51,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_ambrosiatrout": {
+   "frame": {
+    "x": 102,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_laureleel": {
+   "frame": {
+    "x": 153,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_thundersturgeon": {
+   "frame": {
+    "x": 204,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_pegasusray": {
+   "frame": {
+    "x": 255,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_embercarp": {
+   "frame": {
+    "x": 306,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_anvilpike": {
+   "frame": {
+    "x": 357,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_magmaleviathan": {
+   "frame": {
+    "x": 408,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_sunscalebream": {
+   "frame": {
+    "x": 459,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_daybreakkoi": {
+   "frame": {
+    "x": 510,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_heliosdragonfish": {
+   "frame": {
+    "x": 561,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_styxeel": {
+   "frame": {
+    "x": 612,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_shadecatfish": {
+   "frame": {
+    "x": 663,
+    "y": 198,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_cerberusgar": {
+   "frame": {
+    "x": 0,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_pearlsnapper": {
+   "frame": {
+    "x": 51,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_tridentmarlin": {
+   "frame": {
+    "x": 102,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_krakenpup": {
+   "frame": {
+    "x": 153,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_orca": {
+   "frame": {
+    "x": 204,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_narwhal": {
+   "frame": {
+    "x": 255,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_megalodon": {
+   "frame": {
+    "x": 306,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_gloomcod": {
+   "frame": {
+    "x": 357,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_deeplantern": {
+   "frame": {
+    "x": 408,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_ghostcatfish": {
+   "frame": {
+    "x": 459,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_pressurepuffer": {
+   "frame": {
+    "x": 510,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_blackeel": {
+   "frame": {
+    "x": 561,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_vampiresquid": {
+   "frame": {
+    "x": 612,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_fangtooth": {
+   "frame": {
+    "x": 663,
+    "y": 231,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_viperfish": {
+   "frame": {
+    "x": 0,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_anglerking": {
+   "frame": {
+    "x": 51,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_ghostshark": {
+   "frame": {
+    "x": 102,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_abyssalray": {
+   "frame": {
+    "x": 153,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_oarfish": {
+   "frame": {
+    "x": 204,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_giantsquid": {
+   "frame": {
+    "x": 255,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_phantommanta": {
+   "frame": {
+    "x": 306,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_deepdragon": {
+   "frame": {
+    "x": 357,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_voidwhale": {
+   "frame": {
+    "x": 408,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_lavamoray": {
+   "frame": {
+    "x": 459,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_abyssjelly": {
+   "frame": {
+    "x": 510,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_trenchcrab": {
+   "frame": {
+    "x": 561,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_hadalsnailfish": {
+   "frame": {
+    "x": 612,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_ventturtle": {
+   "frame": {
+    "x": 663,
+    "y": 264,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_gulpereel": {
+   "frame": {
+    "x": 0,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_starlessray": {
+   "frame": {
+    "x": 51,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_blindshark": {
+   "frame": {
+    "x": 102,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_tombfish": {
+   "frame": {
+    "x": 153,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_elderangler": {
+   "frame": {
+    "x": 204,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_kraken": {
+   "frame": {
+    "x": 255,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_trenchleviathan": {
+   "frame": {
+    "x": 306,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_midnightmegalodon": {
+   "frame": {
+    "x": 357,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_titanlarva": {
+   "frame": {
+    "x": 408,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_featherfin": {
+   "frame": {
+    "x": 459,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_nightperch": {
+   "frame": {
+    "x": 510,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_hootcarp": {
+   "frame": {
+    "x": 561,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_owlfish": {
+   "frame": {
+    "x": 612,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_talonpike": {
+   "frame": {
+    "x": 663,
+    "y": 297,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_duskeel": {
+   "frame": {
+    "x": 0,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_moonbass": {
+   "frame": {
+    "x": 51,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_stargazer": {
+   "frame": {
+    "x": 102,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_lunaray": {
+   "frame": {
+    "x": 153,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_nocturnekoi": {
+   "frame": {
+    "x": 204,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_eclipseeel": {
+   "frame": {
+    "x": 255,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_owlking": {
+   "frame": {
+    "x": 306,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_celestialwhale": {
+   "frame": {
+    "x": 357,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_dreamserpent": {
+   "frame": {
+    "x": 408,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_constellationray": {
+   "frame": {
+    "x": 459,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_midnightphoenixfish": {
+   "frame": {
+    "x": 510,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_crimsoncarp": {
+   "frame": {
+    "x": 561,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_bloodpike": {
+   "frame": {
+    "x": 612,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_scarletgar": {
+   "frame": {
+    "x": 663,
+    "y": 330,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_hemoeel": {
+   "frame": {
+    "x": 0,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_bloodmoonleviathan": {
+   "frame": {
+    "x": 51,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_stardustminnow": {
+   "frame": {
+    "x": 102,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_meteorperch": {
+   "frame": {
+    "x": 153,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_cometray": {
+   "frame": {
+    "x": 204,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_fallingstarkoi": {
+   "frame": {
+    "x": 255,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_impactwhale": {
+   "frame": {
+    "x": 306,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_slagcarp": {
+   "frame": {
+    "x": 357,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_moltenmoray": {
+   "frame": {
+    "x": 408,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_magmakraken": {
+   "frame": {
+    "x": 459,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_sunperch": {
+   "frame": {
+    "x": 510,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_ambertrout": {
+   "frame": {
+    "x": 561,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_solarsturgeon": {
+   "frame": {
+    "x": 612,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_styxcatfish": {
+   "frame": {
+    "x": 663,
+    "y": 363,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_ashenpike": {
+   "frame": {
+    "x": 0,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_charoncarp": {
+   "frame": {
+    "x": 51,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_coralbass": {
+   "frame": {
+    "x": 102,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_nautilusmarlin": {
+   "frame": {
+    "x": 153,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_seakingshark": {
+   "frame": {
+    "x": 204,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_iceperch": {
+   "frame": {
+    "x": 255,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_frozencod": {
+   "frame": {
+    "x": 306,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_icicleeel": {
+   "frame": {
+    "x": 357,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_snowdrifttrout": {
+   "frame": {
+    "x": 408,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_candycanecarp": {
+   "frame": {
+    "x": 459,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_ornamentpuffer": {
+   "frame": {
+    "x": 510,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_gingerbreadgoby": {
+   "frame": {
+    "x": 561,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_polarauroraray": {
+   "frame": {
+    "x": 612,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_santaclawscrab": {
+   "frame": {
+    "x": 663,
+    "y": 396,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_snowglobejelly": {
+   "frame": {
+    "x": 0,
+    "y": 429,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_frostspikewyrm": {
+   "frame": {
+    "x": 51,
+    "y": 429,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_glitchperch": {
+   "frame": {
+    "x": 102,
+    "y": 429,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_undefinedeel": {
+   "frame": {
+    "x": 153,
+    "y": 429,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_deadpixelpuffer": {
+   "frame": {
+    "x": 204,
+    "y": 429,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_segfaultray": {
+   "frame": {
+    "x": 255,
+    "y": 429,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_stacktracecrab": {
+   "frame": {
+    "x": 306,
+    "y": 429,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_kernelpanicshark": {
+   "frame": {
+    "x": 357,
+    "y": 429,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_bluescreenjelly": {
+   "frame": {
+    "x": 408,
+    "y": 429,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_memoryleakwyrm": {
+   "frame": {
+    "x": 459,
+    "y": 429,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_sashaturtle": {
+   "frame": {
+    "x": 510,
+    "y": 429,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  },
+  "fish_mashaturtle": {
+   "frame": {
+    "x": 561,
+    "y": 429,
+    "w": 50,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 32
+   }
+  }
+ },
+ "meta": {
+  "app": "pxl",
+  "image": "fish.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 713,
+   "h": 461
+  },
+  "scale": "1"
+ }
+}

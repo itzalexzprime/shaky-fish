@@ -100,8 +100,10 @@ strong { font-weight: 400; }
 .list { gap: 12px; } .grid, .shelf, .skins, .ach-grid, .stats-grid { gap: 14px; }
 .catch-row { padding: 8px 10px; }
 .catch-row img, .book-card img, .shelf-slot img, .junk-ico { background: #1a416e; filter: none; }
-.catch-row img, .junk-ico { align-self: stretch; height: auto; min-height: 56px; width: 88px; object-fit: contain; padding: 4px; }
-.book-card { padding: 10px 12px; } .book-card img { width: 100%; height: 96px; object-fit: contain; margin: 0 0 6px; } .book-card.unknown { background: transparent; } .book-card.unknown img { filter: brightness(0.35); opacity: 0.5; }
+.catch-row img, .junk-ico { width: 108px; height: 72px; object-fit: none; object-position: center; padding: 0; flex: none; }
+.catch-row img { object-fit: contain; padding: 4px; }
+.book-card { padding: 10px 12px; } .book-card img { width: 100%; height: 104px; object-fit: contain; padding: 4px 0; margin: 0 0 6px; }
+.shelf-slot img { width: 108px; height: 72px; object-fit: contain; padding: 4px; } .book-card.unknown { background: transparent; } .book-card.unknown img { filter: brightness(0.35); opacity: 0.5; }
 .catch-row[class*='tier-'], .book-card[class*='tier-'], .shelf-slot[class*='tier-'] { box-shadow: 0 -3px var(--tc, var(--line)), 0 3px var(--edge), -3px 0 var(--line), 3px 0 var(--line); }
 .catch-info strong, .rod-head strong, .quest-head strong, .place-info strong, .npc strong, .lore-page strong, .boat-intro strong, .book-card strong, .shelf-slot strong, .setting strong, .ach strong { font: 15px/20px var(--head); }
 .tier-chip::before { width: 9px; height: 9px; transform: none !important; }
@@ -116,7 +118,9 @@ h3.section { font: 16px/22px var(--head); }
 .place { grid-template-columns: 192px 1fr auto; }
 .catch-card { width: min(480px, calc(100vw - 32px)); }
 .catch-card h2 { font: 14px/18px var(--head); } .catch-card h3 { font: 22px/28px var(--head); }
-.hero-fish { filter: none; } .hero-wrap { background: #1a416e; margin: 6px 3px 10px; }
+.hero-fish { filter: none; width: 200px; height: 128px; }
+.rod-card.with-pic { display: grid; grid-template-columns: 96px 1fr; column-gap: 14px; } .rod-card.with-pic > * { grid-column: 2; } .rod-art { grid-column: 1 !important; grid-row: 1 / span 6; background: #1a416e; display: grid; place-items: center; align-self: start; height: 96px; }
+.wish-item .rod-pic { background-color: #1a416e; justify-self: center; } .hero-wrap { background: #1a416e; margin: 6px 3px 10px; }
 .rays { display: none; }
 .portrait, .place-art { filter: none; }
 .swatch { height: 15px; }

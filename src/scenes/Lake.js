@@ -161,7 +161,7 @@ export class Lake extends Phaser.Scene {
     const x = Phaser.Math.Between(w.x1 - 60, w.x2);
     const y = Phaser.Math.Between(w.y1 - 10, w.y2);
     const dir = Math.random() < 0.5 ? 1 : -1;
-    const img = this.add.image(x, y, `fish_${f.id}`).setDepth(4).setScale(0.38 * dir, 0.38).setAlpha(0.95);
+    const img = this.add.image(x, y, `fish_${f.id}`).setDepth(4).setScale(1.5 * dir, 1.5).setAlpha(0.95);
     splash(this, x, y, { size: 0.7, depth: 4 });
     const t = { v: 0 };
     this.tweens.add({

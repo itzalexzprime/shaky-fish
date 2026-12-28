@@ -22,7 +22,7 @@ const prize = (r) => [r.title ? `title ${r.title}` : null, r.skin ? `${skinById[
 function catchCell(claim) {
   const f = claim && fishById[claim.fishId];
   if (!f) return h('span', { class: 'muted small' }, '');
-  return h('span', { class: 'board-catch' }, h('img', { src: icons[f.id], alt: '', width: 40, height: 24 }), h('span', { class: 'muted small' }, `${displayName(f, claim.mutations ?? [])} · ${fmtKg(claim.kg)}`));
+  return h('span', { class: 'board-catch' }, h('img', { src: icons[f.id], alt: '', width: 50, height: 32 }), h('span', { class: 'muted small' }, `${displayName(f, claim.mutations ?? [])} · ${fmtKg(claim.kg)}`));
 }
 
 function boardRow(row, mineName) {

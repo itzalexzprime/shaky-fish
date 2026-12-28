@@ -4,6 +4,7 @@ import { registerWorldView } from './tabs-world.js';
 import { playSanta } from './santa.js';
 import { openMenu } from './menus-bridge.js';
 import { icon } from './svg.js';
+import { rodPic } from '../art/sheets.js';
 import { bus } from '../systems/bus.js';
 import { audio } from '../systems/audio.js';
 import { store } from '../systems/store.js';
@@ -67,7 +68,7 @@ function wishView(state, ctx) {
     h('div', { class: 'wish-grid', role: 'group', 'aria-label': 'Rod' }, forWish.map((r) => {
       const a = wishAccess(r, state);
       return h('button', { class: `wish-item ${pick.rod === r.id ? 'on' : ''} ${a.ok ? '' : 'poor'}`, 'aria-pressed': pick.rod === r.id ? 'true' : 'false', onclick: () => chooseRod(r.id) },
-        h('strong', {}, r.name), h('span', { class: 'muted small' }, a.price === 0 ? 'Yours already, free' : `${fmt(a.price)} D`), h('span', { class: 'muted small' }, `Luck ${r.luck}%`));
+        rodPic(r.id, 2), h('strong', {}, r.name), h('span', { class: 'muted small' }, a.price === 0 ? 'Yours already, free' : `${fmt(a.price)} D`), h('span', { class: 'muted small' }, `Luck ${r.luck}%`));
     })),
     h('h3', { class: 'section' }, `2. Two enchants (${pick.enchants.length} of ${NEWYEAR.wishEnchants})`),
     h('div', { class: 'wish-grid', role: 'group', 'aria-label': 'Enchants' }, enchants.map((e) => h('button', { class: `wish-item ${pick.enchants.includes(e.id) ? 'on' : ''}`, 'aria-pressed': pick.enchants.includes(e.id) ? 'true' : 'false', onclick: () => toggle(e.id) },
@@ -97,7 +98,7 @@ function showGift() {
   } }, 'Open it');
   const msg = h('p', { class: 'muted center', role: 'status' }, '');
   const card = h('div', { class: 'modal catch-card daily', role: 'dialog', 'aria-label': 'A New Year gift' },
-    h('h2', {}, 'Happy New Year!'), h('div', { class: 'hero-wrap gift' }, icon('gift', 64)),
+    h('h2', {}, 'Happy New Year!'), h('div', { class: 'hero-wrap gift' }, rodPic('firework2026', 3)),
     h('p', { class: 'price big' }, `${fmt(NEWYEAR.gift.money)} D`), h('p', { class: 'center' }, `${rod.name}, only this New Year`), h('p', { class: 'muted center' }, `And the title "${NEWYEAR.gift.title}" for your profile`),
     msg, take, h('button', { class: 'btn ghost', onclick: shut }, 'Later'));
   bus.emit('menu', true);

@@ -23,7 +23,7 @@ function fishView(state, ctx) {
     const e = state.book[f.id];
     if (!e) {
       return h('div', { class: `book-card unknown tier-${f.tier}` },
-        h('img', { src: icons[f.id], alt: '', width: 120, height: 72 }),
+        h('img', { src: icons[f.id], alt: '', width: 150, height: 96 }),
         h('strong', {}, 'Not caught yet'),
         h('span', { class: 'tier-chip' }, tierLabel(f)),
         f.zone === 'global' ? h('span', { class: 'muted' }, 'One of 50 in the whole world. Check the World tab.')
@@ -31,7 +31,7 @@ function fishView(state, ctx) {
           : h('span', { class: 'muted' }, `Lives in ${f.loc.map((l) => locationById(l).name).join(' or ')}${f.zone === 'far' ? ', far out' : ''}${f.loc.some((l) => locationById(l).eventOnly) ? ', during the Christmas Event' : ''}${f.loc.some((l) => locationById(l).biome) ? ', only while the NULL biome is open' : ''}`));
     }
     return h('div', { class: `book-card tier-${f.tier}` },
-      h('img', { src: icons[f.id], alt: f.name, width: 120, height: 72 }),
+      h('img', { src: icons[f.id], alt: f.name, width: 150, height: 96 }),
       h('strong', {}, f.name),
       h('span', { class: 'tier-chip' }, `${tierLabel(f)} · ${f.secret ? "100,000 D per kg" : `${fmt(f.price)} D`}`),
       h('p', { class: 'desc muted' }, f.desc),
@@ -82,7 +82,7 @@ function recordsView(state) {
     h('div', { class: 'list stagger' }, rows.map(({ f, e }) => {
       const size = sizeClassOf(f, e.bestKg);
       return h('div', { class: `catch-row tier-${f.tier}` },
-        h('img', { src: icons[f.id], alt: '', width: 80, height: 48 }),
+        h('img', { src: icons[f.id], alt: '', width: 100, height: 64 }),
         h('div', { class: 'catch-info' }, h('strong', {}, f.name), h('span', { class: 'tier-chip' }, `${tierLabel(f)} · range ${fmtKg(f.kg[0])} to ${fmtKg(f.kg[1])}`), h('span', { class: 'tags' }, sizeTag(size), mutationTags(e.mutations))),
         h('div', { class: 'price' }, fmtKg(e.bestKg)));
     })));

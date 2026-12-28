@@ -22,7 +22,7 @@ function catchCard(c, label) {
   if (!f) return null;
   return h('div', { class: `shelf-slot tier-${f.tier}` },
     label ? h('span', { class: 'muted small' }, label) : null,
-    h('img', { src: icons[f.id], alt: '', width: 96, height: 58 }),
+    h('img', { src: icons[f.id], alt: '', width: 100, height: 64 }),
     h('strong', {}, displayName(f, c.mutations ?? [])),
     h('span', { class: 'muted small' }, `${fmtKg(c.kg)}${c.price ? ` · ${fmt(c.price)} D` : ''}`),
     h('span', { class: 'tags' }, sizeTag(c.size), mutationTags(c.mutations ?? [])));

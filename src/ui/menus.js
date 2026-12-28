@@ -35,6 +35,7 @@ import { setMenuOpener } from './menus-bridge.js';
 import { displayName } from '../systems/roll.js';
 import { palette } from '../art/lakeArt.js';
 import { Raster } from '../art/raster.js';
+import { rodPic } from '../art/sheets.js';
 import { paintPlace } from '../art/places.js';
 import { mix } from '../art/theme.js';
 import { mutationTags, sizeTag, toast } from './overlays.js';
@@ -55,7 +56,7 @@ function bagRow(i, state) {
   }
   const f = fish.find((x) => x.id === i.fishId);
   const row = h('div', { class: `catch-row tier-${f.tier}` },
-    h('img', { src: icons[f.id], alt: '', width: 80, height: 48 }),
+    h('img', { src: icons[f.id], alt: '', width: 100, height: 64 }),
     h('div', { class: 'catch-info' },
       h('strong', {}, displayName(f, i.mutations)),
       h('span', { class: 'tier-chip' }, `${tierLabel(f)} · ${fmtKg(i.kg)}`),
@@ -138,7 +139,8 @@ export function rodCard(r, state) {
     const slots = inMode.slots;
     const shown = owned ? masteredRod(inMode, entryOf(r.id)) : inMode; // a mastered rod shows what its buff makes of it
     const price = r.unlock ? 'Not for sale' : r.gift ? 'New Year gift' : r.admin ? 'Admin only' : r.price ? `${fmt(r.price)} D` : 'Free';
-    return h('div', { class: `rod-card ${equipped ? 'equipped' : ''} ${owned && entryOf(r.id)?.status === 'mastered' ? 'mastered' : ''} ${!owned && !access.ok && access.kind !== 'money' ? 'locked' : ''}` },
+    return h('div', { class: `rod-card with-pic ${equipped ? 'equipped' : ''} ${owned && entryOf(r.id)?.status === 'mastered' ? 'mastered' : ''} ${!owned && !access.ok && access.kind !== 'money' ? 'locked' : ''}` },
+      h('div', { class: 'rod-art' }, rodPic(r.id, 2)),
       h('div', { class: 'rod-head' }, h('strong', {}, r.name), h('span', { class: 'muted' }, r.unlock ? r.unlock.text : r.friendship ? `Level ${r.friendship.invitedLevel} if invited, ${r.friendship.inviterLevel} if you invited · ${price}` : r.shop === 'null' ? `Any level · ${fmt(r.nullPrice)} N$` : `Level ${r.level} · ${price}`)),
       h('div', { class: 'meters' },
         meter('Luck', shown.luck, MAX.luck, '%'), meter('Lure', shown.lure, MAX.lure),

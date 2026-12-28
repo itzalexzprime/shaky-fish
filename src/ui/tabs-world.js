@@ -88,7 +88,7 @@ function populationView(state) {
     const pct = (s.left / s.total) * 100;
     const there = s.spot && spotById[s.spot];
     return h('div', { class: `pop-card tier-6 ${s.gone ? 'gone' : ''}` },
-      h('img', { src: icons[s.id], alt: '', width: 120, height: 72 }),
+      h('img', { src: icons[s.id], alt: '', width: 150, height: 96 }),
       h('div', { class: 'pop-info' },
         h('strong', {}, `${s.plural}: ${fmt(s.left)} / ${fmt(s.total)}`),
         h('span', { class: 'progress wide' }, h('i', { style: { width: `${pct}%` } })),

@@ -47,7 +47,7 @@ export class Reel extends Phaser.Scene {
 
     this.add.rectangle(W / 2, H / 2, W * 4, H * 4, 0x0a0d1f, 0.6);
     this.gfx = this.add.graphics();
-    this.fishImg = this.add.image(TX + TW / 2, toY(0.5), `fish_${this.fishDef.id}`).setDisplaySize(86, 52);
+    this.fishImg = this.add.image(TX + TW / 2, toY(0.5), `fish_${this.fishDef.id}`).setScale(2);
     this.over = this.add.graphics().setDepth(5);
     this.boltGfx = this.add.graphics().setDepth(6);
 

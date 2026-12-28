@@ -45,7 +45,7 @@ export function mutationTags(ids) {
 function catchRow(entry) {
   const { f, item } = entry;
   return h('div', { class: `catch-row tier-${f.tier}` },
-    h('img', { src: icons[f.id], alt: '', width: 80, height: 48 }),
+    h('img', { src: icons[f.id], alt: '', width: 100, height: 64 }),
     h('div', { class: 'catch-info' },
       h('strong', {}, displayName(f, item.mutations)),
       h('span', { class: 'tier-chip' }, `${tierLabel(f)} · ${fmtKg(item.kg)}`),
@@ -205,7 +205,7 @@ export function showDaily() {
       if (!res.ok) return close();
       body.replaceChildren(...[
         h('p', { class: 'price big' }, `+${rewardText(res.reward)}`),
-        res.surprise ? h('div', { class: `catch-row tier-${fishById[res.surprise.fishId].tier}` }, h('img', { src: icons[res.surprise.fishId], alt: '', width: 80, height: 48 }), h('div', { class: 'catch-info' }, h('strong', {}, displayName(fishById[res.surprise.fishId], res.surprise.mutations)), h('span', { class: 'tags' }, mutationTags(res.surprise.mutations))), h('div', { class: 'price' }, `${fmt(res.surprise.price)} D`)) : null,
+        res.surprise ? h('div', { class: `catch-row tier-${fishById[res.surprise.fishId].tier}` }, h('img', { src: icons[res.surprise.fishId], alt: '', width: 100, height: 64 }), h('div', { class: 'catch-info' }, h('strong', {}, displayName(fishById[res.surprise.fishId], res.surprise.mutations)), h('span', { class: 'tags' }, mutationTags(res.surprise.mutations))), h('div', { class: 'price' }, `${fmt(res.surprise.price)} D`)) : null,
         res.surprise ? h('p', { class: 'muted center' }, 'A mutation surprise was added to your bag.') : null].filter(Boolean)); // null placeholders would be shown as the word "null"
       claimBtn.textContent = 'Nice';
       claimBtn.onclick = close;
