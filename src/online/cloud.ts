@@ -100,9 +100,21 @@ export function applyRemote(remote: RemoteSave, { keep = false } = {}) {
 
 // Both devices played and one game is kept. Trades happened on the server whichever game that is, so the kept one learns what the other did:
 // fish it sent away leave this bag too, and requests still under way go on. Fish it received come again from the server (online/trades.ts).
+// The numbers of new fish go on from the higher of the two, so a number never means a different fish on each device.
 export function mergeTrades(kept: Save, dropped: Save): Save {
-  const gone = dropped.trades.sent, same = (i: Save['bag'][number]) => gone.some((x) => x.uid === i.uid && x.fishId === i.fishId && x.kg === (i as { kg?: number }).kg);
-  return { ...kept, bag: kept.bag.filter((i) => !same(i)), trades: { ...kept.trades, out: { ...dropped.trades.out, ...kept.trades.out }, sent: [...kept.trades.sent, ...gone].slice(-300) } };
+  const gone = [...dropped.trades.sent];
+  const bag = kept.bag.filter((i) => {
+    if (i.kind === 'junk') return true;
+    const at = gone.findIndex((x) => x.fishId === i.fishId && x.kg === i.kg && (x.delivery || i.delivery ? x.delivery === i.delivery : x.uid === i.uid));
+    if (at >= 0) gone.splice(at, 1);
+    return at < 0;
+  });
+  const waiting = new Set(Object.values(dropped.trades.out).flatMap((p) => p.items.map((i) => i.uid)));
+  return {
+    ...kept, bag, nextUid: Math.max(kept.nextUid, dropped.nextUid),
+    legit: { ...kept.legit, uids: [...new Set([...kept.legit.uids, ...dropped.legit.uids.filter((uid) => waiting.has(uid))])] }, // they may still come home
+    trades: { ...kept.trades, out: { ...dropped.trades.out, ...kept.trades.out }, sent: [...kept.trades.sent, ...dropped.trades.sent].slice(-1000) },
+  };
 }
 // The other device's game, with what this one did in trades. It gets a new seal, because it changed.
 export function withMyTrades(remote: RemoteSave): RemoteSave {
@@ -116,7 +128,7 @@ export function withMyTrades(remote: RemoteSave): RemoteSave {
 export async function keepMine(remote: RemoteSave) {
   try { localStorage.setItem(OTHER, JSON.stringify({ at: Date.now(), save: remote.save, sig: remote.sig })); } catch { /* no room: the choice still stands */ }
   const merged = mergeTrades(store.get(), readSave(remote.save));
-  store.set({ bag: merged.bag, trades: merged.trades });
+  store.set({ bag: merged.bag, nextUid: merged.nextUid, legit: merged.legit, trades: merged.trades });
   write({ rev: remote.rev, mark: '' });
   return upload();
 }

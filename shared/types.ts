@@ -17,9 +17,11 @@ export interface Mutation { id: string; name: string; kind: 'good' | 'bad'; mult
 
 /** What one catch is, without the player's own bookkeeping. This is what travels to the server. */
 export interface Claim { fishId: string; kg: number; size: Size | null; mutations: string[]; rod?: string; price?: number }
-export interface BagFish extends Claim { uid: number; price: number; kind?: undefined; junkId?: undefined; sweet?: boolean; nullFish?: boolean; admin?: boolean }
+export interface BagFish extends Claim { uid: number; price: number; delivery?: number; // the trade delivery it came with
+  kind?: undefined; junkId?: undefined; sweet?: boolean; nullFish?: boolean; admin?: boolean }
 export interface BagJunk { uid: number; kind: 'junk'; junkId: string; price: number; fishId?: undefined; nullFish?: undefined; admin?: undefined }
 export type BagItem = BagFish | BagJunk;
+export interface SentFish { uid: number; fishId: string; kg: number; delivery?: number } // a fish that left the bag for a trade
 
 // ---- rods ----
 export interface RodEffects {
@@ -89,7 +91,7 @@ export interface Save {
   cosmetics: { owned: string[]; trail: string | null; frame: string | null; nameColor: string | null; splash: string | null; character?: string; rod?: string; banner?: BannerChoice };
   mastery: { rods: Dict<MasteryEntry>; streak: { n: number; rod: string | null; best: number } }; nullCash: number; nullb: EventRun | null;
   newyear: { gift: boolean; wish: Wish | null; asked: boolean; pending: Wish | null }; wishEnchants: Dict<string[]>; rodModes: Dict<string>;
-  friendsImported: boolean; trades: { out: Dict<PendingTrade>; got: number[]; sent: { uid: number; fishId: string; kg: number }[] }; chestLevel: number;
+  friendsImported: boolean; trades: { out: Dict<PendingTrade>; got: number[]; sent: SentFish[] }; chestLevel: number;
 }
 /** Quest progress and opened doors of one Advent run (systems/advent.ts). */
 export interface AdventRun { [key: string]: unknown }
