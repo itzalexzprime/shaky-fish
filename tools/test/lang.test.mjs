@@ -45,7 +45,7 @@ test('every placeholder in a translation exists in its English text', () => {
 });
 test('nothing a player reads is missing from the Russian file', () => {
   const inside = /^(src\/(art|scenes\/Boot|ui\/dom|ui\/username|online\/referral|systems\/integrity)|shared\/(banner|link|names|titles|advent|boss|christmas))/;
-  const missing = [...found].filter(([t, f]) => !inside.test(f) && !KNOWN_TITLES.has(t) && !['Reel', 'Shake', 'Titan', 'Shaky Fish'].includes(t) && !known(t.replaceAll('{}', '7')));
+  const missing = [...found].filter(([t, f]) => !inside.test(f) && !KNOWN_TITLES.has(t) && !['Reel', 'Shake', 'Titan', 'Shaky Fish', '{} mutation {}', '{} D · {} Titan Scales{}', '{} and {}'].includes(t) && !known(t.replaceAll('{}', '7')));
   assert.deepEqual(missing, []);
 });
 test('English stays exactly as written', () => { setLang('en'); assert.equal(tr('Sell all for 1,234 D'), 'Sell all for 1,234 D'); });

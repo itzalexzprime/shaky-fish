@@ -16,8 +16,8 @@ import '../fun.css';
 const root = () => document.getElementById('ui');
 const GUARD_MS = 450; // the card opens where the last button was, so a double tap must not choose anything
 
-function openCard(label, ...children) {
-  const card = h('div', { class: 'modal catch-card fun-card', role: 'dialog', 'aria-label': label }, ...children);
+function openCard(label, info, foot) {
+  const card = h('div', { class: 'modal catch-card fun-card stack', role: 'dialog', 'aria-label': label }, h('div', { class: 'card-info' }, info), h('div', { class: 'card-foot' }, foot));
   const veil = h('div', { class: 'veil' });
   bus.emit('menu', true);
   root().append(veil, card);
@@ -36,10 +36,10 @@ export function showDouble(main) {
     const line = h('p', { role: 'status' }, 'One buoy hides a second helping. The other lets your fish go');
     const buoys = ['buoy1', 'buoy2'].map((id, i) => h('button', { class: 'buoy', disabled: true, 'aria-label': i ? 'Yellow buoy' : 'Red buoy', onclick: () => choose(i) }, funPic(id, 4)));
     const keep = h('button', { class: 'btn', disabled: true, onclick: () => finish() }, 'Keep it');
-    const box = openCard('Double or nothing',
+    const box = openCard('Double or nothing', [
       h('h2', {}, 'Double or nothing?'),
       h('div', { class: 'fun-stake' }, h('img', { src: icons[f.id], alt: '', width: 100, height: 64 }), h('div', {}, h('strong', {}, displayName(f, item.mutations)), h('p', { class: 'price' }, `${fmt(item.price)} D`))),
-      line, h('div', { class: 'buoys' }, buoys), keep);
+      line, h('div', { class: 'buoys' }, buoys)], [keep]);
     const finish = () => box.close().then(resolve);
     setTimeout(() => { [...buoys, keep].forEach((b) => { b.disabled = false; }); keep.focus(); }, GUARD_MS);
 
@@ -68,7 +68,7 @@ export function showFrenzy() {
   return new Promise((resolve) => {
     audio.play('gift');
     const go = h('button', { class: 'btn big', disabled: true, onclick: () => box.close().then(resolve) }, 'Cast!');
-    const box = openCard('Feeding frenzy', h('h2', {}, 'Feeding frenzy'), h('div', {}, funPic('frenzy', 5)), h('p', {}, `Your next ${SURPRISE.frenzyCasts} casts bite at once and skip the shake`), go);
+    const box = openCard('Feeding frenzy', [h('h2', {}, 'Feeding frenzy'), h('div', {}, funPic('frenzy', 5)), h('p', {}, `Your next ${SURPRISE.frenzyCasts} casts bite at once and skip the shake`)], [go]);
     setTimeout(() => { go.disabled = false; go.focus(); }, GUARD_MS);
   });
 }
@@ -149,13 +149,13 @@ export function showChest(got) {
     const lv = got.levels.at(-1);
     const kind = lv >= 500 ? 'goldchest' : lv >= 100 ? 'silverchest' : 'woodchest';
     const ok = h('button', { class: 'btn big', disabled: true, onclick: () => box.close().then(resolve) }, 'Take it all');
-    const box = openCard('Level chest', h('h2', {}, `Level ${lv} chest`), h('div', {}, itemPic(kind, innerHeight < 420 ? 3 : 5)),
+    const box = openCard('Level chest', [h('h2', {}, `Level ${lv} chest`), h('div', {}, itemPic(kind, innerHeight < 420 ? 3 : 5)),
       h('div', { class: 'chest-items' },
         thing(icon('coin', 32), `${fmt(got.money)} D`),
         Object.entries(got.bait).map(([id, n]) => thing(itemPic(id, 2), `${n} ${baitById[id].name}`)),
         Object.entries(got.relics).map(([id, n]) => thing(itemPic(id, 2), `${n} ${relicById[id].name}`)),
-        got.enchant ? thing(icon('rod', 32), `${enchantById[got.enchant.id].name} on ${rodById(got.enchant.rodId).name}`) : null),
-      ok);
+        got.enchant ? thing(icon('rod', 32), `${enchantById[got.enchant.id].name} on ${rodById(got.enchant.rodId).name}`) : null)],
+      [ok]);
     setTimeout(() => { ok.disabled = false; ok.focus(); }, GUARD_MS);
   });
 }

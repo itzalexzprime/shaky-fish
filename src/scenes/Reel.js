@@ -56,7 +56,7 @@ export class Reel extends Phaser.Scene {
     // one column of text, each line placed under the one before it
     let y = 64;
     const line = (t, size, color, gap = 12, extra = {}) => {
-      const o = this.add.text(56, y, tr(t), { fontFamily: FONT_HEAD, fontSize: `${size * 0.85}px`, color, wordWrap: { width: 340 }, lineSpacing: 4, ...extra });
+      const o = this.add.text(56, y, tr(t), { fontFamily: FONT_HEAD, fontSize: `${Math.max(20, size)}px`, color, wordWrap: { width: 340 }, lineSpacing: 4, ...extra });
       y += o.height + gap;
       return o;
     };

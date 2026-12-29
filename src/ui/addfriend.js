@@ -21,7 +21,7 @@ function show(card, who) {
       yes.disabled = true;
       const r = await friends.add(card.id, card.link);
       yes.disabled = false;
-      if (!r.ok) return toast(r.reason);
+      if (!r.ok) return toast(r.reason, { now: true });
       clearCard();
       toast(r.mutual ? 'You are friends now' : 'Request sent. They need to say yes');
       close();

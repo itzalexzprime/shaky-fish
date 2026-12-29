@@ -12,7 +12,7 @@ import { materials as materialList } from '../data/crafting.js';
 import { dailyRewards } from '../data/daily.js';
 import { audio } from '../systems/audio.js';
 import { icon } from './svg.js';
-import { itemPic } from '../art/sheets.js';
+import { itemPic, rodPic } from '../art/sheets.js';
 import { bus } from '../systems/bus.js';
 import { inviteLink } from '../online/referral.js';
 import { hasName } from '../online/identity.js';
@@ -21,8 +21,11 @@ import { buffText } from '../data/mastery.js';
 
 const root = () => document.getElementById('ui');
 
-export function toast(msg) {
-  const el = h('div', { class: 'toast paper', role: 'status' }, msg);
+// A short message. While a card is open it waits, so it never lies over what the card says; now: it is about the card itself.
+export function toast(msg, { now = false } = {}) {
+  if (!now && document.querySelector('.catch-card, .mastery-card')) { setTimeout(() => toast(msg), 400); return; }
+  document.querySelectorAll('.toast').forEach((t) => t.remove()); // one at a time: two would lie on top of each other
+  const el = h('div', { class: `toast paper ${now ? 'now' : ''}`, role: 'status' }, msg);
   root().append(el);
   setTimeout(() => el.classList.add('out'), 2200);
   setTimeout(() => el.remove(), 2700);
@@ -110,12 +113,13 @@ export function showCatch(main, bonuses = []) {
     const share = h('button', { class: 'btn small ghost', onclick: async () => {
       const link = inviteLink();
       const text = `I just caught ${displayName(main.f, main.item.mutations)} (${fmtKg(main.item.kg)}) worth ${fmt(main.item.price)} D in Shaky Fish! Come fish with me: ${link}`;
-      toast((await copyText(text)) ? (hasName() ? 'Copied. Paste it to a friend' : 'Copied. Choose a display name in World so your invites count') : 'Could not copy');
+      toast((await copyText(text)) ? (hasName() ? 'Copied. Paste it to a friend' : 'Copied. Choose a display name in World so your invites count') : 'Could not copy', { now: true });
     } }, 'Share your catch');
-    const card = h('div', { class: `modal catch-card tier-${main.f.tier}`, role: 'dialog', 'aria-label': 'You caught a fish' },
+    const card = h('div', { class: `modal catch-card split tier-${main.f.tier}`, role: 'dialog', 'aria-label': 'You caught a fish' },
       rays(tierColor),
-      h('h2', {}, 'You caught'),
       h('div', { class: 'hero-wrap' }, h('img', { class: 'hero-fish', src: icons[main.f.id], alt: main.f.name })),
+      h('div', { class: 'card-info' },
+      h('h2', {}, 'You caught'),
       h('h3', {}, displayName(main.f, main.item.mutations)),
       h('p', { class: 'sub muted' }, `${tierLabel(main.f)} · ${fmtKg(main.item.kg)}`),
       h('p', { class: 'tags center sub' }, sizeTag(main.item.size), mutationTags(main.item.mutations)),
@@ -124,10 +128,9 @@ export function showCatch(main, bonuses = []) {
       h('p', { class: 'xp-line' }, `+${fmt(main.xpGain)} XP`, main.leveledUp ? `  ·  Level ${main.level}` : ''),
       main.mastery?.streak >= 2 ? h('p', { class: 'xp-line' }, `Streak ${main.mastery.streak}`) : null,
       h('div', { class: 'row center gap' }, notes),
-      ...bonuses.map((b) => h('div', { class: 'bonus' }, h('p', { class: 'muted center' }, 'Your rod found a bonus fish'), catchRow(b))),
       h('p', { class: 'sub muted' }, main.f.desc),
-      share,
-      close);
+      ...bonuses.map((b) => h('div', { class: 'bonus' }, h('p', { class: 'muted center' }, 'Your rod found a bonus fish'), catchRow(b)))),
+      h('div', { class: 'card-foot' }, share, close));
     const veil = h('div', { class: 'veil' });
     ui.append(veil, card);
     if (main.f.tier >= 2 || main.firstCatch) ui.append(confetti([tierColor, '#f2b84b', '#9bb86b', '#ede9e0', '#3f7f8c'], 18 + main.f.tier * 6));
@@ -144,9 +147,10 @@ export function showJunk(result) {
     bus.emit('menu', true);
     const dismiss = () => { card.classList.add('out'); veil.classList.add('out'); document.querySelector('.confetti')?.remove(); setTimeout(() => { card.remove(); veil.remove(); bus.emit('menu', false); resolve(); }, 170); };
     const close = h('button', { class: 'btn big', onclick: dismiss }, 'Keep fishing');
-    const card = h('div', { class: `modal catch-card ${treasureFound ? 'tier-4' : 'tier-0'}`, role: 'dialog', 'aria-label': treasureFound ? 'Treasure' : 'Junk' },
-      h('h2', {}, treasureFound ? 'You found treasure' : 'You pulled up'),
+    const card = h('div', { class: `modal catch-card split ${treasureFound ? 'tier-4' : 'tier-0'}`, role: 'dialog', 'aria-label': treasureFound ? 'Treasure' : 'Junk' },
       h('div', { class: 'hero-wrap' }, itemPic(result.item.id, 6)),
+      h('div', { class: 'card-info' },
+      h('h2', {}, treasureFound ? 'You found treasure' : 'You pulled up'),
       h('h3', {}, result.item.name),
       h('p', { class: 'sub muted' }, result.item.desc),
       treasureFound
@@ -154,8 +158,8 @@ export function showJunk(result) {
         : h('p', { class: 'price big' }, `Worth ${fmt(result.item.price)} D`),
       treasureFound && baitLine(result.bait) ? h('p', { class: 'xp-line' }, baitLine(result.bait)) : null,
       h('div', { class: 'row center gap' }, (result.achievements ?? []).map((a) => h('span', { class: 'badge new' }, `Achievement: ${a.name}`))),
-      !treasureFound ? h('p', { class: 'sub muted' }, 'Sell it from your bag.') : null,
-      close);
+      !treasureFound ? h('p', { class: 'sub muted' }, 'Sell it from your bag.') : null),
+      h('div', { class: 'card-foot' }, close));
     const veil = h('div', { class: 'veil' });
     root().append(veil, card);
     if (treasureFound) root().append(confetti(['#f2b84b', '#fff0b8', '#9bb86b', '#ede9e0'], 30));
@@ -177,7 +181,7 @@ export function showDaily() {
       h('p', { class: 'price big' }, rewardText(status.reward)),
       h('p', { class: 'muted center' }, 'Come back tomorrow to keep the streak going. Day 7 includes a mutation surprise.'));
     const claimBtn = h('button', { class: 'btn big', onclick: claim }, 'Claim reward');
-    const card = h('div', { class: 'modal catch-card daily', role: 'dialog', 'aria-label': 'Daily reward' }, h('h2', {}, 'Daily reward'), h('div', { class: 'hero-wrap gift' }, icon('gift', 64)), body, claimBtn);
+    const card = h('div', { class: 'modal catch-card split daily', role: 'dialog', 'aria-label': 'Daily reward' }, h('div', { class: 'hero-wrap gift' }, icon('gift', 96)), h('div', { class: 'card-info' }, h('h2', {}, 'Daily reward'), body), h('div', { class: 'card-foot' }, claimBtn));
     const veil = h('div', { class: 'veil' });
     bus.emit('menu', true);
     function close() { card.classList.add('out'); veil.classList.add('out'); setTimeout(() => { card.remove(); veil.remove(); bus.emit('menu', false); resolve(true); }, 170); }
@@ -206,12 +210,12 @@ export function showMasteryDone(rod, buff) {
       setTimeout(() => { card.remove(); veil.remove(); document.querySelector('.confetti')?.remove(); resolve(); }, 170);
     };
     const close = h('button', { class: 'btn big', onclick: dismiss }, 'Keep fishing');
-    const card = h('div', { class: 'modal mastery-card', role: 'dialog', 'aria-label': `${rod.name} mastered` },
-      h('h2', {}, `${rod.name} mastered`),
+    const card = h('div', { class: 'modal mastery-card stack', role: 'dialog', 'aria-label': `${rod.name} mastered` },
+      h('div', { class: 'card-info' }, rodPic(rod.id, 2), h('h2', {}, `${rod.name} mastered`),
       h('p', { class: 'muted center' }, 'The rod is gold now, and it rolled one buff'),
       h('p', { class: 'price big buff-line' }, buffText(buff)),
-      h('p', { class: 'sub muted center' }, 'Not what you wanted? Redo mastery in the Rods tab for new quests and a new roll.'),
-      close);
+      h('p', { class: 'sub muted center' }, 'Not what you wanted? Redo mastery in the Rods tab for new quests and a new roll.')),
+      h('div', { class: 'card-foot' }, close));
     const veil = h('div', { class: 'veil' });
     ui.append(veil, card, confetti(['#f2b84b', '#c9a23a', '#fff0b8', '#ede9e0'], 30));
     audio.play('rare');

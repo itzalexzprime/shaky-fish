@@ -100,10 +100,10 @@ function showGift() {
     toast(r.applied ? `${fmt(NEWYEAR.gift.money)} D, ${rod.name} and a title are yours` : 'You already have this gift');
   } }, 'Open it');
   const msg = h('p', { class: 'muted center', role: 'status' }, '');
-  const card = h('div', { class: 'modal catch-card daily', role: 'dialog', 'aria-label': 'A New Year gift' },
-    h('h2', {}, 'Happy New Year!'), h('div', { class: 'hero-wrap gift' }, rodPic('firework2026', 3)),
+  const card = h('div', { class: 'modal catch-card split daily', role: 'dialog', 'aria-label': 'A New Year gift' },
+    h('div', { class: 'hero-wrap gift' }, rodPic('firework2026', 3)), h('div', { class: 'card-info' }, h('h2', {}, 'Happy New Year!'),
     h('p', { class: 'price big' }, `${fmt(NEWYEAR.gift.money)} D`), h('p', { class: 'center' }, `${rod.name}, only this New Year`), h('p', { class: 'muted center' }, `And the title "${titleName(NEWYEAR.gift.title)}" for your profile`),
-    msg, take, h('button', { class: 'btn ghost', onclick: shut }, 'Later'));
+    msg), h('div', { class: 'card-foot' }, h('button', { class: 'btn ghost', onclick: shut }, 'Later'), take));
   bus.emit('menu', true);
   document.getElementById('ui').append(veil, card);
   });

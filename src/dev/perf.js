@@ -49,6 +49,7 @@ export function installPerfOverlay(game) {
   // pin the world (for repeatable measurements): __perf.world({ season: 'winter', night: false, weather: 'snow' }), __perf.world(null) to release
   globalThis.__perf.world = (w) => applyAdminState({ rev: Math.random(), events: [], world: w ? { ...w, until: null } : null }, Date.now());
 
+  if (!new URLSearchParams(location.search).has('perf')) return; // the meter covers a corner of the game, so it has to be asked for
   const box = document.createElement('pre');
   box.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:99;margin:0;padding:6px 8px;background:rgba(0,0,0,.72);color:#9fe4c0;font:11px/14px ui-monospace,Consolas,monospace;pointer-events:none;border-radius:4px;white-space:pre';
   document.body.append(box);

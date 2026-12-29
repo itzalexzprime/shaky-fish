@@ -232,7 +232,11 @@ export function initHud() {
     castBtn.classList.toggle('ready', st === 'idle');
   });
 
-  bus.on('achievement', (list) => list.forEach((a, i) => setTimeout(() => { toast(`Achievement: ${a.name}${a.title ? ` (title: ${titleName(a.title)})` : ''} · +${fmt(a.xpGain ?? 0)} XP`); audio.play('achievement'); }, 400 + i * 900)));
+  // told once the catch card is closed: the card already lists it, and the message would cover the fish's name
+  const earned = [];
+  let telling = null;
+  const tell = () => { if (document.querySelector('.modal, .gull-layer')) return; const a = earned.shift(); if (!a) { clearInterval(telling); telling = null; return; } toast(`Achievement: ${a.name}${a.title ? ` (title: ${titleName(a.title)})` : ''} · +${fmt(a.xpGain ?? 0)} XP`); audio.play('achievement'); };
+  bus.on('achievement', (list) => { earned.push(...list); telling ??= setInterval(tell, 900); });
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && menuIsOpen()) closeMenu();

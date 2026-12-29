@@ -25,6 +25,4 @@
 .chest-item { display: grid; justify-items: center; gap: 4px; min-width: 84px; padding: 8px; background: var(--card); box-shadow: 0 -3px var(--line), 0 3px var(--edge), -3px 0 var(--line), 3px 0 var(--line); font: 12px/16px var(--head); }
 @media (max-height: 420px) { .fun-card { padding: 12px 16px; gap: 8px; } .fun-card h2 { font: 17px/22px var(--head); } }
 @media (prefers-reduced-motion: reduce) { .gull { transition: none; } }
-/* Messages sit at the very top, so they never cover what a card is asking. */
-.toast { top: calc(8px + var(--safe-t)); bottom: auto; z-index: 40; pointer-events: none; }
 @media (max-height: 420px) { .chest-item { padding: 5px 8px; grid-template-columns: auto auto; align-items: center; } .chest-items { gap: 10px; } }

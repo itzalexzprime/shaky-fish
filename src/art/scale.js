@@ -29,6 +29,7 @@ export function sharpText(Phaser) {
   factory.text = function text(...args) {
     const t = original.apply(this, args);
     t.setResolution(S);
+    t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR); // letters lose whole strokes when a smaller view skips pixels; the drawn art keeps its hard edges
     return t;
   };
 }
