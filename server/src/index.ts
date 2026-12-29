@@ -345,7 +345,7 @@ const ROUTES: Route[] = [
     const id = codeOf(body), kind: BannerKind = body.kind === 'reported' ? 'reported' : 'new';
     if (body.allow === true) { await world(env).adminAudit('banner.allow', { id }, ip); return done(await players(env).bannerAllow(id)); }
     if (typeof body.ok !== 'boolean') throw new HttpError(400, 'bad_answer');
-    const res = await players(env).bannerDecide(id, kind, body.ok);
+    const res = await players(env).bannerDecide(id, kind, body.ok, body.ts);
     if (!res.error) await world(env).adminAudit(body.ok ? 'banner.yes' : 'banner.no', { id, kind }, ip);
     return done(res, 409);
   } },

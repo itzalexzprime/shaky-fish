@@ -93,4 +93,4 @@ function adventView(state: unknown, ctx: MenuCtx) {
 
 registerWorldView('advent', 'Advent', adventView, { offline: true, dot: () => quests.anyReady(), shown: quests.visible }); // only during the event and its catch-up days
 
-bus.on('advent-ready', () => toast('An Advent door is ready. Open World, then Advent'));
+bus.on('advent-ready', () => toast('An Advent door is ready. Tap Events'));

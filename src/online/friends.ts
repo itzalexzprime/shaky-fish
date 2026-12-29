@@ -49,5 +49,5 @@ export const add = (id: string, link: string | null = null) => act('/api/friends
 export const remove = (id: string) => act('/api/friends/remove', { code: id });
 export const hide = (id: string) => act('/api/friends/hide', { code: id });
 
-net.onAfterPoll(() => refresh(!last));
+net.onAfterPoll(() => (Date.now() - last > 5 * REFRESH_MS ? refresh(true) : false)); // now and then; the heartbeat reports new requests at once
 bus.on('social', ({ requests: n }: { requests: number }) => { if (n !== requests.length) refresh(true); }); // the heartbeat says the number of requests changed

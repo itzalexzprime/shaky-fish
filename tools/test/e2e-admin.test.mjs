@@ -64,7 +64,7 @@ test('an announcement reaches the game as a banner', async () => {
   await admin('/api/admin/announce', { text: 'E2E banner check' });
   await sleep(3300);
   await net.poll();
-  assert.ok(banners.some((b) => b.text === 'E2E banner check' && b.kind === 'admin'));
+  assert.ok(banners.some((b) => b.text === 'E2E banner check' && b.kind === 'typed'));
 });
 
 test('gifts reach the game, are applied through one function, and the save stays clean', async () => {

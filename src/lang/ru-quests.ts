@@ -89,7 +89,6 @@ export default {
   'Getting somewhere': 'Дело пошло',
   'Reach level 12.': 'Дойди до 12 уровня.',
   'Bring a friend': 'Приведи друга',
-  'Invite a friend who reaches level 25 and plays for about an hour. Find your invite link in World, then Invite.': 'Позови друга, который дойдёт до 25 уровня и поиграет около часа. Твоя ссылка за кнопкой «Друзья».',
   'Cold hands': 'Холодные руки',
   'Catch 15 fish in Frostmere Lake.': 'Поймай 15 рыб на озере Морозень.',
   'Frostfin hunt': 'Охота на морозопёрую',

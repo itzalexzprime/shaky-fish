@@ -132,7 +132,7 @@ export function rodCard(r: Rod, state: Save) {
     const owned = access.kind === 'owned';
     let action: HTMLElement;
     if (equipped) action = h('span', { class: 'badge new' }, 'In your hands');
-    else if (owned && r.calendar && state.level < r.level) action = h('span', { class: 'badge' }, `Usable from level ${r.level}`);
+    else if (owned && r.calendar && state.level < r.level && state.newyear.wish?.rodId !== r.id) action = h('span', { class: 'badge' }, `Usable from level ${r.level}`);
     else if (owned) action = h('button', { class: 'btn small', onclick: () => equipRod(r.id) }, 'Equip');
     else if (access.kind === 'craft') action = h('button', { class: 'btn small', onclick: () => { const res = buyRod(r.id); toast(res.ok ? `${r.name} crafted` : res.reason); } }, 'Craft it');
     else if (access.kind === 'unlock') action = h('button', { class: 'btn small', onclick: () => { buyRod(r.id); toast(`${r.name} unlocked`); } }, 'Take it');

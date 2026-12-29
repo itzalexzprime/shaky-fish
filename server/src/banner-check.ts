@@ -9,7 +9,8 @@ type ModelAnswer = { response?: unknown; choices?: { message?: { content?: unkno
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const ASK = `You moderate profile banners in a fishing game that children play. The picture is low-resolution pixel art made from a photo.
 Answer with one word. UNSAFE if it shows or suggests nudity, underwear, sexual content or drawings of genitals, gore, self-harm, drugs, hate symbols or insults, or if you cannot tell. SAFE otherwise.`;
-const SCALE = 3; // the model sees tiny pictures better when they are larger
+const SCALE = 1; // one pixel each: building a bigger file costs more time than the free plan gives one request
+const WAIT_MS = 5000; // a slow answer counts as no answer, and the owner looks at the picture without it
 
 const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -39,7 +40,8 @@ export async function checkBanner(env: Env, pixels: string): Promise<Verdict> {
     const png = await toPng(pixels);
     let bin = '';
     for (const b of png) bin += String.fromCharCode(b);
-    const out = await env.AI.run(MODEL, { messages: [{ role: 'user', content: [{ type: 'text', text: ASK }, { type: 'image_url', image_url: { url: `data:image/png;base64,${btoa(bin)}` } }] }], max_tokens: 400, temperature: 0 }) as ModelAnswer;
+    const asked = env.AI.run(MODEL, { messages: [{ role: 'user', content: [{ type: 'text', text: ASK }, { type: 'image_url', image_url: { url: `data:image/png;base64,${btoa(bin)}` } }] }], max_tokens: 400, temperature: 0 }) as ModelAnswer;
+    const out = await Promise.race([asked, new Promise<never>((_, no) => { setTimeout(() => no(new Error('the check took too long')), WAIT_MS); })]);
     return readVerdict(out?.response ?? out?.choices?.[0]?.message?.content);
   } catch (err) {
     console.error('banner check', (err as Error | null)?.message ?? err);

@@ -16,33 +16,50 @@ export const moodFor = ({ location, season, night, titan }: { location: string; 
 export const moodTracks = () => Object.values(MOODS).flat();
 
 const FADE = 1.6; // seconds
-interface Playing { mood: string; name: string; el: HTMLAudioElement; gain: GainNode }
-let ctx: AudioContext | null = null, out: AudioNode | null = null, now: Playing | null = null; // now: { mood, name, el, gain }
+// Two players that take turns, so one track can fade into the next. They are made during the player's first tap and used for ever:
+// a phone lets a player that was started by a tap play again later, but refuses a new one.
+interface Deck { el: HTMLAudioElement; gain: GainNode; stop?: ReturnType<typeof setTimeout> }
+interface Playing { mood: string; name: string; deck: Deck; el: HTMLAudioElement }
+const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+let ctx: AudioContext | null = null, decks: Deck[] = [], now: Playing | null = null;
 const turn: Record<string, number> = {}; // mood -> which of its tracks comes next
 
-export function connectMusic(context: AudioContext, destination: AudioNode) { ctx = context; out = destination; }
+export function connectMusic(context: AudioContext, destination: AudioNode) {
+  ctx = context;
+  decks = [0, 1].map(() => {
+    const el = new Audio(SILENCE), gain = context.createGain();
+    gain.gain.value = 0;
+    context.createMediaElementSource(el).connect(gain);
+    gain.connect(destination);
+    el.addEventListener('ended', () => { if (now?.el === el) playMood(now.mood, { next: true }); });
+    el.play().catch(() => {});
+    return { el, gain };
+  });
+}
 
-function fadeOut(old: Playing | null) {
-  if (!old) return;
-  old.gain.gain.setTargetAtTime(0, (ctx as AudioContext).currentTime, FADE / 3);
-  setTimeout(() => { old.el.pause(); old.el.removeAttribute('src'); old.el.load(); old.gain.disconnect(); }, FADE * 1500);
+function fadeOut(deck: Deck | undefined) {
+  if (!deck || !ctx) return;
+  deck.gain.gain.cancelScheduledValues(ctx.currentTime);
+  deck.gain.gain.setTargetAtTime(0, ctx.currentTime, FADE / 3);
+  deck.stop = setTimeout(() => deck.el.pause(), FADE * 1500);
 }
 
 export function playMood(mood: string, { next = false } = {}) {
-  if (!ctx || (now?.mood === mood && !next)) return;
+  if (!ctx || !decks.length || (now?.mood === mood && !next)) return;
   const list = MOODS[mood], i = (turn[mood] ?? 0) % list.length;
   turn[mood] = i + 1;
-  const old = now, el = new Audio(url(list[i])), gain = ctx.createGain();
-  gain.gain.value = 0;
-  gain.gain.setTargetAtTime(1, ctx.currentTime, FADE / 2);
-  ctx.createMediaElementSource(el).connect(gain);
-  gain.connect(out as AudioNode);
-  const mine = { mood, name: list[i], el, gain };
-  el.addEventListener('ended', () => { if (now === mine) playMood(mood, { next: true }); });
-  now = mine;
+  const old = now?.deck, deck = decks[0] === old ? decks[1] : decks[0];
+  clearTimeout(deck.stop);
+  now = { mood, name: list[i], deck, el: deck.el };
   fadeOut(old);
-  el.play().catch(() => { /* not allowed yet, or offline: silence, and the next change of mood tries again */ });
+  deck.el.src = url(list[i]);
+  deck.gain.gain.cancelScheduledValues(ctx.currentTime);
+  deck.gain.gain.setTargetAtTime(1, ctx.currentTime, FADE / 2);
+  deck.el.play().catch(() => { /* not allowed yet, or offline: the next tap tries again (nudgeMusic) */ });
 }
+
+// Called on every tap: starts the track if the phone refused or stopped it.
+export function nudgeMusic() { if (now?.el.paused && !document.hidden) now.el.play().catch(() => {}); }
 
 export const pauseMusic = () => now?.el.pause();
 export const resumeMusic = () => { now?.el.play().catch(() => {}); };

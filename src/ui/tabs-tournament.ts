@@ -1,3 +1,4 @@
+import { store } from '../systems/store.ts';
 import { titleName } from '../../shared/title-names.ts';
 import { h, raw, fmt, fmtKg } from './dom.ts';
 import { icons } from '../art/icons.ts';
@@ -85,5 +86,5 @@ function tournamentView(state: Save, ctx: MenuCtx) {
   return root;
 }
 
-registerWorldView('tournament', 'Tournament', tournamentView);
-bus.on('tournament-reward', () => toast('A tournament prize is waiting. Open World, then Tournament.'));
+registerWorldView('tournament', 'Tournament', tournamentView, { dot: () => { const w = tournament.getMe()?.reward; return !!w && !store.get().online.claimedWeeks.includes(w.week); } });
+bus.on('tournament-reward', () => toast('A tournament prize is waiting. Tap Friends, then Leaders.'));

@@ -1,4 +1,5 @@
-import { h } from './dom.ts';
+import { h, raw } from './dom.ts';
+import { written } from '../systems/lang.ts';
 import { bus } from '../systems/bus.ts';
 import { icon } from './svg.ts';
 import { audio } from '../systems/audio.ts';
@@ -23,7 +24,7 @@ function showNext() {
     h('div', { class: 'hero-wrap gift' }, icon('gift', 64)),
     h('p', { class: 'price big' }, gift.title),
     ...gift.lines.map((l) => h('p', { class: 'muted center' }, l)),
-    gift.note ? h('p', { class: 'center' }, gift.note) : null,
+    gift.note ? h('p', { class: 'center' }, written(gift.note) ? gift.note : raw(gift.note)) : null,
     thanks);
   bus.emit('menu', true);
   root().append(veil, card);

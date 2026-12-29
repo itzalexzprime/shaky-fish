@@ -111,3 +111,5 @@ function russian(text: string): string {
 export const tr = (text: string): string => (lang === 'en' ? text : russian(String(text)));
 // For the check that nothing was forgotten: is there a translation for this text?
 export const known = (text: string) => lookup(String(text).trim()) !== null;
+// Is this one of the game's own sentences, word for word? Anything else in a note was typed by a person.
+export const written = (text: string): boolean => Object.hasOwn(ru, text);

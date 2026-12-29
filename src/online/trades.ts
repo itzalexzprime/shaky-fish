@@ -19,6 +19,7 @@ export interface TradeResult { ok: boolean; status?: string; reason?: string; ne
 // Trades between friends. Nothing here may lose or double a fish, whatever happens to the connection:
 //   save.trades.out  key -> { path, body, items }: fish that left the bag for a request whose answer has not arrived. It is sent again with the
 //                    same key until the server answers; if the server says no, the fish go back into the bag.
+//   save.trades.sent fish that went to a trade, so a linked device that still has them in its bag does not keep a copy (mergeTrades)
 //   save.trades.got  numbers of the deliveries already put in the bag, so a delivery that is offered twice counts once.
 let state: { level: number; trades: Trade[] } = { level: 1, trades: [] };
 let waiting = 0; // from the heartbeat: trades and deliveries on the server
@@ -51,7 +52,8 @@ async function send(key: string): Promise<ApiResult | { ok: true; status?: undef
   const r = await net.authed('POST', p.path, { body: { ...p.body, key, give: p.items.map(packFish) } });
   if (r.ok) store.set({ trades: { ...saved(), out: without(saved().out, key) } });
   else if (REFUSED.has(r.status) && saved().out[key]) {
-    store.set({ bag: [...store.get().bag, ...p.items], trades: { ...saved(), out: without(saved().out, key) } });
+    const back = new Set(p.items.map((i) => i.uid));
+    store.set({ bag: [...store.get().bag, ...p.items], trades: { ...saved(), out: without(saved().out, key), sent: saved().sent.filter((x) => !back.has(x.uid)) } });
     if (!nullbiome.isOpen()) nullbiome.settleNullFish();
   }
   return r;
@@ -69,7 +71,7 @@ function park(uids: number[], path: string, body: Dict<unknown>): { key?: string
   const s = store.get(), items = s.bag.filter((i) => uids.includes(i.uid)) as BagFish[]; // junk is turned away on the next line
   if (!items.length || items.length !== uids.length || items.some(tradeProblem)) return { reason: 'One of these fish cannot be traded' };
   const key = newKey();
-  store.set({ bag: s.bag.filter((i) => !uids.includes(i.uid)), trades: { ...s.trades, out: { ...s.trades.out, [key]: { path, body, items } } } });
+  store.set({ bag: s.bag.filter((i) => !uids.includes(i.uid)), trades: { ...s.trades, out: { ...s.trades.out, [key]: { path, body, items } }, sent: [...s.trades.sent, ...items.map(({ uid, fishId, kg }) => ({ uid, fishId, kg }))].slice(-300) } });
   return { key };
 }
 const sendFish = (uids: number[], path: string, body: Dict<unknown>) => inTurn(async () => {
@@ -92,9 +94,9 @@ async function load() {
   if (!r.ok) return;
   state = { level: r.data.level, trades: r.data.trades };
   const all: Delivery[] = r.data.deliveries;
-  for (const d of all) {
+  for (const d of [...all, ...((r.data.recent ?? []) as Delivery[])]) {
     if (saved().got.includes(d.id)) continue;
-    putInBag(d.items, { ...saved(), got: [...saved().got, d.id].slice(-200) });
+    putInBag(d.items, { ...saved(), got: [...saved().got, d.id].slice(-1000) }); // far more than the server ever offers again
     bus.emit('trade-arrived', d);
   }
   store.flush(); // written down before the server is told it may forget them

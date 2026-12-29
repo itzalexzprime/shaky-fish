@@ -1,5 +1,5 @@
 import { visibleInterval } from '../systems/lifecycle.ts';
-import { h, fmt, setText } from './dom.ts';
+import { h, raw, fmt, setText } from './dom.ts';
 import { icons } from '../art/icons.ts';
 import { bus } from '../systems/bus.ts';
 import { sailToSpot } from '../systems/actions.ts';
@@ -176,7 +176,7 @@ function feedView() {
   const items = feedCache.items ?? net.getWorld()?.feed ?? [];
   if (!items.length) return h('div', { class: 'empty' }, h('h3', {}, 'Nothing yet'), h('p', { class: 'muted' }, 'Rare catches and big events show up here for everyone.'));
   return h('div', { class: 'list' }, items.map((f) => h('div', { class: `feed-row kind-${f.kind}` },
-    h('span', {}, f.text),
+    h('span', {}, f.kind === 'typed' ? raw(f.text) : f.text),
     h('span', { class: 'muted small' }, new Date(toLocal(f.ts)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })))));
 }
 

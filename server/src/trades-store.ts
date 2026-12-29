@@ -23,6 +23,7 @@ export function initTrades(sql: SqlStorage) {
   sql.exec('CREATE INDEX IF NOT EXISTS trades_a ON trades (a, status)');
   sql.exec('CREATE INDEX IF NOT EXISTS trades_b ON trades (b, status)');
   sql.exec('CREATE TABLE IF NOT EXISTS deliveries (id INTEGER PRIMARY KEY AUTOINCREMENT, player TEXT NOT NULL, trade INTEGER NOT NULL, why TEXT NOT NULL, sender TEXT, items TEXT NOT NULL, ts INTEGER NOT NULL)');
+  if (!sql.exec<{ name: string }>('PRAGMA table_info(deliveries)').toArray().some((c) => c.name === 'acked')) sql.exec('ALTER TABLE deliveries ADD COLUMN acked INTEGER');
   sql.exec('CREATE INDEX IF NOT EXISTS deliveries_player ON deliveries (player)');
 }
 
@@ -46,13 +47,14 @@ function finish(sql: SqlStorage, t: TradeRow, status: TradeStatus, now: number) 
 function expire(sql: SqlStorage, now: number) {
   for (const t of sql.exec<TradeRow>(`SELECT * FROM trades WHERE ${OPEN} AND ts < ?`, now - TRADE.lifeMs).toArray()) finish(sql, t, 'expired', now);
   sql.exec(`DELETE FROM trades WHERE NOT ${OPEN} AND ended < ?`, now - TRADE.keepMs);
+  sql.exec('DELETE FROM deliveries WHERE acked < ?', now - TRADE.redeliverMs);
 }
 
 // How many trades wait for me, and whether fish are on their way (for the badge and to know when to ask for more).
 export function tradeCount(sql: SqlStorage, id: string, now = Date.now()) {
   expire(sql, now);
   return sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM trades WHERE (b = ? AND status = 'open') OR (a = ? AND status = 'countered')", id, id).one().n
-    + sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM deliveries WHERE player = ?', id).one().n;
+    + sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM deliveries WHERE player = ? AND acked IS NULL', id).one().n;
 }
 
 const names = (sql: SqlStorage, id: string) => { const p = person(sql, id); return { id, name: p?.name ?? '?', level: p?.level ?? 1 }; };
@@ -63,10 +65,12 @@ const shape = (sql: SqlStorage, t: TradeRow, me: string) => ({
 
 export function listTrades(sql: SqlStorage, me: string, now = Date.now()) {
   expire(sql, now);
+  const list = (which: string) => sql.exec<DeliveryRow>(`SELECT * FROM deliveries WHERE player = ? AND ${which}`, me).toArray().map((d) => ({ id: d.id, why: d.why, from: d.sender ? names(sql, d.sender).name : null, items: JSON.parse(d.items) as TradeFish[] }));
   return {
     level: person(sql, me)?.level ?? 1, // the level the fairness rule uses for me
     trades: sql.exec<TradeRow>(`SELECT * FROM trades WHERE (a = ? OR b = ?) AND ${OPEN} ORDER BY id DESC`, me, me).toArray().map((t) => shape(sql, t, me)),
-    deliveries: sql.exec<DeliveryRow>('SELECT * FROM deliveries WHERE player = ? ORDER BY id LIMIT 50', me).toArray().map((d) => ({ id: d.id, why: d.why, from: d.sender ? names(sql, d.sender).name : null, items: JSON.parse(d.items) })),
+    deliveries: list('acked IS NULL ORDER BY id LIMIT 50'),
+    recent: list('acked IS NOT NULL ORDER BY id DESC LIMIT 100'), // already received by one of my devices; the game skips the ones its save knows
   };
 }
 
@@ -136,7 +140,7 @@ export function endTradesBetween(sql: SqlStorage, a: string, b: string, now = Da
   for (const t of sql.exec<TradeRow>(`SELECT * FROM trades WHERE ${OPEN} AND ((a = ? AND b = ?) OR (a = ? AND b = ?))`, a, b, b, a).toArray()) finish(sql, t, 'cancelled', now);
 }
 
-export function ackDeliveries(sql: SqlStorage, me: string, ids: number[]) {
-  for (const id of ids) sql.exec('DELETE FROM deliveries WHERE id = ? AND player = ?', id, me);
+export function ackDeliveries(sql: SqlStorage, me: string, ids: number[], now = Date.now()) {
+  for (const id of ids) sql.exec('UPDATE deliveries SET acked = ? WHERE id = ? AND player = ? AND acked IS NULL', now, id, me);
   return { ok: true };
 }

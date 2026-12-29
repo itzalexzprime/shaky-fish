@@ -77,7 +77,7 @@ export const defaults = (): Save => ({
   wishEnchants: {}, // rod id -> [enchant id, enchant id], beside the normal enchant in `enchants`
   rodModes: {}, // rod id -> the chosen mode
   friendsImported: false, // the friend list has been handed to the server (online/friends.ts)
-  trades: { out: {}, got: [] }, // fish on their way to a trade, and deliveries already received (online/trades.ts)
+  trades: { out: {}, got: [], sent: [] }, // fish on their way to a trade, and deliveries already received (online/trades.ts)
   chestLevel: 0, // the last level whose chest was opened (systems/chests.ts)
 });
 
@@ -146,7 +146,7 @@ export function migrate(raw: unknown): Save {
     asked: d.newyear?.asked === true, pending: d.newyear?.pending && typeof d.newyear.pending === 'object' ? d.newyear.pending : null };
   out.wishEnchants = Object.fromEntries(Object.entries(asObject(d.wishEnchants)).filter(([, v]) => Array.isArray(v)));
   out.rodModes = asObject(d.rodModes);
-  out.trades = { out: asObject(d.trades?.out), got: asArray(d.trades?.got) };
+  out.trades = { out: asObject(d.trades?.out), got: asArray(d.trades?.got), sent: asArray(d.trades?.sent) };
   out.friendsImported = d.friendsImported === true;
   out.chestLevel = Number.isInteger(d.chestLevel) && d.chestLevel >= 0 ? d.chestLevel : Math.floor((Number(out.level) || 1) / 10) * 10; // a player from before the chests gets only the ones ahead
   out.mastery = cleanMastery(d.mastery);
@@ -339,10 +339,13 @@ else write();
 
 // The game may be open in two tabs. Each would write its whole save over the other's, so the tab that wrote last (the one just
 // opened or taken over) keeps playing and this one stops writing. ui/integrity.ts shows it and offers to play here instead.
+const versionOf = (text: string): number => { try { return Number(JSON.parse(text).version) || 1; } catch { return SAVE_VERSION; } };
 const TAB_KEY = `${KEY}:tab`; // changes whenever a tab opens the game, so the others notice at once
 try { localStorage.setItem(TAB_KEY, `${Date.now()}-${Math.random()}`); } catch { /* storage blocked: nothing is saved anyway */ }
 globalThis.addEventListener?.('storage', (e) => {
   if ((e.key !== KEY && e.key !== TAB_KEY) || e.newValue === null || frozen) return;
+  // A tab left open on an older version of the game does not know this rule and writes its old save over ours: put ours back.
+  if (e.key === KEY && versionOf(e.newValue) < SAVE_VERSION) return write();
   frozen = true;
   bus.emit('other-tab', {});
 });

@@ -192,7 +192,7 @@ export const adminMethods = {
   adminAnnounce(this: WorldDO, text: unknown, ip: string): Done {
     const clean = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
     if (clean.length < 2) return fail('bad_text');
-    this.addFeed('admin', clean);
+    this.addFeed('typed', clean); // the owner's own words: the game shows them as they are
     this.adminAudit('announce', { text: clean }, ip);
     return { ok: true };
   },

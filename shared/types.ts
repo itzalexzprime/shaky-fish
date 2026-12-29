@@ -89,7 +89,7 @@ export interface Save {
   cosmetics: { owned: string[]; trail: string | null; frame: string | null; nameColor: string | null; splash: string | null; character?: string; rod?: string; banner?: BannerChoice };
   mastery: { rods: Dict<MasteryEntry>; streak: { n: number; rod: string | null; best: number } }; nullCash: number; nullb: EventRun | null;
   newyear: { gift: boolean; wish: Wish | null; asked: boolean; pending: Wish | null }; wishEnchants: Dict<string[]>; rodModes: Dict<string>;
-  friendsImported: boolean; trades: { out: Dict<PendingTrade>; got: number[] }; chestLevel: number;
+  friendsImported: boolean; trades: { out: Dict<PendingTrade>; got: number[]; sent: { uid: number; fishId: string; kg: number }[] }; chestLevel: number;
 }
 /** Quest progress and opened doors of one Advent run (systems/advent.ts). */
 export interface AdventRun { [key: string]: unknown }

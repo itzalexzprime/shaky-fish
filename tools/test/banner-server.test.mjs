@@ -28,7 +28,8 @@ async function player(name = `Pic${Date.now().toString(36).slice(-3)}${++n}`) {
 const pic = (c = 'A') => c.repeat(BANNER.w * BANNER.h);
 const send = (p, pixels = pic()) => call('POST', '/api/banner', p, { pixels });
 const seen = async (p) => (await call('GET', `/api/profile?code=${p.code}`)).data.photo;
-const decide = (p, ok, kind = 'new') => call('POST', '/api/admin/banners', 'admin', { code: p.code, kind, ok });
+const listed = async (p) => (await call('GET', '/api/admin/banners', 'admin')).data.banners.find((b) => b.code === p.code);
+const decide = async (p, ok, kind = 'new', ts) => call('POST', '/api/admin/banners', 'admin', { code: p.code, kind, ok, ts: ts ?? (await listed(p))?.ts });
 const verdict = (v) => call('POST', '/api/dev/banner-check', null, { verdict: v });
 
 test('setup', async () => { assert.equal((await call('POST', '/api/dev/reset', null, {})).status, 200); });
@@ -80,6 +81,17 @@ test('an old approved picture stays while a new one waits', async () => {
   assert.equal(await seen(p), pic('C'));
 });
 
+test('a picture swapped behind the owner\'s back is never approved', async () => {
+  await verdict('safe');
+  const p = await player();
+  await send(p, pic('N'));
+  const { ts } = await listed(p);
+  await call('POST', '/api/banner/remove', p, {}); await send(p, pic('X'));
+  assert.equal((await decide(p, true, 'new', ts)).data.error, 'changed');
+  assert.equal((await call('POST', '/api/admin/banners', 'admin', { code: p.code, kind: 'new', ok: true })).data.error, 'changed', 'a panel that sends no time cannot approve');
+  assert.equal(await seen(p), null);
+});
+
 test('a report hides the picture at once; once the owner kept it, reports do not hide it again', async () => {
   const p = await player(), q = await player();
   await send(p); await decide(p, true);
@@ -115,7 +127,7 @@ test('the check only trusts a clear SAFE, and a broken or missing AI means "not 
   assert.equal(await checkBanner({ AI: { run: async (m, input) => { asked = input; return { choices: [{ message: { content: 'SAFE' } }] }; } } }, pic('B')), 'safe');
   assert.match(asked.messages[0].content[1].image_url.url, /^data:image\/png;base64,iVBOR/);
   const png = await toPng(pic('J'));
-  assert.deepEqual([...png.slice(16, 26)], [0, 0, 3, 192, 0, 0, 0, 234, 8, 3]);
+  assert.deepEqual([...png.slice(16, 26)], [0, 0, 1, 64, 0, 0, 0, 78, 8, 3]);
 });
 
 test('the palette, the scenes and the titles are complete', () => {

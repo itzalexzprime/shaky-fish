@@ -1,4 +1,4 @@
-import { h, fmt, fmtShort, isTextBox, setText } from './dom.ts';
+import { h, raw, fmt, fmtShort, isTextBox, setText } from './dom.ts';
 import { icon } from './svg.ts';
 import { store } from '../systems/store.ts';
 import { bus } from '../systems/bus.ts';
@@ -27,7 +27,6 @@ import * as titan from '../online/titan.ts';
 import { wishWaiting } from '../online/newyear.ts';
 import { boostActive, snowActive } from '../systems/nyclock.ts';
 import './wish.ts';
-import * as tournament from '../online/tournament.ts';
 import type { Conditions, Dict, Save } from '../../shared/types.ts';
 interface Earned { name: string; title?: string; xpGain?: number }
 
@@ -82,7 +81,8 @@ export function initHud() {
   const mapBtn = navBtn('map', 'Map', () => openMenu('map'));
   const eventsBtn = navBtn('events', 'Events', () => openEvents(), 'events');
   const friendsBtn = navBtn('friends', 'Friends', () => openMenu(viewDot('trades') && !viewDot('friends') ? 'trades' : 'friends'));
-  bus.on('friends', () => friendsBtn.classList.toggle('alert', viewDot('friends') || viewDot('trades')));
+  const flagFriends = () => friendsBtn.classList.toggle('alert', ['friends', 'trades', 'tournament'].some(viewDot));
+  bus.on('friends', flagFriends); bus.on('tournament', flagFriends);
   const nav = h('div', { class: 'nav' }, navBtn('bag', 'Bag', () => openMenu('bag')), mapBtn, castBtn, friendsBtn, eventsBtn);
 
   // buttons that belong to where you are: a shop, the boat, a wish
@@ -107,23 +107,21 @@ export function initHud() {
     const b = net.getWorld()?.boss;
     const rw = titan.getMe()?.reward;
     const reward = rw && !store.get().online.claimedBoss.includes(rw.cycle);
-    const tw = tournament.getMe()?.reward;
-    const prize = tw && !store.get().online.claimedWeeks.includes(tw.week);
-    mapBtn.classList.toggle('alert', !!(b && b.status === 'active') || !!reward || !!prize || worldViewDot());
+    mapBtn.classList.toggle('alert', !!(b && b.status === 'active') || !!reward || worldViewDot());
   };
-  bus.on('world', flagWorld); bus.on('titan', flagWorld); bus.on('net', flagWorld); bus.on('tournament', flagWorld); bus.on('advent', flagWorld);
+  bus.on('world', flagWorld); bus.on('titan', flagWorld); bus.on('net', flagWorld); bus.on('advent', flagWorld);
   flagWorld();
 
   // Announcements from the world server scroll past here. History is in the World tab.
   const ticker = h('div', { class: 'ticker paper', hidden: true, 'aria-live': 'polite' });
   ui.append(ticker);
-  const queue: { text: string }[] = [];
+  const queue: { text: string; kind?: string }[] = [];
   let showing = false;
   const showNext = () => {
     const next = queue.shift();
     if (!next) { showing = false; ticker.classList.remove('show'); setTimeout(() => { if (!showing) ticker.hidden = true; }, 300); return; }
     showing = true;
-    setText(ticker, next.text);
+    if (next.kind === 'typed') ticker.replaceChildren(raw(next.text)); else setText(ticker, next.text);
     ticker.hidden = false;
     requestAnimationFrame(() => ticker.classList.add('show'));
     setTimeout(showNext, 6500);

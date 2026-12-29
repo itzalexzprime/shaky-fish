@@ -58,6 +58,7 @@ export class PlayersDO extends DurableObject<Env> {
       add('rod_friend', 'TEXT');
       // New Year 2026: friend links, and names that look the same in Latin and Russian letters
       add('link_code', 'TEXT');
+      add('friends_moved', 'INTEGER NOT NULL DEFAULT 0');
       if (!have.has('name_look')) {
         add('name_look', 'TEXT');
         for (const p of this.sql.exec<{ id: string; name: string }>('SELECT id, name FROM players').toArray()) this.sql.exec('UPDATE players SET name_look = ? WHERE id = ?', nameSkeleton(p.name), p.id);
@@ -84,7 +85,7 @@ export class PlayersDO extends DurableObject<Env> {
   tradeAnswer(id: string, answer: Answer) { return this.tx(() => answerTrade(this.sql, id, answer, this.now())); }
   tradeAccept(id: string, trade: number) { return this.tx(() => acceptTrade(this.sql, id, trade, this.now())); }
   tradeEnd(id: string, trade: number) { return this.tx(() => endTrade(this.sql, id, trade, this.now())); }
-  tradeAck(id: string, ids: number[]) { return this.tx(() => ackDeliveries(this.sql, id, ids)); }
+  tradeAck(id: string, ids: number[]) { return this.tx(() => ackDeliveries(this.sql, id, ids, this.now())); }
   // Photo banners (banner-store.ts).
   bannerMine(id: string) { return myBanner(this.sql, id, this.now()); }
   bannerStart(id: string) { return this.tx(() => startUpload(this.sql, id, this.now())); }
@@ -92,7 +93,7 @@ export class PlayersDO extends DurableObject<Env> {
   bannerRemove(id: string) { return removeBanner(this.sql, id); }
   bannerReport(id: string) { return reportBanner(this.sql, id); }
   bannerList() { return listBanners(this.sql); }
-  bannerDecide(id: string, kind: BannerKind, ok: boolean) { return this.tx(() => decideBanner(this.sql, id, kind, ok)); }
+  bannerDecide(id: string, kind: BannerKind, ok: boolean, ts: unknown) { return this.tx(() => decideBanner(this.sql, id, kind, ok, ts)); }
   bannerAllow(id: string) { return allowBanners(this.sql, id); }
   now() { return Date.now() + (this.offset ?? 0); }
   devOffset(ms: number) { this.offset = ms; return { ok: true }; } // test-only

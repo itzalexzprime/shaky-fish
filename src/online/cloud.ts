@@ -88,8 +88,8 @@ async function upload({ keepalive = false } = {}): Promise<UploadStatus> {
 // Takes the other device's game. The page must reload afterwards. Returns false if this device has no room to store it.
 export function applyRemote(remote: RemoteSave, { keep = false } = {}) {
   try {
-    const mark = markOfSave(remote.save);
-    store.importSave(remote, { keep });
+    const mark = markOfSave(remote.save); // of the game as the server has it, so anything merged in counts as new and is uploaded
+    store.importSave(keep ? withMyTrades(remote) : remote, { keep });
     rememberSync(remote.rev, mark);
     return true;
   } catch (err) {
@@ -98,9 +98,25 @@ export function applyRemote(remote: RemoteSave, { keep = false } = {}) {
   }
 }
 
+// Both devices played and one game is kept. Trades happened on the server whichever game that is, so the kept one learns what the other did:
+// fish it sent away leave this bag too, and requests still under way go on. Fish it received come again from the server (online/trades.ts).
+export function mergeTrades(kept: Save, dropped: Save): Save {
+  const gone = dropped.trades.sent, same = (i: Save['bag'][number]) => gone.some((x) => x.uid === i.uid && x.fishId === i.fishId && x.kg === (i as { kg?: number }).kg);
+  return { ...kept, bag: kept.bag.filter((i) => !same(i)), trades: { ...kept.trades, out: { ...dropped.trades.out, ...kept.trades.out }, sent: [...kept.trades.sent, ...gone].slice(-300) } };
+}
+// The other device's game, with what this one did in trades. It gets a new seal, because it changed.
+export function withMyTrades(remote: RemoteSave): RemoteSave {
+  const theirs = readSave(remote.save), merged = mergeTrades(theirs, store.get());
+  if (JSON.stringify(merged) === JSON.stringify(theirs)) return remote;
+  const save = JSON.stringify(merged);
+  return { ...remote, save, sig: signText(save) };
+}
+
 // Both devices played: this device's game becomes the shared one. The other is kept here, not thrown away.
 export async function keepMine(remote: RemoteSave) {
   try { localStorage.setItem(OTHER, JSON.stringify({ at: Date.now(), save: remote.save, sig: remote.sig })); } catch { /* no room: the choice still stands */ }
+  const merged = mergeTrades(store.get(), readSave(remote.save));
+  store.set({ bag: merged.bag, trades: merged.trades });
   write({ rev: remote.rev, mark: '' });
   return upload();
 }

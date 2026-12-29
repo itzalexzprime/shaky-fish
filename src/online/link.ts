@@ -52,7 +52,7 @@ export async function joinAccount(code: string) {
     undo.forEach((fn) => fn());
     return { ok: false, reason: 'storage' };
   }
-  await request('POST', '/api/link/done', { body: { code }, auth: false }); // only tells the other screen
+  await request('POST', '/api/link/done', { body: { code }, auth: false, evenFrozen: true }); // only tells the other screen; nothing comes back that would have to be saved
   leaveNote('joined');
   return { ok: true };
 }

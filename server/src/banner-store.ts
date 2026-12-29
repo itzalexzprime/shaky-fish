@@ -63,9 +63,11 @@ export function listBanners(sql: SqlStorage, limit = 12) {
   };
 }
 // Refusing counts against the player. Two refusals and they cannot upload photos any more.
-export function decideBanner(sql: SqlStorage, id: string, kind: BannerKind, ok: boolean): Res<{ ok: true; off: boolean }> {
+// ts: when the picture the owner looked at was sent. A picture that was swapped meanwhile has to be looked at again.
+export function decideBanner(sql: SqlStorage, id: string, kind: BannerKind, ok: boolean, ts: unknown = null): Res<{ ok: true; off: boolean }> {
   const b = row(sql, id);
   if (kind === 'reported' ? !b?.hidden : !b?.wait) return fail('nothing_waiting');
+  if (kind === 'new' && b!.wait_ts !== ts) return fail('changed');
   if (kind === 'reported') sql.exec(ok ? 'UPDATE banners SET hidden = 0, kept = 1 WHERE player = ?' : 'UPDATE banners SET live = NULL, hidden = 0, kept = 0, refused = refused + 1 WHERE player = ?', id);
   else if (ok) sql.exec('UPDATE banners SET live = wait, wait = NULL, hidden = 0, kept = 0 WHERE player = ?', id);
   else sql.exec('UPDATE banners SET wait = NULL, refused = refused + 1 WHERE player = ?', id);

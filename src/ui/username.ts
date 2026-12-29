@@ -17,7 +17,7 @@ import type { On } from './dom.ts';
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 const IDEAS: Dict<string[][]> = {
   en: [['Soggy', 'Damp', 'Brave', 'Sleepy', 'Salty', 'Lost', 'Wobbly', 'Hungry'], ['Boot', 'Walrus', 'Bobber', 'Cod', 'Captain', 'Worm', 'Paddle', 'Noodle']],
-  ru: [['Мокрый', 'Сонный', 'Храбрый', 'Солёный', 'Голодный', 'Дикий', 'Важный'], ['Сапог', 'Морж', 'Поплавок', 'Карась', 'Капитан', 'Червяк', 'Боцман']],
+  ru: [['Мокрый', 'Сонный', 'Храбрый', 'Солёный', 'Хитрый', 'Дикий', 'Важный'], ['Сапог', 'Морж', 'Поплавок', 'Карась', 'Капитан', 'Червяк', 'Боцман']],
 };
 const idea = () => { const [a, b] = IDEAS[getLang()]; return `${pick(a)} ${pick(b)}`; };
 

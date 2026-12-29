@@ -287,6 +287,7 @@ export class Lake extends Phaser.Scene {
   }
 
   onBite() {
+    if (this.menuOpen) { this.biteTimer = this.time.delayedCall(600, () => this.onBite()); return; } // the fish waits until the menu is closed
     this.state = 'bite';
     bus.emit('state', this.state);
     this.bobber.dip = 1;

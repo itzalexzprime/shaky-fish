@@ -16,6 +16,7 @@ export const TRADE = {
   lifeMs: 24 * 3600000, // an unanswered offer gives everything back after this long
   openPerPlayer: 10,
   offersPerDay: 40,
+  redeliverMs: 7 * 86400000, // how long received fish can be asked for again, in case a linked device keeps the save that never got them
   keepMs: 60 * 86400000, // how long a finished trade is remembered, so a late repeat of a request is recognised
 };
 export const TRADE_KEY_RE = /^[a-f0-9]{24}$/;

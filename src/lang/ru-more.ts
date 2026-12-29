@@ -168,4 +168,9 @@ export default {
   '{} D, {} and a title are yours': 'Твои {0} D, {1} и титул',
   '{}, only this New Year': '{0}, только в этот Новый год',
   '{} {} have returned to the sea.': 'Вернулись в море: {1}, {0} шт.',
+  'An Advent door is ready. Tap Events': 'Дверца календаря готова. Загляни в «События»',
+  'A tournament prize is waiting. Tap Friends, then Leaders.': 'Тебя ждёт приз турнира. Открой «Друзья», потом «Рейтинг».',
+  'Your Sea Titan reward is ready. Tap Map, World, then Sea Titan.': 'Награда за морского титана готова. Открой «Карта», «Мир», потом «Морской титан».',
+  '{}d {}h': '{0} д {1} ч',
+  '{}h {}m': '{0} ч {1} мин',
 };

@@ -63,7 +63,7 @@ const SWAPS: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 
 // Names that would pass as the admin or staff. Compared after swapping lookalikes (a capital I and a small l look the same).
 // The same for Russian. The stems are long enough to stay out of ordinary words (наблюдатель, хулиган, ортопед).
 const BLOCKED_RU = ['хуй', 'хуе', 'хуя', 'хую', 'пизд', 'пезд', 'еблан', 'уебищ', 'долбое', 'бляд', 'блят', 'мудак', 'мудил', 'мудозвон', 'гандон', 'гондон', 'пидор', 'пидр', 'залуп', 'шлюх', 'сучар', 'минет', 'дроч', 'говн', 'гитлер', 'нацист', 'фашист', 'порно', 'изнасил', 'педофил'];
-const RUDE_ROOT_RU = /(?<!ски)пидар|^(?:за|вы|на|по|отъ?|у|при|про|пере|разъ?|съ|до|не)?еб(?:ат|ан|ал|ну|уч|ыр|ок|и|л[оаи])/; // only at the start of a word or after a prefix: колебание and хлебало are fine
+const RUDE_ROOT_RU = /(?:^|[^и]|[^к]и|[^с]ки)пидар|^(?:за|вы|на|по|отъ?|у|при|про|пере|разъ?|съ|до|не)?еб(?:ат|ан|ал|ну|уч|ыр|ок|и|л[оаи])/; // only at the start of a word or after a prefix: колебание and хлебало are fine
 const BLOCKED_WORDS_RU = new Set(['сука', 'суки', 'суку', 'сучка', 'бля', 'хер', 'хрен', 'жопа', 'жопы', 'член', 'манда', 'педик', 'педики', 'нигер', 'ниггер', 'негр', 'хач', 'хачи', 'чурка', 'жид', 'жиды', 'хохол', 'хохлы', 'кацап', 'ебу', 'еби', 'трах', 'секс']);
 // Russian swear words spelled with Latin letters
 const BLOCKED_TRANSLIT = ['pizd', 'blyat', 'blyad', 'bliat', 'pidor', 'pidar', 'mudak', 'zalup', 'gandon', 'dolboeb', 'dolboyob', 'ebanat'];

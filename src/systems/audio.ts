@@ -1,6 +1,6 @@
 import { settings } from './settings.ts';
 
-import { connectMusic, playMood, moodFor, pauseMusic, resumeMusic, nowPlaying, moodTracks } from './music.ts';
+import { connectMusic, playMood, moodFor, pauseMusic, resumeMusic, nowPlaying, moodTracks, nudgeMusic } from './music.ts';
 
 // Sound effects are made here with the Web Audio API. The music is recorded (music.ts) and runs through the same volume controls.
 
@@ -151,12 +151,15 @@ export const audio = {
 
 settings.subscribe(() => { applyVolumes(); updateRain(); });
 
-// First interaction unlocks audio.
+// Phones allow sound only from the end of a tap (not from the touch that starts it), and may take it away again after a call.
+// So every tap checks that the sound is really running. It costs nothing when it is.
 if (typeof window !== 'undefined') {
-  const once = () => { audio.unlock(); window.removeEventListener('pointerdown', once); window.removeEventListener('keydown', once); window.removeEventListener('touchstart', once); };
-  window.addEventListener('pointerdown', once);
-  window.addEventListener('keydown', once);
-  window.addEventListener('touchstart', once, { passive: true });
+  const tap = () => {
+    if (!unlocked) audio.unlock();
+    else if (ctx && ctx.state !== 'running') ctx.resume?.().catch(() => {});
+    nudgeMusic();
+  };
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, tap, { passive: true, capture: true });
 }
 
 whenHidden(() => audio.suspend());

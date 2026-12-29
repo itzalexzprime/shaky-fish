@@ -1,5 +1,5 @@
 import { titleName } from '../../shared/title-names.ts';
-import { h, fmt } from './dom.ts';
+import { h, raw, fmt } from './dom.ts';
 import { bus } from '../systems/bus.ts';
 import { store } from '../systems/store.ts';
 import { formatLeft } from '../systems/world.ts';
@@ -71,7 +71,7 @@ function titanView(state: Save, ctx: MenuCtx, world: World) {
 
   if (boss.top?.length && (active || settling || boss.endedAt)) {
     root.append(h('h3', { class: 'section' }, 'Top damage'),
-      h('div', { class: 'list' }, boss.top.map((t, i) => h('div', { class: 'feed-row' }, h('span', {}, `${i + 1}. ${t.name}`), h('strong', {}, fmt(t.damage))))));
+      h('div', { class: 'list' }, boss.top.map((t, i) => h('div', { class: 'feed-row' }, h('span', {}, raw(`${i + 1}. ${t.name}`)), h('strong', {}, fmt(t.damage))))));
   }
 
   root.append(h('div', { class: 'titan-scales muted' }, `Titan Scales owned: ${fmt(scales)}. A rare material, kept for something special later.`));
@@ -80,5 +80,5 @@ function titanView(state: Save, ctx: MenuCtx, world: World) {
 
 registerWorldView('titan', 'Sea Titan', titanView);
 
-bus.on('titan-reward', () => toast('Your Sea Titan reward is ready. Open World, then Sea Titan.'));
+bus.on('titan-reward', () => toast('Your Sea Titan reward is ready. Tap Map, World, then Sea Titan.'));
 bus.on<{ kind: string }[]>('announce', (items) => { if (items.some((i) => i.kind === 'boss')) titan.loadMe(true); });

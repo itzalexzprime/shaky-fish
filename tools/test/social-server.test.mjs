@@ -189,6 +189,39 @@ test('too many open offers are refused', async () => {
   assert.equal((await offer(a, b, [byPrice[0]])).data.error, 'too_many_open');
 });
 
+test('received fish can be asked for again for a week, but do not wait for me', async () => {
+  const [a, b] = await pals();
+  const o = await offer(a, b, [mid]);
+  await call('POST', '/api/trades/end', b, { id: o.data.id });
+  const { deliveries } = await trades(a);
+  await call('POST', '/api/trades/ack', a, { ids: deliveries.map((d) => d.id) });
+  const after = await trades(a);
+  assert.deepEqual([after.deliveries.length, after.recent.map((d) => d.id)], [0, [deliveries[0].id]]);
+  assert.equal((await call('POST', '/api/ping', a, { level: 100 })).data.social.trades, 0);
+  assert.deepEqual((await trades(b)).recent, [], 'only mine');
+  await call('POST', '/api/dev/time', null, { offsetMs: TRADE.redeliverMs + 5000 });
+  assert.deepEqual((await trades(a)).recent, []);
+  await call('POST', '/api/dev/time', null, { offsetMs: 0 });
+});
+
+test('a removed friend cannot come back with my old link, and a made-up code opens no doors', async () => {
+  const a = await player('Host'), b = await player('Ex');
+  const { linkCode } = await list(a);
+  await add(b, a, linkCode);
+  await call('POST', '/api/friends/remove', a, { code: b.code });
+  assert.equal((await add(b, a, linkCode)).data.mutual, false);
+  assert.notEqual((await list(a)).linkCode, linkCode);
+  assert.equal((await list(a)).friends.length, 0);
+  assert.equal('seen' in (await list(b)).friends[0], false, 'when somebody was online is nobody\'s business');
+});
+
+test('the old list is taken over only once', async () => {
+  const a = await player('Twice'), b = await player('Pal');
+  assert.equal((await call('POST', '/api/friends/import', a, { ids: [b.id] })).data.added, 1);
+  await call('POST', '/api/friends/remove', a, { code: b.code });
+  assert.equal((await call('POST', '/api/friends/import', a, { ids: [b.id] })).data.added, 0);
+});
+
 test('the shared rules on their own', () => {
   assert.equal(fairness({ value: 100, level: 50 }, { value: 1000, level: 900 }).ok, true);
   assert.equal(fairness({ value: 99, level: 50 }, { value: 1000, level: 900 }).ok, false);

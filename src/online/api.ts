@@ -10,15 +10,22 @@ import { store } from '../systems/store.ts';
 const TIMEOUT_MS = 7000;
 let blockedUntil = 0;
 
-export interface RequestOptions { body?: unknown; auth?: boolean; keepalive?: boolean }
+// AbortSignal.timeout is missing in Safari 15.
+function timeout(ms: number): AbortSignal {
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), ms);
+  return stop.signal;
+}
+
+export interface RequestOptions { body?: unknown; auth?: boolean; keepalive?: boolean; evenFrozen?: boolean; timeoutMs?: number }
 // every route answers with its own shape, so data is left open
 export interface ApiResult { ok: boolean; status: number; data: any }
 
 export const isBlocked = () => Date.now() < blockedUntil;
 
-export async function request(method: string, path: string, { body, auth = true, keepalive = false }: RequestOptions = {}): Promise<ApiResult> {
+export async function request(method: string, path: string, { body, auth = true, keepalive = false, evenFrozen = false, timeoutMs = TIMEOUT_MS }: RequestOptions = {}): Promise<ApiResult> {
   if (store.isModified()) return { ok: false, status: 0, data: { error: 'locked' } }; // a modified save never reaches the server
-  if (store.isFrozen()) return { ok: false, status: 0, data: { error: 'other_tab' } }; // an answer could not be saved here, so a gift would be lost
+  if (store.isFrozen() && !evenFrozen) return { ok: false, status: 0, data: { error: 'other_tab' } }; // an answer could not be saved here, so a gift would be lost
   const base = getServerUrl();
   if (!base) return { ok: false, status: 0, data: { error: 'no_server' } };
   if (isBlocked()) return { ok: false, status: 429, data: { error: 'slow_down' } };
@@ -32,7 +39,7 @@ export async function request(method: string, path: string, { body, auth = true,
   if (body !== undefined) { payload = JSON.stringify(body); headers['content-type'] = 'application/json'; }
   try {
     // keepalive lets an upload finish while the page is being left; browsers only allow it for small bodies.
-    const res = await fetch(base + path, { method, headers, body: payload, signal: AbortSignal.timeout(TIMEOUT_MS), keepalive: keepalive && (payload?.length ?? 0) < 60000 });
+    const res = await fetch(base + path, { method, headers, body: payload, signal: timeout(timeoutMs), keepalive: keepalive && (payload?.length ?? 0) < 60000 });
     let data = null;
     try { data = await res.json(); } catch { data = null; }
     if (res.status === 429) {

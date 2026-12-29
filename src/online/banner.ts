@@ -20,7 +20,7 @@ const WHY: Record<string, string> = {
   daily_limit: 'That was the third picture today. Try again tomorrow', flagged: 'Photo banners are off for this player', bad_picture: 'That picture did not work. Try another one',
 };
 export async function upload(pixels: string) {
-  const r = await net.authed('POST', '/api/banner', { body: { pixels } });
+  const r = await net.authed('POST', '/api/banner', { body: { pixels }, timeoutMs: 15000 });
   await load(true);
   return r.ok ? { ok: true } : { ok: false, reason: WHY[r.data?.error] ?? 'Could not reach the server. Try again in a moment' };
 }

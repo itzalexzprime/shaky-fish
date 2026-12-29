@@ -108,7 +108,7 @@ test('the Sea Titan can be started once', async () => {
 
 test('announcements reach the feed', async () => {
   assert.equal((await call('POST', '/api/admin/announce', { body: { text: 'Sunday show starts now' } })).status, 200);
-  assert.ok((await state()).feed.some((f) => f.text === 'Sunday show starts now' && f.kind === 'admin'));
+  assert.ok((await state()).feed.some((f) => f.text === 'Sunday show starts now' && f.kind === 'typed'));
   assert.equal((await call('POST', '/api/admin/announce', { body: { text: ' ' } })).status, 400);
 });
 
