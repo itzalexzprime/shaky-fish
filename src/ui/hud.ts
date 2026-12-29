@@ -74,9 +74,13 @@ export function initHud() {
   const eventSlot = h('div', { class: 'seg event-slot', hidden: true }, h('span', { class: 'ico' }, icon('events', 32)), h('div', { class: 'seg-text' }, eventName, eventLeft));
   const conditionsEl = h('div', { class: 'conditions', 'aria-label': 'World conditions' }, seasonSeg.el, dnSeg.el, wxSeg.el, eventSlot);
 
-  const boostNote = h('div', { class: 'boost-note', hidden: true }, icon('luck', 16), h('span', {}, 'x5 luck, x2 bar until Jan 3'));
+  // what is running right now. Phones show only pictures and times; a tap on one says the rest (data-tip)
+  const boostText = 'x5 luck, x2 bar until Jan 3';
+  const boostNote = h('div', { class: 'boost-note', hidden: true, 'data-tip': boostText }, icon('luck', 16), h('span', { class: 'chip-long' }, boostText), h('span', { class: 'chip-short' }, 'x5'));
+  const notes = h('div', { class: 'hud-notes' }, boostNote);
+  notes.addEventListener('pointerdown', (e) => { const { name, tip } = (e.target as Element).closest<HTMLElement>('[data-tip]')?.dataset ?? {}; if (tip) toast(name ? h('span', {}, h('b', {}, name), ' ', h('span', {}, tip)) : tip); });
   const settingsBtn = h('button', { class: 'plate settings-btn', onclick: () => openMenu('settings') }, icon('gear', 32), h('span', {}, 'Settings'));
-  const top = h('div', { class: 'hud-top' }, h('div', { class: 'hud-left' }, plate, boostNote), h('div', { class: 'hud-mid' }, conditionsEl), settingsBtn);
+  const top = h('div', { class: 'hud-top' }, h('div', { class: 'hud-left' }, plate), h('div', { class: 'hud-mid' }, conditionsEl, notes), settingsBtn);
 
   const mapBtn = navBtn('map', 'Map', () => openMenu('map'));
   const eventsBtn = navBtn('events', 'Events', () => openEvents(), 'events');

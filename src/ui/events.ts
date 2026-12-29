@@ -31,7 +31,7 @@ function eventIcon(path: string) {
 export function initEvents() {
   const ui = (document.getElementById('ui') as HTMLElement);
   const strip = h('div', { class: 'event-strip', 'aria-live': 'polite' });
-  (ui.querySelector('.hud-mid') ?? ui).append(strip);
+  (ui.querySelector('.hud-notes') ?? ui).append(strip);
   let known = new Set<string>();
   let timer: ReturnType<typeof setInterval> | null = null;
 
@@ -41,12 +41,11 @@ export function initEvents() {
     const xmas = christmas.isActive();
     const nullOn = nullbiome.isOpen();
     strip.replaceChildren(...(nullOn ? [nullChip()] : []), ...(xmas ? [
-      h('div', { class: 'event-chip xmas', title: 'x1.5 XP and more snow' }, icon('tree', 16), h('strong', {}, XMAS.name), h('span', { class: 'event-left' }, christmas.countdown(christmas.msLeft()))),
-      h('div', { class: 'event-chip xmas-xp', title: 'Christmas XP boost' }, h('strong', {}, `x${XMAS.xpMult} XP`)),
+      h('div', { class: 'event-chip xmas', 'data-name': XMAS.name, 'data-tip': 'x1.5 XP and more snow' }, icon('tree', 16), h('strong', { class: 'chip-long' }, XMAS.name), h('span', { class: 'event-left' }, christmas.countdown(christmas.msLeft())), h('strong', { class: 'chip-long' }, `x${XMAS.xpMult} XP`)),
     ] : []), ...list.map((e) => {
       const def = eventById[e.id];
-      return h('div', { class: `event-chip tier-${def.tier}`, title: def.text }, eventIcon(def.icon), h('strong', {}, def.name), h('span', { class: 'event-left' }, formatLeft(e.endsAt - Date.now())));
-    }), ...(forced ? [h('div', { class: 'event-chip tier-normal', title: 'Set by Itz' }, h('strong', {}, [forced.season, forced.night == null ? null : forced.night ? 'night' : 'day', forced.weather].filter(Boolean).join(' · ')))] : []));
+      return h('div', { class: `event-chip tier-${def.tier}`, 'data-name': def.name, 'data-tip': def.text }, eventIcon(def.icon), h('strong', { class: 'chip-long' }, def.name), h('span', { class: 'event-left' }, formatLeft(e.endsAt - Date.now())));
+    }), ...(forced ? [h('div', { class: 'event-chip tier-normal forced', title: 'Set by Itz' }, h('strong', {}, [forced.season, forced.night == null ? null : forced.night ? 'night' : 'day', forced.weather].filter(Boolean).join(' · ')))] : []));
     strip.hidden = !list.length && !forced && !xmas && !nullOn;
     if (strip.hidden && timer) { clearInterval(timer); timer = null; }
   };

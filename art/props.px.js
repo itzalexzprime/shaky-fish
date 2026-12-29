@@ -65,6 +65,6 @@ sprite("trader", { outline: "k" }, `
 4444444444344444444
 4441444444444444444
 4444444444444414444`)
-// snow lying on a button: tiles sideways
-sprite("snowcap", { w: 40, h: 9 }, (c) => { for (let x = 0; x < 40; x++) { const up = x > 5 && x < 17 ? 1 : x > 23 && x < 34 ? 1 : 0; c.vline(x, 2 - up, 3 + up, "w"); c.px(x, 5, "s") }
-  for (const [x, l, n] of [[1, 2, 3], [9, 3, 2], [18, 1, 3], [26, 3, 3], [35, 2, 2]]) { c.rect(x, 4, n, l, "w"); c.hline(x, 4 + l, n, "s") } })
+// snow lying on a button. One long strip, because Safari blurs a picture that repeats
+sprite("snowcap", { w: 120, h: 9 }, (c) => { for (let o = 0; o < 120; o += 40) { for (let x = 0; x < 40; x++) { const up = x > 5 && x < 17 ? 1 : x > 23 && x < 34 ? 1 : 0; c.vline(o + x, 2 - up, 3 + up, "w"); c.px(o + x, 5, "s") }
+  for (const [x, l, n] of [[1, 2, 3], [9, 3, 2], [18, 1, 3], [26, 3, 3], [35, 2, 2]]) { c.rect(o + x, 4, n, l, "w"); c.hline(o + x, 4 + l, n, "s") } } })
