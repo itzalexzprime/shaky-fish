@@ -61,6 +61,7 @@ strong { font-weight: 400; }
 .snowcap { display: none; position: absolute; left: -3px; right: -3px; top: -9px; height: 27px; background: url('./art/px/snowcap.png') 0 0 / 360px 27px no-repeat; image-rendering: pixelated; pointer-events: none; }
 .snowy .snowcap { display: block; }
 .snowy .hud-bottom .dock::before, .snowy .cast::before, .snowy .shop-btn::before { content: none; }
+.boat-nav { display: none; }
 .place-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; }
 .place-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px 6px 8px; border: 0; background: var(--page); color: var(--ink); font: 13px/16px var(--head); cursor: pointer; box-shadow: var(--box), inset 0 -3px var(--edge); }
 .place-btn[hidden] { display: none; }
@@ -197,8 +198,10 @@ h3.section { font: 16px/22px var(--head); }
 /* With the browser's own bars a phone leaves less than 300 px of height: one row of buttons, and one spot for messages (under the plate). */
 @media (max-height: 400px) {
   .place-btns { flex-flow: row nowrap; justify-content: flex-end; gap: 12px; }
-  .place-btns:has(.wish-btn:not([hidden]) ~ .place-btn:not([hidden]) ~ .place-btn:not([hidden])) .place-btn:not(.wish-btn) { font-size: 0; gap: 0; padding: 4px 8px 6px; }
   .ticker, #ui:not(:has(.modal)) .toast { top: calc(84px + var(--safe-t)); bottom: auto; right: auto; left: calc(12px + var(--safe-l)); max-width: min(40vw, calc(100vw - 372px)); }
   #ui:has(.toast) .ticker { visibility: hidden; }
 }
 @media (max-width: 700px) { .conditions:has(.event-slot:not([hidden])) .seg:nth-child(2), .conditions:has(.event-slot:not([hidden])) .seg:nth-child(3) .seg-left { display: none; } }
+@media (max-height: 520px) { .boat-nav:not([hidden]) { display: flex; } .place-btn.wish-btn, .place-btn.boat-btn { display: none; } }
+@media (max-height: 520px) and (max-width: 700px) { .nav { gap: 9px; } .nav-btn { width: 72px !important; } }
+@media (max-height: 520px) and (max-width: 600px) { .nav-btn { width: 68px !important; } }

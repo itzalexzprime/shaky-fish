@@ -87,13 +87,16 @@ export function initHud() {
   const friendsBtn = navBtn('friends', 'Friends', () => openMenu(viewDot('trades') && !viewDot('friends') ? 'trades' : 'friends'));
   const flagFriends = () => friendsBtn.classList.toggle('alert', ['friends', 'trades', 'tournament'].some(viewDot));
   bus.on('friends', flagFriends); bus.on('tournament', flagFriends);
-  const nav = h('div', { class: 'nav' }, navBtn('bag', 'Bag', () => openMenu('bag')), mapBtn, castBtn, friendsBtn, eventsBtn);
 
   // buttons that belong to where you are: a shop, the boat, a wish
   const shopBtn = h('button', { class: 'place-btn', hidden: true, onclick: openFrostShop }, icon('gift', 32), "Santa's Shop");
   const nullShopBtn = h('button', { class: 'place-btn null-shop-btn', hidden: true, onclick: openNullShop }, icon('magic', 32), 'The Trader');
   const boatLabel = h('span', {}, 'Row out');
-  const boatBtn = h('button', { class: 'place-btn', hidden: true, onclick: () => { const r = setZone(store.get().zone === 'far' ? 'near' : 'far'); if (!r.ok) toast(r.reason); } }, icon('boat', 32), boatLabel);
+  const row = () => { const r = setZone(store.get().zone === 'far' ? 'near' : 'far'); if (!r.ok) toast(r.reason); };
+  const boatBtn = h('button', { class: 'place-btn boat-btn', hidden: true, onclick: row }, icon('boat', 32), boatLabel);
+  // phones have no room over the water: there the boat stands next to Events, and the wish is only inside Events
+  const boatNav = navBtn('boat', 'Row out', row, 'boat-nav');
+  const nav = h('div', { class: 'nav' }, navBtn('bag', 'Bag', () => openMenu('bag')), mapBtn, castBtn, friendsBtn, eventsBtn, boatNav);
   const wishBtn = h('button', { class: 'place-btn wish-btn', hidden: true, onclick: () => openMenu('wish') }, icon('gift', 32), 'Make a wish');
   const bottom = h('div', { class: 'hud-bottom' }, h('div', { class: 'place-btns' }, wishBtn, shopBtn, nullShopBtn, boatBtn), nav);
 
@@ -154,7 +157,8 @@ export function initHud() {
   let lastMoney = store.get().money;
   const paint = (s: Save) => {
     setText(levelBadge, `Level ${s.level}`);
-    boatBtn.hidden = !s.boat;
+    boatBtn.hidden = boatNav.hidden = !s.boat;
+    setText(boatNav.lastElementChild as HTMLElement, s.zone === 'far' ? 'To shore' : 'Row out');
     setText(boatLabel, s.zone === 'far' ? 'Back to shore' : 'Row out');
     setText(rodName, currentRod().name);
     const bait = s.activeBait ? baitById[s.activeBait] : null;

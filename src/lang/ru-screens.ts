@@ -258,6 +258,7 @@ export default {
   'Make a wish': 'Загадать желание',
   'Level {}': 'Уровень {0}',
   'Back to shore': 'К берегу',
+  'To shore': 'К берегу',
   '{}: {} left': '{0}: осталось {1}',
   'Streak {}': 'Серия {0}',
   'Baits are now in the Rods tab': 'Наживка теперь во вкладке «Удочки»',
