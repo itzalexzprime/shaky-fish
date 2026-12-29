@@ -83,5 +83,4 @@ export function mergeFx(ids) {
 }
 
 // ---- gifts (the panel builds them, the Worker checks them, the game applies them) ----
-export const GIFT_KINDS = ['money', 'xp', 'rod', 'fish', 'relic', 'enchant'];
 export const GIFT_LIMITS = { money: 1e12, xp: 1e9, relicCount: 100 };

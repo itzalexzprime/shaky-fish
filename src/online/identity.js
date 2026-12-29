@@ -32,7 +32,6 @@ export const getIdentity = () => identity;
 export const friendCode = () => (identity?.publicId ? formatCode(identity.publicId) : null);
 export const hasName = () => !!identity?.name;
 export const isRegistered = () => !!identity?.registered && !!identity?.name;
-export const onIdentity = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
 export function setLocalName(name, registered) {
   identity = { ...identity, name, registered };

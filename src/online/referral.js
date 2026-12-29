@@ -32,7 +32,6 @@ export const clearRef = () => put(KEY, null);
 export const pendingCard = () => { try { const c = JSON.parse(get(CARD)); return parseCode(c?.id) ? c : null; } catch { return null; } };
 export const clearCard = () => put(CARD, null);
 export const rememberLinkCode = (code) => { if (LINK_CODE_RE.test(code ?? '')) put(CODE, code); };
-export const forgetLinkCode = () => put(CODE, null);
 
 export function inviteLink() {
   const id = getIdentity()?.publicId;

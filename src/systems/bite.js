@@ -4,7 +4,6 @@ import { fx } from './adminState.js';
 // How long the line sits in the water before something bites, in seconds.
 // A whole cast takes about 1.9 s more than this (the throw and the "!" pause), so with the numbers in
 // balance.bite the time from pressing Cast to the first minigame lands between about 4 and 7 seconds.
-export const CAST_OVERHEAD_SECONDS = 1.92;
 
 export function biteWait(rod, bait = null, rng = Math.random) {
   if (rod.effects?.instantBite) return 0.15;

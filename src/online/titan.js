@@ -55,7 +55,6 @@ net.onAfterPoll(() => loadMe());
 
 // ---- the fight ----
 export const bossNow = () => net.getWorld()?.boss ?? null;
-export const wakeNow = () => net.getWorld()?.wake ?? null;
 
 export async function fetchBoss() {
   const r = await request('GET', '/api/boss', { auth: false });

@@ -44,7 +44,6 @@ export const currentRod = () => {
   return chaos ? chaosRod(rod, chaos) : rod;
 };
 export const typesCaught = (state = store.get()) => Object.keys(state.book).length;
-export const fishOf = (id) => fishById[id];
 
 export const xpForNext = modelXpForNext; // the HUD bar still reads it from here
 

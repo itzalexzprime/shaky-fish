@@ -25,4 +25,3 @@ export function mix(a, b, t) {
 }
 
 export const FONT_HEAD = 'Monocraft, monospace';
-export const FONT_BODY = FONT_HEAD;

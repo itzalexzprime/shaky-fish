@@ -14,7 +14,6 @@ export function chestMoney(level) {
   return Math.round(n / digits) * digits;
 }
 
-export const lastChest = (level) => Math.floor(level / CHEST.every) * CHEST.every;
 
 function pickRelic(rng) {
   const total = CHEST.relics.reduce((n, [, w]) => n + w, 0);

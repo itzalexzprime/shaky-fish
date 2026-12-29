@@ -54,5 +54,4 @@ export const skins = [
   { id: 'third', name: 'Bronze', shaft: 0xb87333, tip: 0xf3c08a, particles: [0xf3c08a, 0xd9985a], kind: 'rise', prize: 'Weekly tournament, 3rd place' },
 ];
 
-export const achievementById = Object.fromEntries(achievements.map((a) => [a.id, a]));
 export const skinById = Object.fromEntries(skins.map((s) => [s.id, s]));
