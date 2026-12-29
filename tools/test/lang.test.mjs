@@ -3,14 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.localStorage = { getItem: () => 'ru', setItem() {}, removeItem() {} };
-const { tr, plural, setLang, known } = await import('../../src/systems/lang.js');
-const { ru } = await import('../../src/lang/ru.js');
-const { fish } = await import('../../src/data/fish.js');
-const { rods } = await import('../../src/data/rods.js');
-const { mutations } = await import('../../src/data/mutations.js');
-const { displayName } = await import('../../src/systems/roll.js');
+const { tr, plural, setLang, known } = await import('../../src/systems/lang.ts');
+const { ru } = await import('../../src/lang/ru.ts');
+const { fish } = await import('../../src/data/fish.ts');
+const { rods } = await import('../../src/data/rods.ts');
+const { mutations } = await import('../../src/data/mutations.ts');
+const { displayName } = await import('../../src/systems/roll.ts');
 const { found } = await import('../../tools/lang/extract.mjs');
-const { KNOWN_TITLES } = await import('../../shared/titles.js');
+const { KNOWN_TITLES } = await import('../../shared/titles.ts');
 
 test('Russian plurals', () => {
   assert.deepEqual([0, 1, 2, 5, 11, 12, 14, 21, 22, 25, 101, 111, 1.5].map((n) => plural(n, 'рыба', 'рыбы', 'рыб')), ['рыб', 'рыба', 'рыбы', 'рыб', 'рыб', 'рыб', 'рыб', 'рыба', 'рыбы', 'рыб', 'рыба', 'рыб', 'рыбы']);

@@ -2,10 +2,10 @@
 // Friends and trades against the real Worker code. Needs a local Worker with ALLOW_TEST_HOOKS=true (see friends-server.test.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomKey, publicIdFromKey, formatCode } from '../../shared/names.js';
-import { fishById } from '../../src/data/fish.js';
-import { priceOf } from '../../src/systems/roll.js';
-import { TRADE, fairness, matchesWant, checkFish } from '../../shared/trades.js';
+import { randomKey, publicIdFromKey, formatCode } from '../../shared/names.ts';
+import { fishById } from '../../src/data/fish.ts';
+import { priceOf } from '../../src/systems/roll.ts';
+import { TRADE, fairness, matchesWant, checkFish } from '../../shared/trades.ts';
 
 const BASE = process.env.SERVER_URL ?? 'http://127.0.0.1:8788';
 const up = await fetch(`${BASE}/api/health`).then((r) => r.ok).catch(() => false);

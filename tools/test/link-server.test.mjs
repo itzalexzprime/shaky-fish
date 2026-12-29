@@ -2,8 +2,8 @@
 // Connecting a device and sharing a save on the real Worker. Needs: cd server && npx wrangler dev --port 8788 (or set SERVER_URL)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomKey } from '../../shared/names.js';
-import { CLOUD } from '../../shared/link.js';
+import { randomKey } from '../../shared/names.ts';
+import { CLOUD } from '../../shared/link.ts';
 
 const BASE = process.env.SERVER_URL ?? 'http://127.0.0.1:8788';
 const up = await fetch(`${BASE}/api/health`).then((r) => r.ok).catch(() => false);

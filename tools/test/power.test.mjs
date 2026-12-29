@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-const { settings } = await import('../../src/systems/settings.js');
-const power = await import('../../src/systems/power.js');
+const { settings } = await import('../../src/systems/settings.ts');
+const power = await import('../../src/systems/power.ts');
 
 test('Battery Saver is off by default, and then nothing is lowered', () => {
   assert.equal(settings.get().batterySaver, false);

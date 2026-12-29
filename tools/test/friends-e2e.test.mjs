@@ -3,7 +3,7 @@
 //   cd server && npx wrangler dev --port 8788
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomKey, publicIdFromKey, formatCode } from '../../shared/names.js';
+import { randomKey, publicIdFromKey, formatCode } from '../../shared/names.ts';
 
 const BASE = process.env.SERVER_URL ?? 'http://127.0.0.1:8788';
 const up = await fetch(`${BASE}/api/health`).then((r) => r.ok).catch(() => false);
@@ -20,14 +20,14 @@ const raw = async (method, path, { key, ip, body } = {}) => {
     return { status: res.status, data };
   }
 };
-const net = await import('../../src/online/net.js');
-const friendship = await import('../../src/online/friendship.js');
-await import('../../src/online/gifts.js');
-const { store } = await import('../../src/systems/store.js');
-const A = await import('../../src/systems/actions.js');
-const { bus } = await import('../../src/systems/bus.js');
-const { getIdentity } = await import('../../src/online/identity.js');
-const { rods } = await import('../../src/data/rods.js');
+const net = await import('../../src/online/net.ts');
+const friendship = await import('../../src/online/friendship.ts');
+await import('../../src/online/gifts.ts');
+const { store } = await import('../../src/systems/store.ts');
+const A = await import('../../src/systems/actions.ts');
+const { bus } = await import('../../src/systems/bus.ts');
+const { getIdentity } = await import('../../src/online/identity.ts');
+const { rods } = await import('../../src/data/rods.ts');
 test.after(() => setTimeout(() => process.exit(0), 50));
 
 const events = [];

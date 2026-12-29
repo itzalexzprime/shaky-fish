@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-(await import('../../src/systems/nyclock.js')).forceBoost(false); // these numbers are for an ordinary day, not the New Year boost
-const { store } = await import('../../src/systems/store.js');
-const M = await import('../../src/systems/mastery.js');
-const { MASTERY } = await import('../../src/data/mastery.js');
-const { rodById } = await import('../../src/data/rods.js');
+(await import('../../src/systems/nyclock.ts')).forceBoost(false); // these numbers are for an ordinary day, not the New Year boost
+const { store } = await import('../../src/systems/store.ts');
+const M = await import('../../src/systems/mastery.ts');
+const { MASTERY } = await import('../../src/data/mastery.ts');
+const { rodById } = await import('../../src/data/rods.ts');
 
 // a small seeded random generator so every run is the same
 const seeded = (seed) => () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -197,11 +197,11 @@ test('odd entries in the save do not crash: a broken entry is rebuilt on the nex
 });
 
 // ---------------- Task 3: wiring into rolls, rod stats, XP and the reel ----------------
-const A = await import('../../src/systems/actions.js');
-const { rollSize } = await import('../../src/systems/roll.js');
-const { rodContext } = await import('../../src/systems/rodEffects.js');
-const { makeReelParams } = await import('../../src/systems/reelSim.js');
-const { fishById } = await import('../../src/data/fish.js');
+const A = await import('../../src/systems/actions.ts');
+const { rollSize } = await import('../../src/systems/roll.ts');
+const { rodContext } = await import('../../src/systems/rodEffects.ts');
+const { makeReelParams } = await import('../../src/systems/reelSim.ts');
+const { fishById } = await import('../../src/data/fish.ts');
 const clear = { night: false, weather: 'clear', season: 'summer', event: null };
 const masteredReef = (extra = {}) => ({ ...rodById('reef'), effects: { ...rodById('reef').effects, mastered: true, ...extra } });
 
@@ -282,7 +282,7 @@ test('switching rods in the game resets the streak', () => {
 });
 
 // ---------------- Task 4: the Null Rod swap ----------------
-const { makeReelState, makeReelParams: reelParams, swapReel } = await import('../../src/systems/reelSim.js');
+const { makeReelState, makeReelParams: reelParams, swapReel } = await import('../../src/systems/reelSim.ts');
 const swapCtx = { luck: 100, location: 'shore', zone: 'near', conditions: { night: false, weather: 'clear', season: 'summer', event: null }, revealHidden: false, rareBoost: 1, exoticBoost: 1 };
 
 test('swap: the new fish is never a lower tier and never the same fish', () => {
@@ -314,7 +314,7 @@ test('swap: progress drops to at most 30%, a short calm starts, and the new fish
 });
 
 // ---------------- Task 5: words and the golden skin ----------------
-const { buffText } = await import('../../src/data/mastery.js');
+const { buffText } = await import('../../src/data/mastery.ts');
 
 test('buff text reads plainly for every kind', () => {
   assert.equal(buffText({ kind: 'luck', mul: 1.62 }), 'Luck +62%');

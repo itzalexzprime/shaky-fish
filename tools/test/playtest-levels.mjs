@@ -2,14 +2,14 @@
 //   node tools/test/playtest-levels.mjs [maxLevel]
 const store0 = new Map();
 globalThis.localStorage = { getItem: (k) => store0.get(k) ?? null, setItem: (k, v) => store0.set(k, String(v)), removeItem: (k) => store0.delete(k) };
-const A = await import('../../src/systems/actions.js');
-const { store } = await import('../../src/systems/store.js');
-const R = await import('../../src/systems/roll.js');
-const { conditions } = await import('../../src/systems/world.js');
-const { rodContext } = await import('../../src/systems/rodEffects.js');
-const { quests } = await import('../../src/data/quests.js');
-const { rods } = await import('../../src/data/rods.js');
-const { bus } = await import('../../src/systems/bus.js');
+const A = await import('../../src/systems/actions.ts');
+const { store } = await import('../../src/systems/store.ts');
+const R = await import('../../src/systems/roll.ts');
+const { conditions } = await import('../../src/systems/world.ts');
+const { rodContext } = await import('../../src/systems/rodEffects.ts');
+const { quests } = await import('../../src/data/quests.ts');
+const { rods } = await import('../../src/data/rods.ts');
+const { bus } = await import('../../src/systems/bus.ts');
 
 const goal = Number(process.argv[2] ?? 30);
 store.reset();

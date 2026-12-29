@@ -1,7 +1,7 @@
 // node --test tools/test/names.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateName, nameSkeleton } from '../../shared/names.js';
+import { validateName, nameSkeleton } from '../../shared/names.ts';
 const ok = (n) => validateName(n).ok;
 
 test('Russian and English names are both fine', () => {

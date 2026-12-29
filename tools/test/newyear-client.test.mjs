@@ -13,12 +13,12 @@ globalThis.fetch = async (url, opts) => {
   return { ok: reply.status === 200, status: reply.status, headers: new Map(), json: async () => reply.body };
 };
 
-const { NEWYEAR } = await import('../../shared/newyear.js');
-const { store } = await import('../../src/systems/store.js');
-const { checkState } = await import('../../src/systems/integrity.js');
-const ny = await import('../../src/online/newyear.js');
-const { rodById } = await import('../../src/data/rods.js');
-const { equipRod, currentRod } = await import('../../src/systems/actions.js');
+const { NEWYEAR } = await import('../../shared/newyear.ts');
+const { store } = await import('../../src/systems/store.ts');
+const { checkState } = await import('../../src/systems/integrity.ts');
+const ny = await import('../../src/online/newyear.ts');
+const { rodById } = await import('../../src/data/rods.ts');
+const { equipRod, currentRod } = await import('../../src/systems/actions.ts');
 
 const PRICE = rodById('mrfish').price;
 const reset = (patch = {}) => { store.reset(); store.set(patch); asked.length = 0; };

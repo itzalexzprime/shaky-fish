@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { LINK, newLinkCode, parseLink, formatLinkCode } from '../../shared/link.js';
-import { initLinks, createLink, claimLink, finishLink, linkStatus, cancelLink } from '../../server/src/link-store.js';
+import { LINK, newLinkCode, parseLink, formatLinkCode } from '../../shared/link.ts';
+import { initLinks, createLink, claimLink, finishLink, linkStatus, cancelLink } from '../../server/src/link-store.ts';
 
 // The same shape as a Durable Object's storage.sql
 const fakeSql = () => {

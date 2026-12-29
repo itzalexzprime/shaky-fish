@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-const { store, defaults, migrate } = await import('../../src/systems/store.js');
-const { checkState } = await import('../../src/systems/integrity.js');
-const { fishById } = await import('../../src/data/fish.js');
-const { rodById } = await import('../../src/data/rods.js');
-const S = await import('../../src/systems/surprises.js');
-const { recordCatch } = await import('../../src/systems/actions.js');
-const { openChests } = await import('../../src/systems/chests.js');
-const { totalXp } = await import('../../src/systems/xp.js');
+const { store, defaults, migrate } = await import('../../src/systems/store.ts');
+const { checkState } = await import('../../src/systems/integrity.ts');
+const { fishById } = await import('../../src/data/fish.ts');
+const { rodById } = await import('../../src/data/rods.ts');
+const S = await import('../../src/systems/surprises.ts');
+const { recordCatch } = await import('../../src/systems/actions.ts');
+const { openChests } = await import('../../src/systems/chests.ts');
+const { totalXp } = await import('../../src/systems/xp.ts');
 
 const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
 const fresh = () => store.set({ ...defaults() });

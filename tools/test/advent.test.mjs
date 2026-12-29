@@ -5,16 +5,16 @@ import assert from 'node:assert/strict';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-const { store } = await import('../../src/systems/store.js');
-const christmas = await import('../../src/systems/christmas.js');
-const Q = await import('../../src/systems/advent.js');
-const A = await import('../../src/systems/actions.js');
-const { checkState } = await import('../../src/systems/integrity.js');
-const { validateProfile } = await import('../../shared/validate.js');
-const { DOORS, REWARDS, hasOpened, claimable } = await import('../../shared/advent.js');
-const { fishById } = await import('../../src/data/fish.js');
-const { rods } = await import('../../src/data/rods.js');
-const { DAY_MS } = await import('../../shared/christmas.js');
+const { store } = await import('../../src/systems/store.ts');
+const christmas = await import('../../src/systems/christmas.ts');
+const Q = await import('../../src/systems/advent.ts');
+const A = await import('../../src/systems/actions.ts');
+const { checkState } = await import('../../src/systems/integrity.ts');
+const { validateProfile } = await import('../../shared/validate.ts');
+const { DOORS, REWARDS, hasOpened, claimable } = await import('../../shared/advent.ts');
+const { fishById } = await import('../../src/data/fish.ts');
+const { rods } = await import('../../src/data/rods.ts');
+const { DAY_MS } = await import('../../shared/christmas.ts');
 
 // a run whose newest open door is `day`
 const startRun = (day = 1, over = {}) => {

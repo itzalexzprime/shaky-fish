@@ -49,7 +49,7 @@ export { found };
 
 if (process.argv[1]?.endsWith('extract.mjs')) {
   globalThis.localStorage = { getItem: () => 'ru', setItem() {} };
-  const { known } = await import('../../src/systems/lang.js');
+  const { known } = await import('../../src/systems/lang.ts');
   const all = process.argv.includes('--all');
   for (const [t, f] of found) if (all || !known(t.replaceAll('{}', '7'))) console.log(`${f}\t${JSON.stringify(t)}`);
 }

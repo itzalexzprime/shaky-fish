@@ -3,12 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { randomKey, publicIdFromKey, formatCode } from '../../shared/names.js';
-import { BANNER, BANNER_CHARS, BANNER_PALETTE, BANNER_SCENES } from '../../shared/banner.js';
-import { validateProfile } from '../../shared/validate.js';
-import { readVerdict, toPng, checkBanner } from '../../server/src/banner-check.js';
-import { KNOWN_TITLES } from '../../shared/titles.js';
-import { titleName } from '../../shared/title-names.js';
+import { randomKey, publicIdFromKey, formatCode } from '../../shared/names.ts';
+import { BANNER, BANNER_CHARS, BANNER_PALETTE, BANNER_SCENES } from '../../shared/banner.ts';
+import { validateProfile } from '../../shared/validate.ts';
+import { readVerdict, toPng, checkBanner } from '../../server/src/banner-check.ts';
+import { KNOWN_TITLES } from '../../shared/titles.ts';
+import { titleName } from '../../shared/title-names.ts';
 
 const BASE = process.env.SERVER_URL ?? 'http://127.0.0.1:8788';
 const up = await fetch(`${BASE}/api/health`).then((r) => r.ok).catch(() => false);

@@ -16,12 +16,12 @@ mem.set('shakyfish.server', BASE);
 
 const admin = (path, body) => fetch(BASE + path, { method: body ? 'POST' : 'GET', headers: { 'x-admin-key': KEY, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const net = await import('../../src/online/net.js');
-const claims = await import('../../src/online/advent.js');
-const Q = await import('../../src/systems/advent.js');
-const christmas = await import('../../src/systems/christmas.js');
-const { store } = await import('../../src/systems/store.js');
-const { checkState } = await import('../../src/systems/integrity.js');
+const net = await import('../../src/online/net.ts');
+const claims = await import('../../src/online/advent.ts');
+const Q = await import('../../src/systems/advent.ts');
+const christmas = await import('../../src/systems/christmas.ts');
+const { store } = await import('../../src/systems/store.ts');
+const { checkState } = await import('../../src/systems/integrity.ts');
 test.after(() => setTimeout(() => process.exit(0), 50));
 
 const poll = async () => { await sleep(3300); await net.poll(); }; // the public state is cached for 3 seconds

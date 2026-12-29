@@ -5,21 +5,21 @@ import assert from 'node:assert/strict';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-(await import('../../src/systems/nyclock.js')).forceBoost(false); // these numbers are for an ordinary day, not the New Year boost
-const { applyAdminState, fx, activeEvents } = await import('../../src/systems/adminState.js');
-const { EVENTS, mergeFx } = await import('../../shared/events.js');
-const A = await import('../../src/systems/actions.js');
-const R = await import('../../src/systems/roll.js');
-const { rodContext } = await import('../../src/systems/rodEffects.js');
-const { biteWait } = await import('../../src/systems/bite.js');
-const { makeReelParams } = await import('../../src/systems/reelSim.js');
-const { rollRelicDrops } = await import('../../src/systems/magic.js');
-const { rollSecret } = await import('../../src/systems/secret.js');
-const { conditions } = await import('../../src/systems/world.js');
-const { store } = await import('../../src/systems/store.js');
-const { rods } = await import('../../src/data/rods.js');
-const { fishById } = await import('../../src/data/fish.js');
-const { locationById } = await import('../../src/data/locations.js');
+(await import('../../src/systems/nyclock.ts')).forceBoost(false); // these numbers are for an ordinary day, not the New Year boost
+const { applyAdminState, fx, activeEvents } = await import('../../src/systems/adminState.ts');
+const { EVENTS, mergeFx } = await import('../../shared/events.ts');
+const A = await import('../../src/systems/actions.ts');
+const R = await import('../../src/systems/roll.ts');
+const { rodContext } = await import('../../src/systems/rodEffects.ts');
+const { biteWait } = await import('../../src/systems/bite.ts');
+const { makeReelParams } = await import('../../src/systems/reelSim.ts');
+const { rollRelicDrops } = await import('../../src/systems/magic.ts');
+const { rollSecret } = await import('../../src/systems/secret.ts');
+const { conditions } = await import('../../src/systems/world.ts');
+const { store } = await import('../../src/systems/store.ts');
+const { rods } = await import('../../src/data/rods.ts');
+const { fishById } = await import('../../src/data/fish.ts');
+const { locationById } = await import('../../src/data/locations.ts');
 
 const rod = (id) => rods.find((r) => r.id === id);
 const day = { night: false, weather: 'clear', season: 'summer', event: null };
@@ -218,7 +218,7 @@ test('the admin can force the season, day or night and weather (Rainbow in any s
 });
 
 test('a save that received every kind of gift still passes the fair-play checks', async () => {
-  const { checkState } = await import('../../src/systems/integrity.js');
+  const { checkState } = await import('../../src/systems/integrity.ts');
   store.reset();
   for (let i = 0; i < 25; i++) { A.recordCatch(fishById.cod, rod('rusty')); A.sellAll(); }
   const before = store.get();

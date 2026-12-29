@@ -6,15 +6,15 @@ import assert from 'node:assert/strict';
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 
-const { store, migrate, SAVE_VERSION, defaults } = await import('../../src/systems/store.js');
-const { checkState } = await import('../../src/systems/integrity.js');
-const nb = await import('../../src/systems/nullbiome.js');
-const A = await import('../../src/systems/actions.js');
-const { fishById } = await import('../../src/data/fish.js');
-const { rods, rodById } = await import('../../src/data/rods.js');
-const { baits } = await import('../../src/data/bait.js');
-const { locationById } = await import('../../src/data/locations.js');
-const { NULLB, nullValue } = await import('../../shared/null.js');
+const { store, migrate, SAVE_VERSION, defaults } = await import('../../src/systems/store.ts');
+const { checkState } = await import('../../src/systems/integrity.ts');
+const nb = await import('../../src/systems/nullbiome.ts');
+const A = await import('../../src/systems/actions.ts');
+const { fishById } = await import('../../src/data/fish.ts');
+const { rods, rodById } = await import('../../src/data/rods.ts');
+const { baits } = await import('../../src/data/bait.ts');
+const { locationById } = await import('../../src/data/locations.ts');
+const { NULLB, nullValue } = await import('../../shared/null.ts');
 
 const MIN = 60000;
 const live = (over = {}) => ({ runId: 'n1', startTime: Date.now() - MIN, endTime: Date.now() + 60 * MIN, active: true, ...over });

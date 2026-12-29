@@ -2,19 +2,19 @@
 // prints minutes to reach levels, XP per minute, and a table of every rod (price, gate, when each is reached).
 //   node tools/sim/sim.mjs --model before|after [--seeds 5] [--out tools/sim/out/before.json]
 import fs from 'node:fs';
-import { balance } from '../../src/data/balance.js';
-import { rods, rodGate } from '../../src/data/rods.js';
-import { boats } from '../../src/data/boats.js';
-import { quests } from '../../src/data/quests.js';
-import { achievements } from '../../src/data/achievements.js';
-import { fishById } from '../../src/data/fish.js';
-import { locationById } from '../../src/data/locations.js';
-import { pickFish, rollSize, rollMutations, priceOf } from '../../src/systems/roll.js';
-import { rodContext } from '../../src/systems/rodEffects.js';
-import { biteWait } from '../../src/systems/bite.js';
-import { conditionsAt } from '../../src/systems/world.js';
+import { balance } from '../../src/data/balance.ts';
+import { rods, rodGate } from '../../src/data/rods.ts';
+import { boats } from '../../src/data/boats.ts';
+import { quests } from '../../src/data/quests.ts';
+import { achievements } from '../../src/data/achievements.ts';
+import { fishById } from '../../src/data/fish.ts';
+import { locationById } from '../../src/data/locations.ts';
+import { pickFish, rollSize, rollMutations, priceOf } from '../../src/systems/roll.ts';
+import { rodContext } from '../../src/systems/rodEffects.ts';
+import { biteWait } from '../../src/systems/bite.ts';
+import { conditionsAt } from '../../src/systems/world.ts';
 import { PLAYER as P } from './player-model.js';
-import { forceBoost } from '../../src/systems/nyclock.js';
+import { forceBoost } from '../../src/systems/nyclock.ts';
 
 forceBoost(false); // the simulator measures an ordinary day
 
@@ -35,7 +35,7 @@ const legacy = {
 };
 async function loadModel() {
   if (MODEL === 'before') return legacy;
-  return (await import('../../src/systems/xp.js')).xpModel;
+  return (await import('../../src/systems/xp.ts')).xpModel;
 }
 
 function rng32(seed) {

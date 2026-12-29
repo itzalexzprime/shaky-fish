@@ -2,7 +2,7 @@
 // The NULL biome rules that the game and the server share. Pure: no server needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NULLB, rollNullStart, rollNullMinutes, nullValue, closingSoon, cleanNullMinutes } from '../../shared/null.js';
+import { NULLB, rollNullStart, rollNullMinutes, nullValue, closingSoon, cleanNullMinutes } from '../../shared/null.ts';
 
 const MIN = 60000;
 

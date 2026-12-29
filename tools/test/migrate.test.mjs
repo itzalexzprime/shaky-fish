@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-const { migrate, SAVE_VERSION, defaults } = await import('../../src/systems/store.js');
-const { checkState } = await import('../../src/systems/integrity.js');
+const { migrate, SAVE_VERSION, defaults } = await import('../../src/systems/store.ts');
+const { checkState } = await import('../../src/systems/integrity.ts');
 
 // A save shaped like game v4c (save version 6), with progress in every area.
 const v6 = () => ({

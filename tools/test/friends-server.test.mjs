@@ -3,9 +3,9 @@
 // (server/.dev.vars: ALLOW_TEST_HOOKS=true and FRIEND_GIFT_MIN_INTERVAL_MS=0)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomKey, publicIdFromKey, formatCode } from '../../shared/names.js';
-import { maxPlausibleLevel } from '../../shared/friends.js';
-import { fishById } from '../../src/data/fish.js';
+import { randomKey, publicIdFromKey, formatCode } from '../../shared/names.ts';
+import { maxPlausibleLevel } from '../../shared/friends.ts';
+import { fishById } from '../../src/data/fish.ts';
 
 const BASE = process.env.SERVER_URL ?? 'http://127.0.0.1:8788';
 const up = await fetch(`${BASE}/api/health`).then((r) => r.ok).catch(() => false);

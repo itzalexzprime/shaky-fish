@@ -6,14 +6,14 @@ import assert from 'node:assert/strict';
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 
-const A = await import('../../src/systems/actions.js');
-const R = await import('../../src/systems/roll.js');
-const { conditions } = await import('../../src/systems/world.js');
-const { rodContext } = await import('../../src/systems/rodEffects.js');
-const { quests } = await import('../../src/data/quests.js');
-const { rods } = await import('../../src/data/rods.js');
-const { checkState, signText } = await import('../../src/systems/integrity.js');
-const { store, SAVE_VERSION } = await import('../../src/systems/store.js');
+const A = await import('../../src/systems/actions.ts');
+const R = await import('../../src/systems/roll.ts');
+const { conditions } = await import('../../src/systems/world.ts');
+const { rodContext } = await import('../../src/systems/rodEffects.ts');
+const { quests } = await import('../../src/data/quests.ts');
+const { rods } = await import('../../src/data/rods.ts');
+const { checkState, signText } = await import('../../src/systems/integrity.ts');
+const { store, SAVE_VERSION } = await import('../../src/systems/store.ts');
 let n = 0;
 // loads a fresh copy of the store module from whatever is in localStorage right now (like a page reload)
 const reload = async () => (await import(`../../src/systems/store.js?load=${++n}`)).store;

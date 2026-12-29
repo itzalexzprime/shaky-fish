@@ -9,7 +9,7 @@ globalThis.localStorage = { getItem: (k) => storage.get(k) ?? null, setItem: (k,
 
 const SAVE = 'shakyfish.save.v1';
 const SYNC = 'shakyfish.sync';
-const { signText } = await import('../../src/systems/integrity.js');
+const { signText } = await import('../../src/systems/integrity.ts');
 // The fingerprint exactly as the version 8 game took it.
 const v8Mark = ({ xmas, hints, friendship, flags, ...progress }) => signText(JSON.stringify(progress));
 const v8 = { version: 8, money: 500, xp: 10, level: 2, ownedRods: ['rusty'], rod: 'rusty', friendship: null };
@@ -18,8 +18,8 @@ storage.set(SAVE, v8Text);
 storage.set(`${SAVE}:sig`, signText(v8Text));
 storage.set(SYNC, JSON.stringify({ rev: 3, mark: v8Mark(v8) }));
 
-const { store } = await import('../../src/systems/store.js');
-const cloud = await import('../../src/online/cloud.js');
+const { store } = await import('../../src/systems/store.ts');
+const cloud = await import('../../src/online/cloud.ts');
 
 const record = () => JSON.parse(storage.get(SYNC));
 

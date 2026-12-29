@@ -4,9 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { randomKey, publicIdFromKey, formatCode } from '../../shared/names.js';
-import { EVENTS } from '../../shared/events.js';
-import { CONSOLATION_NOTE } from '../../server/src/admin-state.js';
+import { randomKey, publicIdFromKey, formatCode } from '../../shared/names.ts';
+import { EVENTS } from '../../shared/events.ts';
+import { CONSOLATION_NOTE } from '../../server/src/admin-state.ts';
 const real = (gifts) => gifts.filter((g) => g.note !== CONSOLATION_NOTE); // the 15,000 D thank-you is tested on its own
 
 const BASE = process.env.SERVER_URL ?? 'http://127.0.0.1:8788';

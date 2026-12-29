@@ -6,16 +6,16 @@ import assert from 'node:assert/strict';
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 
-const { NEWYEAR, wishOpen, boostOn, giftOpen, snowOn, wishPrice, checkWish } = await import('../../shared/newyear.js');
-const { rodById, rods } = await import('../../src/data/rods.js');
-const { store, migrate, SAVE_VERSION, defaults } = await import('../../src/systems/store.js');
-const { checkState } = await import('../../src/systems/integrity.js');
-const { forceBoost } = await import('../../src/systems/nyclock.js');
-const { rodContext } = await import('../../src/systems/rodEffects.js');
-const A = await import('../../src/systems/actions.js');
-const { fish, fishById } = await import('../../src/data/fish.js');
-const { biteWait } = await import('../../src/systems/bite.js');
-const { makeReelParams, makeReelState, stepReel, barNow, canDodge, BAR_CAP, FIREWORK } = await import('../../src/systems/reelSim.js');
+const { NEWYEAR, wishOpen, boostOn, giftOpen, snowOn, wishPrice, checkWish } = await import('../../shared/newyear.ts');
+const { rodById, rods } = await import('../../src/data/rods.ts');
+const { store, migrate, SAVE_VERSION, defaults } = await import('../../src/systems/store.ts');
+const { checkState } = await import('../../src/systems/integrity.ts');
+const { forceBoost } = await import('../../src/systems/nyclock.ts');
+const { rodContext } = await import('../../src/systems/rodEffects.ts');
+const A = await import('../../src/systems/actions.ts');
+const { fish, fishById } = await import('../../src/data/fish.ts');
+const { biteWait } = await import('../../src/systems/bite.ts');
+const { makeReelParams, makeReelState, stepReel, barNow, canDodge, BAR_CAP, FIREWORK } = await import('../../src/systems/reelSim.ts');
 
 const msk = (text) => Date.parse(`${text}+03:00`);
 const DAY = { night: false, weather: 'clear', season: 'summer' };

@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { CLOUD } from '../../shared/link.js';
-import { initCloud, openCloud, pushCloud, pullCloud } from '../../server/src/cloud-store.js';
+import { CLOUD } from '../../shared/link.ts';
+import { initCloud, openCloud, pushCloud, pullCloud } from '../../server/src/cloud-store.ts';
 
 const fakeSql = () => {
   const db = new DatabaseSync(':memory:');

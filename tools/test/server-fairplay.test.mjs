@@ -2,7 +2,7 @@
 // Needs the Worker running locally with test hooks:  cd server && npx wrangler dev --port 8787 --var ALLOW_TEST_HOOKS:true
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomKey, publicIdFromKey, formatCode } from '../../shared/names.js';
+import { randomKey, publicIdFromKey, formatCode } from '../../shared/names.ts';
 
 const BASE = process.env.SERVER_URL ?? 'http://127.0.0.1:8787';
 const up = await fetch(`${BASE}/api/health`).then((r) => r.ok).catch(() => false);

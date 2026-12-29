@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-(await import('../../src/systems/nyclock.js')).forceBoost(false); // these numbers are for an ordinary day, not the New Year boost
-const { signText } = await import('../../src/systems/integrity.js');
-const { storageKey } = await import('../../src/systems/storageKey.js');
+(await import('../../src/systems/nyclock.ts')).forceBoost(false); // these numbers are for an ordinary day, not the New Year boost
+const { signText } = await import('../../src/systems/integrity.ts');
+const { storageKey } = await import('../../src/systems/storageKey.ts');
 const KEY = storageKey('shakyfish.save.v1');
 
 // an edited v8 save: the version bump must not turn the signature check off
@@ -15,15 +15,15 @@ const edited = JSON.stringify({ version: 8, money: 999, level: 1, xp: 0, ledger:
 mem.set(KEY, edited);
 mem.set(`${KEY}:sig`, signText('something else'));
 
-const { store, migrate, SAVE_VERSION } = await import('../../src/systems/store.js');
-const christmas = await import('../../src/systems/christmas.js');
-const W = await import('../../src/systems/world.js');
-const A = await import('../../src/systems/actions.js');
-const { catchXp, questXp } = await import('../../src/systems/xp.js');
-const { fishById } = await import('../../src/data/fish.js');
-const { rods } = await import('../../src/data/rods.js');
-const { balance } = await import('../../src/data/balance.js');
-const { XMAS, DAY_MS } = await import('../../shared/christmas.js');
+const { store, migrate, SAVE_VERSION } = await import('../../src/systems/store.ts');
+const christmas = await import('../../src/systems/christmas.ts');
+const W = await import('../../src/systems/world.ts');
+const A = await import('../../src/systems/actions.ts');
+const { catchXp, questXp } = await import('../../src/systems/xp.ts');
+const { fishById } = await import('../../src/data/fish.ts');
+const { rods } = await import('../../src/data/rods.ts');
+const { balance } = await import('../../src/data/balance.ts');
+const { XMAS, DAY_MS } = await import('../../shared/christmas.ts');
 
 const event = (over = {}) => {
   const now = Date.now();
@@ -117,14 +117,14 @@ test('baits: equip, one is used per cast, unequip, and none left', () => {
 });
 
 // ---------------- Frozen Spikes ----------------
-const R = await import('../../src/systems/roll.js');
-const { rodContext } = await import('../../src/systems/rodEffects.js');
-const { makeReelParams, makeReelState, stepReel } = await import('../../src/systems/reelSim.js');
-const { checkState } = await import('../../src/systems/integrity.js');
-const { validateCatch } = await import('../../shared/validate.js');
-const { locationById } = await import('../../src/data/locations.js');
-const { achievements } = await import('../../src/data/achievements.js');
-const { locations } = await import('../../src/data/locations.js');
+const R = await import('../../src/systems/roll.ts');
+const { rodContext } = await import('../../src/systems/rodEffects.ts');
+const { makeReelParams, makeReelState, stepReel } = await import('../../src/systems/reelSim.ts');
+const { checkState } = await import('../../src/systems/integrity.ts');
+const { validateCatch } = await import('../../shared/validate.ts');
+const { locationById } = await import('../../src/data/locations.ts');
+const { achievements } = await import('../../src/data/achievements.ts');
+const { locations } = await import('../../src/data/locations.ts');
 
 const spikes = locationById('spikes');
 const open = () => christmas.sync(event(), Date.now());

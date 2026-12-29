@@ -4,10 +4,10 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { PACE_ANCHORS } from './targets.js';
-import { rods } from '../../src/data/rods.js';
-import { boats } from '../../src/data/boats.js';
-import { enchants } from '../../src/data/enchants.js';
-import { ELEVATOR } from '../../src/systems/magic.js';
+import { rods } from '../../src/data/rods.ts';
+import { boats } from '../../src/data/boats.ts';
+import { enchants } from '../../src/data/enchants.ts';
+import { ELEVATOR } from '../../src/systems/magic.ts';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1]]] : a), []));
 const outFile = fileURLToPath(new URL('./out/report.json', import.meta.url));

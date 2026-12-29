@@ -2,8 +2,8 @@
 //   node tools/sim/set-prices.mjs [--write]      (without --write it only prints what would change)
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { rods } from '../../src/data/rods.js';
-import { boats } from '../../src/data/boats.js';
+import { rods } from '../../src/data/rods.ts';
+import { boats } from '../../src/data/boats.ts';
 import { PRICE_CURVE, JOKE_RODS, FIXED_PRICES, CURVE_FROM_LEVEL } from './targets.js';
 
 const write = process.argv.includes('--write');

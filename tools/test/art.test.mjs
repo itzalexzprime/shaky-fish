@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 
-const { fish } = await import('../../src/data/fish.js');
-const { rods } = await import('../../src/data/rods.js');
+const { fish } = await import('../../src/data/fish.ts');
+const { rods } = await import('../../src/data/rods.ts');
 const read = (name) => ({ atlas: JSON.parse(fs.readFileSync(`src/art/px/${name}.json`, 'utf8')), img: png(fs.readFileSync(`src/art/px/${name}.png`)) });
 
 function png(buf) { // 8-bit RGBA only, which is what the art tool writes

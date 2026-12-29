@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-const A = await import('../../src/systems/actions.js');
-const { store, defaults } = await import('../../src/systems/store.js');
-const { rods } = await import('../../src/data/rods.js');
-const { quests } = await import('../../src/data/quests.js');
-const { achievements } = await import('../../src/data/achievements.js');
-const { checkState } = await import('../../src/systems/integrity.js');
+const A = await import('../../src/systems/actions.ts');
+const { store, defaults } = await import('../../src/systems/store.ts');
+const { rods } = await import('../../src/data/rods.ts');
+const { quests } = await import('../../src/data/quests.ts');
+const { achievements } = await import('../../src/data/achievements.ts');
+const { checkState } = await import('../../src/systems/integrity.ts');
 const rod = rods.find((r) => r.id === 'friendshiprod');
 const stateWith = (patch) => ({ ...defaults(), ...patch });
 const invitedBy = { code: 'ABCD-EFGH-JKLM', name: 'Pat', counted: false, level: 3, minutes: 4 };
@@ -96,7 +96,7 @@ test('an invite link is remembered once, tidied from the address, and never for 
   assert.equal(m.pendingRef(), 'ZZZZZZZZZZZZ', 'the first invite sticks: a second link does not replace it');
   m.clearRef();
   assert.equal(m.pendingRef(), null);
-  const { ensureIdentity } = await import('../../src/online/identity.js');
+  const { ensureIdentity } = await import('../../src/online/identity.ts');
   const id = await ensureIdentity();
   assert.equal(m.inviteLink(), `https://example.test/shaky-fish/?ref=${id.publicId}`);
 });

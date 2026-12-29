@@ -16,14 +16,14 @@ globalThis.localStorage.setItem('shakyfish.server', BASE);
 
 const admin = (path, body) => fetch(BASE + path, { method: body ? 'POST' : 'GET', headers: { 'x-admin-key': KEY, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const net = await import('../../src/online/net.js');
-await import('../../src/online/gifts.js');
-const { bus } = await import('../../src/systems/bus.js');
-const { store } = await import('../../src/systems/store.js');
-const { fx } = await import('../../src/systems/adminState.js');
-const { conditions } = await import('../../src/systems/world.js');
-const { friendCode } = await import('../../src/online/identity.js');
-const { checkState } = await import('../../src/systems/integrity.js');
+const net = await import('../../src/online/net.ts');
+await import('../../src/online/gifts.ts');
+const { bus } = await import('../../src/systems/bus.ts');
+const { store } = await import('../../src/systems/store.ts');
+const { fx } = await import('../../src/systems/adminState.ts');
+const { conditions } = await import('../../src/systems/world.ts');
+const { friendCode } = await import('../../src/online/identity.ts');
+const { checkState } = await import('../../src/systems/integrity.ts');
 test.after(() => setTimeout(() => process.exit(0), 50));
 
 const popups = [], banners = [];

@@ -5,18 +5,18 @@ import assert from 'node:assert/strict';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-(await import('../../src/systems/nyclock.js')).forceBoost(false);
+(await import('../../src/systems/nyclock.ts')).forceBoost(false);
 
-const { store } = await import('../../src/systems/store.js');
-const A = await import('../../src/systems/actions.js');
-const world = await import('../../src/systems/world.js');
+const { store } = await import('../../src/systems/store.ts');
+const A = await import('../../src/systems/actions.ts');
+const world = await import('../../src/systems/world.ts');
 const { atPlace, conditions } = world;
-const { pickFish } = await import('../../src/systems/roll.js');
-const { fishById } = await import('../../src/data/fish.js');
-const { rodById } = await import('../../src/data/rods.js');
-const nb = await import('../../src/systems/nullbiome.js');
-const cloud = await import('../../src/online/cloud.js');
-const { checkState } = await import('../../src/systems/integrity.js');
+const { pickFish } = await import('../../src/systems/roll.ts');
+const { fishById } = await import('../../src/data/fish.ts');
+const { rodById } = await import('../../src/data/rods.ts');
+const nb = await import('../../src/systems/nullbiome.ts');
+const cloud = await import('../../src/online/cloud.ts');
+const { checkState } = await import('../../src/systems/integrity.ts');
 
 const reset = (patch = {}) => { store.reset(); store.set(patch); };
 const DAY = { ms: 0, night: false, weather: 'clear', season: 'summer' };
