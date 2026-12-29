@@ -81,7 +81,7 @@ test('an invite link is remembered once, tidied from the address, and never for 
     mem.clear(); seen.length = 0;
     globalThis.location = { search, href: `https://example.test/shaky-fish/${search}`, origin: 'https://example.test', pathname: '/shaky-fish/' };
     globalThis.history = { replaceState: (_a, _b, url) => seen.push(url) };
-    return import(`../../src/online/referral.js?${Math.random()}`);
+    return import(`../../src/online/referral.ts?${Math.random()}`);
   };
   let m = await mod('?ref=abcd-efgh-jklm');
   assert.equal(m.pendingRef(), 'ABCDEFGHJKLM', 'cleaned to the 12-character id');
@@ -92,7 +92,7 @@ test('an invite link is remembered once, tidied from the address, and never for 
   assert.equal(m.pendingRef(), null);
   mem.set('shakyfish.ref', 'ZZZZZZZZZZZZ');
   globalThis.location.search = '?ref=ABCDEFGHJKLM';
-  m = await import(`../../src/online/referral.js?${Math.random()}`);
+  m = await import(`../../src/online/referral.ts?${Math.random()}`);
   assert.equal(m.pendingRef(), 'ZZZZZZZZZZZZ', 'the first invite sticks: a second link does not replace it');
   m.clearRef();
   assert.equal(m.pendingRef(), null);

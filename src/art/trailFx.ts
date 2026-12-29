@@ -1,17 +1,22 @@
+import type Phaser from 'phaser';
 import { cosmeticById } from '../data/cosmetics.ts';
+import type { Cosmetic } from '../data/cosmetics.ts';
 
 // Bobber trails (a cosmetic). A short fixed-length memory of where the bobber was, drawn as little shapes;
 // once it floats, a few of them circle it slowly. Nothing is created per frame.
 const POINTS = 14;
 
 export class TrailFx {
+  declare points: { x: number; y: number; a: number }[];
+  declare head: number;
+
   constructor() {
     this.points = Array.from({ length: POINTS }, () => ({ x: 0, y: 0, a: 0 }));
     this.head = 0;
   }
 
-  draw(g, time, id, bobber, flying) {
-    const look = cosmeticById[id];
+  draw(g: Phaser.GameObjects.Graphics, time: number, id: string | null, bobber: { x: number; y: number; landed: boolean }, flying: boolean) {
+    const look = cosmeticById[id!];
     if (!look) return;
     if (flying) {
       const p = this.points[this.head];
@@ -32,8 +37,8 @@ export class TrailFx {
     }
   }
 
-  mark(g, look, x, y, alpha, i) {
-    const color = look.colors[i % look.colors.length];
+  mark(g: Phaser.GameObjects.Graphics, look: Cosmetic, x: number, y: number, alpha: number, i: number) {
+    const color = look.colors![i % look.colors!.length];
     if (look.id === 'snowflakes') { // a six-armed flake
       g.lineStyle(1.5, color, alpha);
       g.beginPath();

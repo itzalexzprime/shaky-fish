@@ -9,6 +9,9 @@ import { pendingRef, clearRef } from './referral.ts';
 import { getServerUrl } from './config.ts';
 import { request } from './api.ts';
 import { ensureIdentity, getIdentity, isRegistered, setLocalName, markUnregistered, validateName } from './identity.ts';
+import type { ApiResult, RequestOptions } from './api.ts';
+import type { AdminState } from '../systems/adminState.ts';
+import type { PublicRun } from '../systems/christmas.ts';
 
 // The online connection. Everything here is optional: when the server is missing, slow or over its free
 // limits, status becomes 'offline' (or 'off' with no address) and the rest of the game carries on.
@@ -16,32 +19,49 @@ import { ensureIdentity, getIdentity, isRegistered, setLocalName, markUnregister
 const POLL_MS = 30000; // the world state is cached at the edge for a few seconds, so this is enough for events and gifts to land within about half a minute
 const BACKOFF_MS = [5, 10, 20, 40, 80, 160, 300].map((s) => s * 1000); // after failures, wait longer each time
 
-let status = 'off';
-let world = null; // last public state from the server
-let lastFeedId = null;
+export type NetStatus = 'off' | 'connecting' | 'online' | 'offline' | 'locked';
+export interface GlobalSpecies { id: string; name: string; plural: string; total: number; left: number; gone: boolean; spot: string | null; spotName: string | null; nextMoveAt: number }
+export interface BossState {
+  status: 'idle' | 'active' | 'settling' | 'defeated' | 'escaped'; cycle: number; hp: number; maxHp: number; startedAt: number; endsAt: number;
+  winners: { name: string; damage: number }[]; endedAt: number | null; top: { name: string; damage: number }[]; joined: number;
+}
+export interface FeedItem { id: number; ts: number; kind: string; text: string }
+export interface WorldState {
+  serverTime: number; species: GlobalSpecies[]; wake: { value: number; capacity: number; cooldownUntil: number }; boss: BossState;
+  admin?: AdminState & { giftRev?: number; xmas?: PublicRun | null; nullb?: PublicRun | null };
+  zeroBehavior: string; restockAt: number | null; feed: FeedItem[];
+}
+export interface Hook { token: string; speciesId: string; expiresAt: number; minCatchMs: number }
+export type CatchAnswer =
+  | { ok: true; error?: undefined; speciesId: string; left: number; total: number }
+  | { ok?: undefined; error: string; speciesId?: undefined; left?: undefined; total?: undefined };
+
+let status: NetStatus = 'off';
+let world: WorldState | null = null; // last public state from the server
+let lastFeedId: number | null = null;
 let failures = 0;
-let timer = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
 let started = false;
 let polling = false;
 const pending = { wake: 0 }; // catches waiting to be reported (used in stage 3b)
 
-function setStatus(next) {
+function setStatus(next: NetStatus) {
   if (next === status) return;
   status = next;
   bus.emit('net', { status });
 }
 
-function schedule(ms) {
-  clearTimeout(timer);
+function schedule(ms: number) {
+  clearTimeout(timer as ReturnType<typeof setTimeout>);
   timer = setTimeout(poll, ms);
 }
 
 // Announcements the player has not seen yet (never replays old history on first load).
-function diffFeed(feed) {
+function diffFeed(feed: FeedItem[]) {
   if (!Array.isArray(feed)) return;
   const newest = feed.length ? feed[0].id : 0; // an empty feed still counts as "seen", so the first real announcement shows
   if (lastFeedId == null) { lastFeedId = newest; return; }
-  const fresh = feed.filter((f) => f.id > lastFeedId).reverse();
+  const fresh = feed.filter((f) => f.id > lastFeedId!).reverse();
   lastFeedId = Math.max(lastFeedId, newest);
   if (fresh.length) bus.emit('announce', fresh);
 }
@@ -77,8 +97,8 @@ export async function poll() {
 }
 
 // Things that piggyback on a successful poll (later stages add to this list).
-const afterPollTasks = [];
-export const onAfterPoll = (fn) => afterPollTasks.push(fn);
+const afterPollTasks: (() => unknown)[] = [];
+export const onAfterPoll = (fn: () => unknown) => afterPollTasks.push(fn);
 async function afterPoll() {
   if (getIdentity()?.name && !isRegistered()) await ensureRegistered(); // a name chosen offline
   for (const task of afterPollTasks) {
@@ -86,7 +106,7 @@ async function afterPoll() {
   }
 }
 
-whenHidden(() => clearTimeout(timer)); // no polling while the tab is hidden; coming back polls straight away (see start)
+whenHidden(() => clearTimeout(timer as ReturnType<typeof setTimeout>)); // no polling while the tab is hidden; coming back polls straight away (see start)
 
 export function start() {
   if (started) return;
@@ -123,7 +143,7 @@ export function statusLabel() {
 }
 
 // ---- name and registration ----
-export async function setName(rawName) {
+export async function setName(rawName: string): Promise<{ ok: boolean; offline?: boolean; name?: string; reason?: string }> {
   await ensureIdentity();
   const v = validateName(rawName);
   if (!v.ok) return { ok: false, reason: v.reason };
@@ -145,14 +165,14 @@ export async function ensureRegistered() {
   const ref = pendingRef();
   const r = await request('POST', '/api/register', { body: { name: id.name, ...(ref ? { ref } : {}) } });
   if (r.ok) { clearRef(); setLocalName(id.name, true); bus.emit('net', { status }); }
-  // picked while offline, and somebody else was faster: ask for another one (ui/username.js)
+  // picked while offline, and somebody else was faster: ask for another one (ui/username.ts)
   else if (['name_taken', 'bad_name'].includes(r.data?.error)) { setLocalName(null, false); bus.emit('need-name', { taken: id.name }); }
   return r.ok;
 }
 
 // Any signed call can find out the server does not know us (a fresh or reset server). When that happens we
 // register again with the same name and retry once, so the player never has to notice.
-export async function authed(method, path, opts) {
+export async function authed(method: string, path: string, opts?: RequestOptions): Promise<ApiResult> {
   let res = await request(method, path, opts);
   if (res.status === 401 && res.data?.error === 'not_registered') {
     markUnregistered();
@@ -163,18 +183,18 @@ export async function authed(method, path, opts) {
 
 // ---- global fish ----
 // Which global fish is at this spot right now, according to the last state?
-export function globalAt(spot) {
+export function globalAt(spot: string | null | undefined) {
   if (!world || !spot) return null;
   return world.species.find((s) => s.spot === spot && !s.gone) ?? null;
 }
 
-export async function requestHook(spot) {
+export async function requestHook(spot: string): Promise<Hook | null> {
   if (!canAct()) return null;
   const r = await authed('POST', '/api/hook', { body: { spot } });
   return r.ok ? r.data.hook ?? null : null;
 }
 
-export async function claimCatch(token) {
+export async function claimCatch(token: string): Promise<CatchAnswer> {
   if (!online()) return { error: 'offline' };
   let r = await authed('POST', '/api/catch', { body: { token } });
   if (r.data?.error === 'too_fast' && r.data.retryMs > 0 && r.data.retryMs < 9000) { // a strong rod can land it sooner than the server believes: wait, then ask again
@@ -185,22 +205,22 @@ export async function claimCatch(token) {
   return { error: r.data?.error ?? 'offline' };
 }
 
-export async function cancelHook(token) {
+export async function cancelHook(token: string) {
   if (!online()) return;
   await authed('POST', '/api/hook/cancel', { body: { token } });
 }
 
-export async function reportSecret(fishId) {
+export async function reportSecret(fishId: string) {
   if (!canAct()) return;
   await authed('POST', '/api/report', { body: { kind: 'secret', fishId } });
 }
 
-export async function reportAgonoic(fishId) {
+export async function reportAgonoic(fishId: string) {
   if (!canAct()) return;
   await authed('POST', '/api/report', { body: { kind: 'agonoic', fishId } });
 }
 
-export const claimMessages = {
+export const claimMessages: Record<string, string> = {
   gone: 'Another angler landed the last one first. It slipped away.',
   limit: 'You have caught the most of this fish allowed. It slipped away.',
   expired: 'Too slow. The fish slipped the hook.',

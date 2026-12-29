@@ -35,3 +35,14 @@ for (const [name, prefix, list] of [['fish', 'fish_', fish], ['rods', 'rod_', ro
     assert.deepEqual(close.filter((c) => !c.startsWith('sashaturtle and mashaturtle')), []);
   });
 }
+
+test('every picture the code asks for exists', () => {
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : /\.(ts|css)$/.test(e.name) ? [`${d}/${e.name}`] : []));
+  const missing = new Set();
+  for (const f of walk('src')) {
+    const s = fs.readFileSync(f, 'utf8');
+    for (const [, n] of s.matchAll(/\bpx\/([a-z_0-9]+)\.png/g)) if (!fs.existsSync(`src/art/px/${n}.png`)) missing.add(`${n} (${f})`);
+    if (/import \{[^}]*\bart\b[^}]*\} from/.test(s)) for (const [, n] of s.matchAll(/\bart\.([a-z_0-9]+)\b/g)) if (!fs.existsSync(`src/art/px/${n}.png`)) missing.add(`${n} (${f})`);
+  }
+  assert.deepEqual([...missing], []);
+});

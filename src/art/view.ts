@@ -1,3 +1,4 @@
+import type PhaserNs from 'phaser';
 import { bus } from '../systems/bus.ts';
 import { LOGICAL_W, LOGICAL_H } from './scale.ts';
 
@@ -5,7 +6,7 @@ import { LOGICAL_W, LOGICAL_H } from './scale.ts';
 // sides: a wide screen loses a little sky, a tall one a little at the sides. Phones are played sideways (see #rotate).
 export const view = { x: 0, y: 0, w: LOGICAL_W, h: LOGICAL_H };
 
-export function initView(game) {
+export function initView(game: PhaserNs.Game) {
   const apply = () => {
     const sw = window.innerWidth, sh = window.innerHeight, canvas = game.canvas;
     if (!canvas || !sw || !sh) return;
@@ -24,7 +25,7 @@ export function initView(game) {
 
 // Points a minigame's camera at its own area, as large as fits on the visible part of the picture.
 //   box: { x, y, w, h } in game units
-export function frameCamera(scene, S, box) {
+export function frameCamera(scene: PhaserNs.Scene, S: number, box: { x: number; y: number; w: number; h: number }) {
   const cam = scene.cameras.main;
   const k = Math.min(view.w / box.w, view.h / box.h, 1.6);
   cam.setOrigin(0, 0);

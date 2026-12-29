@@ -4,11 +4,13 @@ import { itemPrice } from './roll.ts';
 import { fx } from './adminState.ts';
 import { fishById } from '../data/fish.ts';
 import { store } from './store.ts';
+import type { Conditions, Counts, Rng, Rod, Save } from '../../shared/types.ts';
+import type { Outcome, Result } from './actions.ts';
 
 // ---------------- enchanted rods ----------------
 // An enchant is plain data merged into the rod, so everything that reads a rod (rolls, reel, mutations) just works.
-export function enchantedRod(rod, enchantId) {
-  const en = enchantById[enchantId];
+export function enchantedRod(rod: Rod, enchantId: string | null | undefined): Rod {
+  const en = enchantById[enchantId as string];
   if (!en) return rod;
   const f = en.effect;
   const e = rod.effects ?? {};
@@ -31,7 +33,7 @@ export function enchantedRod(rod, enchantId) {
   };
 }
 
-export function enchantStatus(state, rodId, enchantId) {
+export function enchantStatus(state: Save, rodId: string, enchantId: string): Outcome<{ replaces: string | null }> & { replaces?: string | null } {
   const en = enchantById[enchantId];
   if (!en) return { ok: false, reason: 'No such enchant' };
   if (!state.ownedRods.includes(rodId)) return { ok: false, reason: 'You do not own that rod' };
@@ -43,7 +45,7 @@ export function enchantStatus(state, rodId, enchantId) {
 }
 
 // Puts an enchant on a rod. A rod holds one: a new enchant replaces the old one, and the old one is lost.
-export function applyEnchant(rodId, enchantId) {
+export function applyEnchant(rodId: string, enchantId: string): Outcome<{ replaced: string | null }> {
   const state = store.get();
   const st = enchantStatus(state, rodId, enchantId);
   if (!st.ok) return st;
@@ -56,8 +58,8 @@ export function applyEnchant(rodId, enchantId) {
 
 // ---------------- relic drops ----------------
 // c: world conditions (night, event). Returns { relicId: 1 } or {}. rng is injectable for tests.
-export function rollRelicDrops({ tier, c }, rng = Math.random) {
-  const out = {};
+export function rollRelicDrops({ tier, c }: { tier: number; c: Pick<Conditions, 'night' | 'event'> }, rng: Rng = Math.random): Counts {
+  const out: Counts = {};
   for (const r of relics) {
     if (r.night && !c.night) continue;
     if (r.minTier != null && tier < r.minTier) continue;
@@ -72,18 +74,18 @@ export function rollRelicDrops({ tier, c }, rng = Math.random) {
 
 // ---------------- Mutation Machine ----------------
 export const MACHINE = { level: 100, quests: ['h1', 'h2'], costShare: 0.25, maxMutations: 3, badShare: 0.3 };
-const GOOD = [['golden', 30], ['greedy', 30], ['shaky', 25], ['electric', 10], ['ghost', 5], ['prismatic', 2]];
-const BAD = [['unlucky', 20], ['small', 15]];
+const GOOD: [string, number][] = [['golden', 30], ['greedy', 30], ['shaky', 25], ['electric', 10], ['ghost', 5], ['prismatic', 2]];
+const BAD: [string, number][] = [['unlucky', 20], ['small', 15]];
 
-export function machineAccess(state = store.get()) {
+export function machineAccess(state: Save = store.get()): Outcome {
   if (state.level < MACHINE.level) return { ok: false, reason: `Reach level ${MACHINE.level}` };
   if (!MACHINE.quests.every((q) => state.quests[q]?.claimed)) return { ok: false, reason: "Finish Hermes's two quests at Olymp Shore" };
   return { ok: true };
 }
 
-export const machineCost = (item) => Math.max(1, Math.round(item.price * MACHINE.costShare));
+export const machineCost = (item: { price: number }) => Math.max(1, Math.round(item.price * MACHINE.costShare));
 
-function pick(list, rng, exclude) {
+function pick(list: [string, number][], rng: Rng, exclude: string[]) {
   const pool = list.filter(([id]) => !exclude.includes(id));
   const total = pool.reduce((s, [, w]) => s + w, 0);
   if (!total) return null;
@@ -92,7 +94,7 @@ function pick(list, rng, exclude) {
 }
 
 // Costs about a quarter of the fish's value and adds one mutation. Usually a good one, sometimes a bad one.
-export function useMachine(uid, rng = Math.random) {
+export function useMachine(uid: number, rng: Rng = Math.random): Outcome<{ mutation: string; bad: boolean; cost: number; before: number; after: number }> {
   const state = store.get();
   const acc = machineAccess(state);
   if (!acc.ok) return acc;
@@ -119,14 +121,14 @@ export function useMachine(uid, rng = Math.random) {
 
 // ---------------- Owl's Land elevator ----------------
 export const ELEVATOR = { token: 4000, pass: 100000 };
-export function buyElevatorToken() {
+export function buyElevatorToken(): Result {
   const s = store.get();
   if (s.elevator.pass) return { ok: false, reason: 'You already have the unlimited pass' };
   if (s.money < ELEVATOR.token) return { ok: false, reason: 'Not enough D' };
   store.set({ money: s.money - ELEVATOR.token, elevator: { ...s.elevator, tokens: s.elevator.tokens + 1 } });
   return { ok: true };
 }
-export function buyElevatorPass() {
+export function buyElevatorPass(): Result {
   const s = store.get();
   if (s.elevator.pass) return { ok: false, reason: 'You already have the pass' };
   if (s.money < ELEVATOR.pass) return { ok: false, reason: 'Not enough D' };

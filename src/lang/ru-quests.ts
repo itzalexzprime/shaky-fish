@@ -1,4 +1,4 @@
-// Quests, the people who give them, legends and achievements. How this works: src/systems/lang.js
+// Quests, the people who give them, legends and achievements. How this works: src/systems/lang.ts
 export default {
   'First catch': 'Первый улов',
   'Catch your first fish.': 'Поймай первую рыбу.',

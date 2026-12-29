@@ -28,10 +28,10 @@ test('turning Battery Saver on lowers resolution, particles and FPS, and asks fo
 test('the render scale never exceeds the cap, even on a 3x phone', async () => {
   settings.set({ batterySaver: false });
   globalThis.window = { devicePixelRatio: 3, innerWidth: 1440, innerHeight: 1200 };
-  const { S } = await import('../../src/art/scale.js?default');
+  const { S } = await import('../../src/art/scale.ts?default');
   assert.equal(S, 2);
   settings.set({ batterySaver: true });
-  const { S: saver } = await import('../../src/art/scale.js?saver');
+  const { S: saver } = await import('../../src/art/scale.ts?saver');
   assert.equal(saver, 1);
   settings.set({ batterySaver: false });
   delete globalThis.window;
@@ -40,7 +40,7 @@ test('the render scale never exceeds the cap, even on a 3x phone', async () => {
 test('background: timers stop while hidden and run again when the tab comes back', async () => {
   const listeners = {};
   globalThis.document = { hidden: false, addEventListener: (n, f) => { listeners[n] = f; } };
-  const { visibleInterval, whenHidden, whenVisible } = await import('../../src/systems/lifecycle.js?bg');
+  const { visibleInterval, whenHidden, whenVisible } = await import('../../src/systems/lifecycle.ts?bg');
   let ticks = 0, hid = 0, vis = 0;
   whenHidden(() => hid++); whenVisible(() => vis++);
   const stop = visibleInterval(() => ticks++, 20);

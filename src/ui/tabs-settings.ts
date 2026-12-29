@@ -8,17 +8,20 @@ import * as net from '../online/net.ts';
 import { toast } from './overlays.ts';
 import { saveStatusRow } from './integrity.ts';
 import { batterySaver, setBatterySaver } from '../systems/power.ts';
+import type { Save } from '../../shared/types.ts';
+import type { MenuCtx } from './menus-bridge.ts';
+import type { On } from './dom.ts';
 
-const slider = (label, hint, key, min, max, step, fmt) => {
+const slider = (label: string, hint: string, key: 'music' | 'sfx' | 'shake', min: number, max: number, step: number, fmt: (v: number) => string) => {
   const out = h('output', {}, fmt(settings.get()[key]));
   const input = h('input', { type: 'range', min, max, step, value: settings.get()[key], 'aria-label': label,
-    oninput: (e) => { settings.set({ [key]: +e.target.value }); setText(out, fmt(+e.target.value)); },
+    oninput: (e: On<HTMLInputElement>) => { settings.set({ [key]: +e.target.value }); setText(out, fmt(+e.target.value)); },
     onchange: () => { if (key === 'sfx') audio.play('click'); } });
   return h('label', { class: 'setting' }, h('div', {}, h('strong', {}, label), h('span', { class: 'muted small' }, hint)), input, out);
 };
 
-export function settingsTab(_state, ctx) {
-  const muted = h('input', { type: 'checkbox', checked: settings.get().muted, 'aria-label': 'Mute all sound', onchange: (e) => { settings.set({ muted: e.target.checked }); } });
+export function settingsTab(_state: Save, ctx: MenuCtx) {
+  const muted = h('input', { type: 'checkbox', checked: settings.get().muted, 'aria-label': 'Mute all sound', onchange: (e: On<HTMLInputElement>) => { settings.set({ muted: e.target.checked }); } });
   return h('div', { class: 'settings' },
     h('div', { class: 'setting lang-row' }, h('strong', {}, 'Language'), langSwitch()),
     h('h3', { class: 'section first' }, 'Sound'),
@@ -27,7 +30,7 @@ export function settingsTab(_state, ctx) {
     slider('Sound effects', 'Casting, bites, catches and more', 'sfx', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`),
     h('h3', { class: 'section' }, 'Battery'),
     h('label', { class: 'setting' }, h('div', {}, h('strong', {}, 'Battery Saver'), h('span', { class: 'muted small' }, 'Lower resolution, fewer particles, lighter weather and 30 FPS. Off by default. The game restarts to apply it.')),
-      h('input', { type: 'checkbox', checked: batterySaver(), 'aria-label': 'Battery Saver', onchange: (e) => { toast(e.target.checked ? 'Battery Saver on. Restarting…' : 'Battery Saver off. Restarting…'); setBatterySaver(e.target.checked); } }), h('span', {})),
+      h('input', { type: 'checkbox', checked: batterySaver(), 'aria-label': 'Battery Saver', onchange: (e: On<HTMLInputElement>) => { toast(e.target.checked ? 'Battery Saver on. Restarting…' : 'Battery Saver off. Restarting…'); setBatterySaver(e.target.checked); } }), h('span', {})),
     h('h3', { class: 'section' }, 'Effects'),
     slider('Shake intensity', 'Screen shake, lightning flashes and the Shaky Wand wobble. Zero turns them off.', 'shake', 0, 1.5, 0.1, (v) => `${Math.round(v * 100)}%`),
     h('h3', { class: 'section' }, 'Online'),

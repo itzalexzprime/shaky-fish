@@ -4,9 +4,14 @@ import { quality } from '../systems/power.ts';
 // Small flat-paper effects shared by scenes. Objects are pooled (reused instead of created and destroyed for every splash
 // and burst), the number alive at once is capped, and Battery Saver halves the particle counts.
 const MAX_LIVE = 160;
-const pools = new WeakMap();
+type Rect = Phaser.GameObjects.Rectangle;
+type Graphics = Phaser.GameObjects.Graphics;
+interface Items { circles: Rect; rects: Rect; rings: Graphics; flakes: Graphics }
+type Kind = keyof Items;
+type Pool = { [K in Kind]: Items[K][] } & { live: number };
+const pools = new WeakMap<Phaser.Scene, Pool>();
 
-function poolOf(scene) {
+function poolOf(scene: Phaser.Scene) {
   let p = pools.get(scene);
   if (!p) {
     p = { circles: [], rects: [], rings: [], flakes: [], live: 0 };
@@ -16,24 +21,24 @@ function poolOf(scene) {
   return p;
 }
 
-const take = (scene, kind, make) => {
+const take = <K extends Kind>(scene: Phaser.Scene, kind: K, make: () => Items[K]) => {
   const p = poolOf(scene);
-  const o = p[kind].pop() ?? make();
+  const o = (p[kind] as Items[K][]).pop() ?? make();
   p.live += 1;
-  return o.setActive(true).setVisible(true).setAlpha(1).setScale(1).setAngle(0);
+  return o.setActive(true).setVisible(true).setAlpha(1).setScale(1).setAngle(0) as Items[K];
 };
-const give = (scene, kind, o) => {
+const give = <K extends Kind>(scene: Phaser.Scene, kind: K, o: Items[K]) => {
   const p = poolOf(scene);
   o.setActive(false).setVisible(false);
-  p[kind].push(o);
+  (p[kind] as Items[K][]).push(o);
   p.live = Math.max(0, p.live - 1);
 };
-const room = (scene, n) => poolOf(scene).live + n <= MAX_LIVE;
-const circle = (scene, x, y, r, color, alpha, depth) => take(scene, 'circles', () => scene.add.rectangle(0, 0, 2, 2, 0xffffff)).setPosition(x, y).setSize(Math.max(3, Math.round((r * 2) / 3) * 3), Math.max(3, Math.round((r * 2) / 3) * 3)).setFillStyle(color, alpha).setDepth(depth);
-const rect = (scene, x, y, w, h, color, depth) => take(scene, 'rects', () => scene.add.rectangle(0, 0, 1, 1, 0xffffff)).setPosition(x, y).setSize(w, h).setFillStyle(color).setDepth(depth);
+const room = (scene: Phaser.Scene, n: number) => poolOf(scene).live + n <= MAX_LIVE;
+const circle = (scene: Phaser.Scene, x: number, y: number, r: number, color: number, alpha: number, depth: number) => take(scene, 'circles', () => scene.add.rectangle(0, 0, 2, 2, 0xffffff)).setPosition(x, y).setSize(Math.max(3, Math.round((r * 2) / 3) * 3), Math.max(3, Math.round((r * 2) / 3) * 3)).setFillStyle(color, alpha).setDepth(depth);
+const rect = (scene: Phaser.Scene, x: number, y: number, w: number, h: number, color: number, depth: number) => take(scene, 'rects', () => scene.add.rectangle(0, 0, 1, 1, 0xffffff)).setPosition(x, y).setSize(w, h).setFillStyle(color).setDepth(depth);
 
 // The "Snowflake Splash" cast effect: the drops are six-armed flakes that drift down slowly instead.
-function flakeBurst(scene, x, y, size, depth) {
+function flakeBurst(scene: Phaser.Scene, x: number, y: number, size: number, depth: number) {
   const n = Math.max(3, Math.round(9 * quality()));
   if (!room(scene, n)) return;
   for (let i = 0; i < n; i++) {
@@ -48,7 +53,7 @@ function flakeBurst(scene, x, y, size, depth) {
   }
 }
 
-export function splash(scene, x, y, { size = 1, depth = 7, snow = false } = {}) {
+export function splash(scene: Phaser.Scene, x: number, y: number, { size = 1, depth = 7, snow = false } = {}) {
   const ring = take(scene, 'rings', () => scene.add.graphics()).setDepth(depth);
   ring.clear();
   const t = { v: 0 };
@@ -77,7 +82,7 @@ export function splash(scene, x, y, { size = 1, depth = 7, snow = false } = {}) 
   }
 }
 
-export function confetti(scene, x, y, colors, count = 34) {
+export function confetti(scene: Phaser.Scene, x: number, y: number, colors: number[], count = 34) {
   const n = Math.min(Math.round(count * quality()), Math.max(0, MAX_LIVE - poolOf(scene).live));
   for (let i = 0; i < n; i++) {
     const w = Phaser.Math.Between(6, 12);
@@ -92,7 +97,7 @@ export function confetti(scene, x, y, colors, count = 34) {
   }
 }
 
-export function burst(scene, x, y, color, count = 10) {
+export function burst(scene: Phaser.Scene, x: number, y: number, color: number, count = 10) {
   const n = Math.min(Math.max(2, Math.round(count * quality())), Math.max(0, MAX_LIVE - poolOf(scene).live));
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;

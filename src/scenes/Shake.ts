@@ -11,11 +11,23 @@ import { audio } from '../systems/audio.ts';
 
 // Tap the paper discs before their ring closes.
 export class Shake extends Phaser.Scene {
+  declare fishTier: number;
+  declare onDone: ((ok: boolean) => void) | undefined;
+  declare box: { x: number; y: number; w: number; h: number };
+  declare need: number;
+  declare life: number;
+  declare hits: number;
+  declare misses: number;
+  declare finished: boolean;
+  declare last: { x: number; y: number } | null;
+  declare pips: Phaser.GameObjects.Graphics;
+  declare target: { x: number; y: number; r: number; tap: () => void } | null;
+
   constructor() {
     super('Shake');
   }
 
-  init(data) {
+  init(data: { tier: number; onDone?: (ok: boolean) => void }) {
     this.fishTier = data.tier;
     this.onDone = data.onDone;
   }
@@ -38,7 +50,7 @@ export class Shake extends Phaser.Scene {
     this.drawPips();
     this.target = null;
     this.input.addPointer(2);
-    this.input.on('pointerdown', (p) => {
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       const t = this.target;
       if (!t || this.finished) return;
       const w = this.cameras.main.getWorldPoint(p.x, p.y);
@@ -84,7 +96,7 @@ export class Shake extends Phaser.Scene {
     const shadow = this.add.image(x + 6, y + 6, 'shake-disc').setTint(0x000000).setAlpha(0.35);
     const disc = this.add.image(x, y, 'shake-disc');
     const label = this.add.text(x, y, '!', { fontFamily: FONT_HEAD, fontSize: '40px', color: '#1f3b4d', fontStyle: '500' }).setOrigin(0.5);
-    const state = { t: 0, done: false };
+    const state: { t: number; done: boolean; release?: () => void } = { t: 0, done: false };
     [disc, label, shadow].forEach((o) => o.setScale(0));
     this.tweens.add({ targets: [disc, label, shadow], scale: 1, duration: 260, ease: 'Back.Out' });
 
@@ -97,7 +109,7 @@ export class Shake extends Phaser.Scene {
         ring.clear();
         ring.lineStyle(5, PAL.bone, 0.9);
         ring.strokeCircle(x, y, r + (1 - k) * r * 1.4);
-        if (k >= 1 && !state.done) { state.done = true; state.release(); tick.remove(); cleanup(); this.miss(); }
+        if (k >= 1 && !state.done) { state.done = true; state.release!(); tick.remove(); cleanup(); this.miss(); }
       },
     });
     // Hit-tested by the scene (see create), not by the disc: a disc scaling up from 0 has no hit area yet, which ate early taps
@@ -116,9 +128,9 @@ export class Shake extends Phaser.Scene {
   }
 
   // the disc, drawn once in blocks
-  discTexture(r) {
+  discTexture(r: number) {
     if (this.textures.exists('shake-disc')) return;
-    const g = this.make.graphics({ x: 0, y: 0, add: false }), c = r + 9;
+    const g = this.make.graphics({ x: 0, y: 0, add: false } as Phaser.Types.GameObjects.Graphics.Options), c = r + 9;
     g.fillStyle(0x0a0d1f, 1).fillCircle(c, c, r + 6);
     g.fillStyle(0xd9702e, 1).fillCircle(c, c, r);
     g.fillStyle(0xffd76a, 1).fillCircle(c, c - 3, r - 3);
@@ -144,7 +156,7 @@ export class Shake extends Phaser.Scene {
     this.time.delayedCall(120, () => this.spawn());
   }
 
-  finish(success) {
+  finish(success: boolean) {
     if (this.finished) return;
     this.finished = true;
     this.time.delayedCall(250, () => {

@@ -1,6 +1,8 @@
-// One enchant per rod. Effects are plain data merged into the rod (see systems/magic.js).
+// One enchant per rod. Effects are plain data merged into the rod (see systems/magic.ts).
 //   cost: { relicId: n } plus money (D). Joke enchants cost only money.
 //   effect fields: luckMul, control, haste (added), mutBoost {mutationId: x}, dayLuck, nightLuck, gust, grip, exoticDeep
+import type { Counts, Dict } from '../../shared/types.ts';
+
 export const enchantGroups = [
   { id: 'normal', label: 'Normal' },
   { id: 'space', label: 'Space' },
@@ -9,7 +11,9 @@ export const enchantGroups = [
   { id: 'joke', label: 'Joke' },
 ];
 
-export const enchants = [
+export interface EnchantEffect { luckMul?: number; control?: number; haste?: number; mutBoost?: Counts; dayLuck?: number; nightLuck?: number; gust?: number; grip?: boolean; exoticDeep?: number }
+export interface Enchant { id: string; group: string; name: string; text: string; cost: Counts; money: number; effect: EnchantEffect }
+export const enchants: Enchant[] = [
   // Normal
   { id: 'lucky', group: 'normal', name: 'Lucky', text: '+25% Luck', cost: { pebble: 3 }, money: 5000000, effect: { luckMul: 1.25 } },
   { id: 'steady', group: 'normal', name: 'Steady', text: '+25 Control', cost: { pebble: 3 }, money: 5000000, effect: { control: 25 } },
@@ -35,4 +39,4 @@ export const enchants = [
   { id: 'gambler', group: 'joke', name: 'Gambler', text: 'Golden and Unlucky both 6x more likely', cost: {}, money: 2000000, effect: { mutBoost: { golden: 6, unlucky: 6 } } },
   { id: 'chaos', group: 'joke', name: 'Chaos', text: 'Small and Greedy both 8x more likely', cost: {}, money: 2000000, effect: { mutBoost: { small: 8, greedy: 8 } } },
 ];
-export const enchantById = Object.fromEntries(enchants.map((e) => [e.id, e]));
+export const enchantById: Dict<Enchant> = Object.fromEntries(enchants.map((e) => [e.id, e]));

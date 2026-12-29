@@ -1,15 +1,20 @@
 import { mix } from './theme.ts';
 import { art } from './raster.ts';
+import type { Raster } from './raster.ts';
+import type { Palette } from './lakeArt.ts';
+
+export interface PlaceEnv { season: string; n: number; snowy: boolean; xmas: boolean }
+type Painter = (r: Raster, c: Palette, e: PlaceEnv) => void;
 
 // The scenery of each place, painted once in 320x180 pixels and kept until the season, the weather or the light changes.
 // Every painter gets: r (Raster), c (the colours of the place for this season and hour), e { season, n (0 day .. 1 night), snowy, xmas }.
 export const HORIZON = 84;
-const dark = (c, k = 0.3) => mix(c, 0x0a0d1f, k);
-const lite = (c, k = 0.25) => mix(c, 0xffffff, k);
-const rnd = (i, k = 1) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+const dark = (c: number, k = 0.3) => mix(c, 0x0a0d1f, k);
+const lite = (c: number, k = 0.25) => mix(c, 0xffffff, k);
+const rnd = (i: number, k = 1) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 // a mountain with a lit side, a dark side and, if asked, a jagged snow cap
-function peak(r, x, top, half, base, col, snow) {
+function peak(r: Raster, x: number, top: number, half: number, base: number, col: number, snow?: number | null) {
   r.poly([x - half, base, x, top, x + half, base], col);
   r.poly([x, top, x + half, base, x + half * 0.25, base, x + half * 0.08, top + (base - top) * 0.45], dark(col, 0.22));
   if (!snow) return;
@@ -17,26 +22,26 @@ function peak(r, x, top, half, base, col, snow) {
   r.poly([x, top, x + w, top + s, x + w * 0.45, top + s * 0.72, x + w * 0.15, top + s * 1.15, x - w * 0.3, top + s * 0.75, x - w * 0.6, top + s * 1.1, x - w, top + s], snow);
   r.poly([x, top, x + w, top + s, x + w * 0.45, top + s * 0.72, x + w * 0.2, top + s], dark(snow, 0.18));
 }
-function hills(r, pts, base, col) { // rolling: [x, height, width]
+function hills(r: Raster, pts: number[][], base: number, col: number) { // rolling: [x, height, width]
   for (const [x, h, w] of pts) r.ellipse(x, base, w, h, col);
   for (const [x, h, w] of pts) for (let i = 0; i < w / 3; i++) { const a = -0.9 + rnd(i, x) * 1.2; r.rect(x + a * w * 0.8, base - h * Math.sqrt(1 - a * a * 0.8) + 3 + rnd(i, x + 1) * h * 0.6, 2 + rnd(i, 3) * 3, 1, i % 2 ? dark(col, 0.12) : lite(col, 0.12)); }
 }
-function oak(r, x, y, s, leaf, bare, snow) {
+function oak(r: Raster, x: number, y: number, s: number, leaf: number, bare?: boolean, snow?: boolean) {
   r.rect(x - 1, y - s, 3, s, 0x4a2c2c); r.rect(x - 1, y - s, 1, s, 0x744433);
   if (bare) { r.line(x, y - s, x - s * 0.6, y - s * 1.7, 0x4a2c2c); r.line(x, y - s, x + s * 0.6, y - s * 1.8, 0x4a2c2c); r.line(x, y - s, x, y - s * 2, 0x4a2c2c); if (snow) { r.rect(x - s * 0.6, y - s * 1.7 - 1, 3, 1, 0xf2f6ff); r.rect(x + s * 0.4, y - s * 1.8 - 1, 3, 1, 0xf2f6ff); } return; }
   r.circ(x, y - s * 1.5, s * 0.85, dark(leaf)); r.circ(x - 1, y - s * 1.6, s * 0.7, leaf); r.circ(x - s * 0.3, y - s * 1.85, s * 0.35, lite(leaf));
 }
-function pines(r, x0, x1, y, col, snow, k = 1) { for (let i = 0, x = x0; x < x1; i++, x += 3 + rnd(i, k) * 4) { const h = 7 + rnd(i, k + 1) * 10; r.poly([x, y - h, x + h * 0.36, y, x - h * 0.36, y], i % 2 ? col : dark(col, 0.15)); if (snow) { r.px(x, y - h, 0xf2f6ff); r.rect(x - 1, y - h + 2, 2, 1, 0xf2f6ff); if (i % 2) r.rect(x - 2, y - h + 5, 3, 1, 0xb9c8e8); } } }
-function bank(r, col, snow) { // the shore on the left, where the pier starts
+function pines(r: Raster, x0: number, x1: number, y: number, col: number, snow: boolean, k = 1) { for (let i = 0, x = x0; x < x1; i++, x += 3 + rnd(i, k) * 4) { const h = 7 + rnd(i, k + 1) * 10; r.poly([x, y - h, x + h * 0.36, y, x - h * 0.36, y], i % 2 ? col : dark(col, 0.15)); if (snow) { r.px(x, y - h, 0xf2f6ff); r.rect(x - 1, y - h + 2, 2, 1, 0xf2f6ff); if (i % 2) r.rect(x - 2, y - h + 5, 3, 1, 0xb9c8e8); } } }
+function bank(r: Raster, col: number, snow: boolean) { // the shore on the left, where the pier starts
   const top = snow ? 0xf2f6ff : col, low = snow ? 0xb9c8e8 : dark(col, 0.22), edge = snow ? 0x7f93c4 : dark(col, 0.45);
   r.poly([0, 80, 34, 77, 72, 82, 96, 91, 106, 100, 92, 112, 50, 120, 0, 126], edge);
   r.poly([0, 78, 34, 75, 70, 80, 92, 89, 102, 98, 88, 108, 48, 115, 0, 121], low);
   r.poly([0, 78, 34, 75, 70, 80, 92, 89, 98, 94, 80, 96, 40, 101, 0, 104], top);
   for (let i = 0; i < 26; i++) { const x = rnd(i, 7) * 78, y = 84 + rnd(i, 8) * 28 - x * 0.03; if (snow) r.rect(x, y, 2, 1, 0xffffff); else { r.rect(x, y, 1, 2, lite(col, 0.2)); r.rect(x + 1, y + 1, 1, 1, low); } }
 }
-function windowLight(r, x, y, w, h, n) { if (n < 0.25) return; for (let i = 0; i < 5; i++) r.rect(x - i, y - i, w + i * 2, h + i * 2, 0xffb84a, 0.05 * n); }
+function windowLight(r: Raster, x: number, y: number, w: number, h: number, n: number) { if (n < 0.25) return; for (let i = 0; i < 5; i++) r.rect(x - i, y - i, w + i * 2, h + i * 2, 0xffb84a, 0.05 * n); }
 
-const PLACES = {
+const PLACES: Record<string, Painter> = {
   shore(r, c, e) {
     peak(r, 250, 44, 80, HORIZON, dark(c.hill2, 0.1), e.snowy ? 0xf2f6ff : null); peak(r, 190, 56, 56, HORIZON, c.hill2, e.snowy ? 0xf2f6ff : null); peak(r, 306, 54, 50, HORIZON, c.hill2, e.snowy ? 0xf2f6ff : null);
     hills(r, [[150, 15, 60], [232, 11, 52], [304, 16, 50]], HORIZON + 1, c.hill1);
@@ -142,7 +147,7 @@ const PLACES = {
   },
 };
 
-function cabin(r, x, y, e) {
+function cabin(r: Raster, x: number, y: number, e: PlaceEnv) {
   if (e.snowy) return r.img(art.cabin, x, y), windowLight(r, x + 15, y + 36, 12, 10, e.n);
   r.rect(x + 6, y + 26, 58, 32, 0x26161f); r.rect(x + 7, y + 27, 56, 30, 0x734332); for (let k = 27; k < 56; k += 5) { r.rect(x + 7, y + k, 56, 1, 0xa3683f); r.rect(x + 7, y + k + 4, 56, 1, 0x48292b); }
   r.rect(x + 49, y + 4, 9, 14, 0x6a7391); r.rect(x + 55, y + 4, 3, 14, 0x3b4262); r.rect(x + 48, y + 2, 11, 3, 0x3b4262);
@@ -150,15 +155,15 @@ function cabin(r, x, y, e) {
   r.rect(x + 14, y + 35, 14, 12, 0x26161f); r.rect(x + 15, y + 36, 12, 10, e.n > 0.2 ? 0xffab3d : 0x6fb3c9); r.rect(x + 16, y + 37, 10, 6, e.n > 0.2 ? 0xffe08a : 0xb9dcea); r.rect(x + 20, y + 36, 1, 10, 0x26161f); r.rect(x + 15, y + 41, 12, 1, 0x26161f); r.rect(x + 13, y + 47, 16, 2, 0xd29a58);
   r.rect(x + 40, y + 34, 13, 24, 0x26161f); r.rect(x + 41, y + 35, 11, 22, 0x2d6791); r.rect(x + 46, y + 35, 1, 22, 0x1a416e); r.px(x + 50, y + 46, 0xffe08a); windowLight(r, x + 15, y + 36, 12, 10, e.n);
 }
-function deadTree(r, x, y, h, f, col, moss) {
+function deadTree(r: Raster, x: number, y: number, h: number, f: number, col: number, moss: number) {
   r.poly([x - 4, y, x + 4, y, x + f * 2 + 1, y - h, x + f * 2 - 1, y - h], col);
   for (const [k, l, s] of [[0.5, 14, f], [0.66, 11, -f], [0.82, 9, f]]) { r.line(x + f, y - h * k, x + s * l, y - h * k - 7, col, 2); r.line(x + s * l, y - h * k - 7, x + s * (l + 5), y - h * k - 5, col); for (let i = 1; i < 4; i++) r.rect(x + s * l * (i / 3), y - h * k - 5 * (i / 3), 1, 5 + (i * 3) % 6, moss); }
 }
-function column(r, x, y, h) { r.rect(x, y - h, 8, h, 0xe4eaf4); r.rect(x + 5, y - h, 3, h, 0xb9c8e8); r.rect(x + 2, y - h, 1, h, 0xffffff); r.rect(x - 1, y - h, 10, 2, 0xf2f6ff); r.rect(x - 1, y - 2, 10, 2, 0xb9c8e8); }
-function temple(r, x, y, w, e) {
+function column(r: Raster, x: number, y: number, h: number) { r.rect(x, y - h, 8, h, 0xe4eaf4); r.rect(x + 5, y - h, 3, h, 0xb9c8e8); r.rect(x + 2, y - h, 1, h, 0xffffff); r.rect(x - 1, y - h, 10, 2, 0xf2f6ff); r.rect(x - 1, y - 2, 10, 2, 0xb9c8e8); }
+function temple(r: Raster, x: number, y: number, w: number, e: PlaceEnv) {
   r.poly([x - 4, y + 10, x + w / 2, y - 4, x + w + 4, y + 10], 0xf2f6ff); r.poly([x + 6, y + 9, x + w / 2, y, x + w - 6, y + 9], 0xffe08a); r.rect(x - 3, y + 10, w + 6, 3, 0xd8dfee);
   r.rect(x, y + 13, w, w * 0.4, e.n > 0.2 ? 0x8a6a3a : 0x7f93c4); for (let i = 0; i < w - 3; i += 8) { r.rect(x + i, y + 13, 4, w * 0.4, 0xf2f6ff); r.rect(x + i + 3, y + 13, 1, w * 0.4, 0xb9c8e8); } r.rect(x - 4, y + 13 + w * 0.4, w + 8, 3, 0xd8dfee);
 }
-function sunflower(r, x, y, h) { r.rect(x, y - h, 1, h, 0x4c9160); r.rect(x + 1, y - h * 0.5, 3, 1, 0x4c9160); r.rect(x - 3, y - h - 1, 7, 3, 0xffd76a); r.rect(x - 1, y - h - 3, 3, 7, 0xffd76a); r.rect(x - 2, y - h - 2, 5, 5, 0xffab3d); r.rect(x - 1, y - h - 1, 3, 3, 0x734332); }
+function sunflower(r: Raster, x: number, y: number, h: number) { r.rect(x, y - h, 1, h, 0x4c9160); r.rect(x + 1, y - h * 0.5, 3, 1, 0x4c9160); r.rect(x - 3, y - h - 1, 7, 3, 0xffd76a); r.rect(x - 1, y - h - 3, 3, 7, 0xffd76a); r.rect(x - 2, y - h - 2, 5, 5, 0xffab3d); r.rect(x - 1, y - h - 1, 3, 3, 0x734332); }
 
-export const paintPlace = (r, loc, c, e) => (PLACES[loc] ?? PLACES.shore)(r, c, e);
+export const paintPlace = (r: Raster, loc: string, c: Palette, e: PlaceEnv) => (PLACES[loc] ?? PLACES.shore)(r, c, e);

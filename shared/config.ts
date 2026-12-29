@@ -67,14 +67,16 @@ export const DEFAULTS = {
   maxBodyBytes: 4096,
 };
 
-const NUMBER_KEYS = new Set(Object.keys(DEFAULTS).filter((k) => typeof DEFAULTS[k] === 'number'));
+export type Config = typeof DEFAULTS;
+
+const NUMBER_KEYS = new Set(Object.keys(DEFAULTS).filter((k) => typeof DEFAULTS[k as keyof Config] === 'number'));
 
 // Reads overrides from the Worker's env. VAR_NAME style (HOOK_CHANCE) maps to hookChance.
-export function readConfig(env = {}) {
-  const out = { ...DEFAULTS };
+export function readConfig(env: object = {}): Config {
+  const out: Record<string, unknown> = { ...DEFAULTS };
   for (const key of Object.keys(DEFAULTS)) {
     const envName = key.replace(/[A-Z]/g, (c) => `_${c}`).toUpperCase();
-    const raw = env[envName];
+    const raw = (env as Record<string, unknown>)[envName];
     if (raw == null || raw === '') continue;
     if (NUMBER_KEYS.has(key)) {
       const n = Number(raw);
@@ -83,5 +85,5 @@ export function readConfig(env = {}) {
       out[key] = raw === 'restock' ? 'restock' : 'gone';
     }
   }
-  return out;
+  return out as Config;
 }

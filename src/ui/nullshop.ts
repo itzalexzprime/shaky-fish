@@ -11,30 +11,33 @@ import { bus } from '../systems/bus.ts';
 import { inBiome } from '../systems/nullbiome.ts';
 import { npcPortrait } from './portraits.ts';
 import { rodCard } from './menus.ts';
+import type { Save } from '../../shared/types.ts';
+import type { Bait } from '../data/bait.ts';
+import type { Relic } from '../data/relics.ts';
 
 // The NULL Trader. Open only while the NULL biome is open and you are standing in it; everything is priced in N$,
 // at any level. What you buy stays yours, everywhere.
-let close = null;
+let close: (() => void) | null = null;
 
-function baitCard(b, state) {
-  const enough = state.nullCash >= b.nullPrice;
+function baitCard(b: Bait, state: Save) {
+  const enough = state.nullCash >= (b.nullPrice as number);
   return h('div', { class: 'bait-card' },
     baitIcon(b.id, 34),
     h('strong', {}, b.name),
     h('span', { class: 'muted small' }, effect(b)),
     h('span', { class: 'muted small' }, `You have ${state.bait[b.id] ?? 0}`),
-    h('button', { class: `btn small null-btn ${enough ? '' : 'busy'}`, onclick: () => { const r = buyBait(b.id); toast(r.ok ? `${r.pack} ${b.name} bought` : r.reason); } }, `${b.pack} for ${fmt(b.nullPrice)} N$`));
+    h('button', { class: `btn small null-btn ${enough ? '' : 'busy'}`, onclick: () => { const r = buyBait(b.id); toast(r.ok ? `${r.pack} ${b.name} bought` : r.reason); } }, `${b.pack} for ${fmt(b.nullPrice as number)} N$`));
 }
 
-function relicCard(r, state) {
+function relicCard(r: Relic, state: Save) {
   const have = (state.relics?.[r.id] ?? 0) >= 1;
-  const enough = state.nullCash >= r.nullPrice;
+  const enough = state.nullCash >= (r.nullPrice as number);
   return h('div', { class: 'rod-card null-relic' },
-    h('div', { class: 'rod-head' }, h('strong', {}, r.name), h('span', { class: 'muted' }, have ? 'You have it' : `${fmt(r.nullPrice)} N$`)),
+    h('div', { class: 'rod-head' }, h('strong', {}, r.name), h('span', { class: 'muted' }, have ? 'You have it' : `${fmt(r.nullPrice as number)} N$`)),
     h('p', { class: 'passive' }, r.text),
     h('div', { class: 'rod-foot' }, h('span', { class: 'muted' }, 'One per player'),
       have ? h('span', { class: 'badge new' }, 'Owned')
-        : h('button', { class: `btn small null-btn ${enough ? '' : 'busy'}`, onclick: () => { const res = buyRelic(r.id); toast(res.ok ? `${r.name} bought` : res.reason); } }, `Buy for ${fmt(r.nullPrice)} N$`)));
+        : h('button', { class: `btn small null-btn ${enough ? '' : 'busy'}`, onclick: () => { const res = buyRelic(r.id); toast(res.ok ? `${r.name} bought` : res.reason); } }, `Buy for ${fmt(r.nullPrice as number)} N$`)));
 }
 
 export function openNullShop() {
@@ -70,5 +73,5 @@ export function openNullShop() {
   const offBiome = bus.on('nullb', () => { if (!inBiome()) shut(); });
   paint();
   bus.emit('menu', true);
-  document.getElementById('ui').append(veil, card);
+  (document.getElementById('ui') as HTMLElement).append(veil, card);
 }

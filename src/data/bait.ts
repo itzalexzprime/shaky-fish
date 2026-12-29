@@ -1,5 +1,8 @@
 // Bait is used up one per cast while it is selected. lure/luck add to your rod for that cast.
-export const baits = [
+import type { Dict } from '../../shared/types.ts';
+
+export interface Bait { id: string; name: string; lure: number; luck: number; desc: string; shop?: string; price?: number; nullPrice?: number; pack?: number }
+export const baits: Bait[] = [
   { id: 'worm', name: 'Worm', lure: 20, luck: 0, desc: 'Wiggly. Bites come sooner.' },
   { id: 'shiny', name: 'Shiny Lure', lure: 0, luck: 40, desc: 'Fish like shiny things. So do you.' },
   { id: 'golden', name: 'Golden Bait', lure: 10, luck: 120, desc: 'Very fancy. Very rare. Very worth it.' },
@@ -13,4 +16,4 @@ export const baits = [
   { id: 'voidpearl', name: 'Void Pearl', lure: 80, luck: 3000, desc: 'A hole shaped like a pearl. Mythic fish come for it.', shop: 'null', nullPrice: 800, pack: 10 },
 ];
 
-export const baitById = Object.fromEntries(baits.map((b) => [b.id, b]));
+export const baitById: Dict<Bait> = Object.fromEntries(baits.map((b) => [b.id, b]));

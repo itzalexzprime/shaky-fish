@@ -3,7 +3,7 @@
 export const BANNER = { w: 320, h: 78, fish: 3, perDay: 3, maxRefused: 2 };
 export const BANNER_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const PIXELS_RE = /^[A-Za-z0-9_-]+$/;
-export const isPixels = (s) => typeof s === 'string' && s.length === BANNER.w * BANNER.h && PIXELS_RE.test(s);
+export const isPixels = (s: unknown): s is string => typeof s === 'string' && s.length === BANNER.w * BANNER.h && PIXELS_RE.test(s);
 
 // 64 colors: the game's own palette plus the skin, sky and leaf tones that photos need.
 export const BANNER_PALETTE = [
@@ -14,7 +14,8 @@ export const BANNER_PALETTE = [
 ];
 
 // The drawn scenes: a place in the game at a certain time. Everybody can use all of them.
-export const BANNER_SCENES = [
+export interface BannerScene { id: string; name: string; place: string; season: string; night: number }
+export const BANNER_SCENES: BannerScene[] = [
   { id: 'pier', name: 'Home pier', place: 'shore', season: 'summer', night: 0 },
   { id: 'newyear', name: 'Snowed-in pier', place: 'shore', season: 'winter', night: 1 },
   { id: 'ice', name: 'Cold feet', place: 'frost', season: 'winter', night: 0 },
@@ -28,4 +29,4 @@ export const BANNER_SCENES = [
   { id: 'owl', name: 'Past bedtime', place: 'owl', season: 'autumn', night: 1 },
   { id: 'spikes', name: 'Ouch, but pretty', place: 'spikes', season: 'winter', night: 1 },
 ];
-export const sceneById = Object.fromEntries(BANNER_SCENES.map((s) => [s.id, s]));
+export const sceneById: Record<string, BannerScene> = Object.fromEntries(BANNER_SCENES.map((s) => [s.id, s]));

@@ -10,18 +10,20 @@ import { bus } from '../systems/bus.ts';
 import { isActive } from '../systems/christmas.ts';
 import { npcPortrait } from './portraits.ts';
 import { rodCard } from './menus.ts';
+import type { Save } from '../../shared/types.ts';
+import type { Bait } from '../data/bait.ts';
 
 // Santa's limited rods and baits. Open only while the Christmas Event runs; what you buy stays yours.
-let close = null;
+let close: (() => void) | null = null;
 
-function baitCard(b, state) {
-  const enough = state.money >= b.price;
+function baitCard(b: Bait, state: Save) {
+  const enough = state.money >= (b.price as number);
   return h('div', { class: 'bait-card' },
     baitIcon(b.id, 34),
     h('strong', {}, b.name),
     h('span', { class: 'muted small' }, effect(b)),
     h('span', { class: 'muted small' }, `You have ${state.bait[b.id] ?? 0}`),
-    h('button', { class: `btn small ${enough ? '' : 'busy'}`, onclick: () => { const r = buyBait(b.id); toast(r.ok ? `${r.pack} ${b.name} bought` : r.reason); } }, `${b.pack} for ${fmt(b.price)} D`));
+    h('button', { class: `btn small ${enough ? '' : 'busy'}`, onclick: () => { const r = buyBait(b.id); toast(r.ok ? `${r.pack} ${b.name} bought` : r.reason); } }, `${b.pack} for ${fmt(b.price as number)} D`));
 }
 
 export function openFrostShop() {
@@ -50,8 +52,8 @@ export function openFrostShop() {
   const veil = h('div', { class: 'veil', onclick: shut });
   close = shut;
   const offStore = store.subscribe(paint);
-  const offEvent = bus.on('xmas', ({ active }) => { if (!active) shut(); });
+  const offEvent = bus.on<{ active: boolean }>('xmas', ({ active }) => { if (!active) shut(); });
   paint();
   bus.emit('menu', true);
-  document.getElementById('ui').append(veil, card);
+  (document.getElementById('ui') as HTMLElement).append(veil, card);
 }

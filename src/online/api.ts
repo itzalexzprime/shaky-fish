@@ -10,21 +10,25 @@ import { store } from '../systems/store.ts';
 const TIMEOUT_MS = 7000;
 let blockedUntil = 0;
 
+export interface RequestOptions { body?: unknown; auth?: boolean; keepalive?: boolean }
+// every route answers with its own shape, so data is left open
+export interface ApiResult { ok: boolean; status: number; data: any }
+
 export const isBlocked = () => Date.now() < blockedUntil;
 
-export async function request(method, path, { body, auth = true, keepalive = false } = {}) {
+export async function request(method: string, path: string, { body, auth = true, keepalive = false }: RequestOptions = {}): Promise<ApiResult> {
   if (store.isModified()) return { ok: false, status: 0, data: { error: 'locked' } }; // a modified save never reaches the server
   if (store.isFrozen()) return { ok: false, status: 0, data: { error: 'other_tab' } }; // an answer could not be saved here, so a gift would be lost
   const base = getServerUrl();
   if (!base) return { ok: false, status: 0, data: { error: 'no_server' } };
   if (isBlocked()) return { ok: false, status: 429, data: { error: 'slow_down' } };
-  const headers = {};
+  const headers: Record<string, string> = {};
   if (auth) {
     const id = getIdentity();
     if (!id?.key) return { ok: false, status: 401, data: { error: 'no_identity' } };
     headers['x-player-key'] = id.key;
   }
-  let payload;
+  let payload: string | undefined;
   if (body !== undefined) { payload = JSON.stringify(body); headers['content-type'] = 'application/json'; }
   try {
     // keepalive lets an upload finish while the page is being left; browsers only allow it for small bodies.

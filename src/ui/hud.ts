@@ -28,24 +28,26 @@ import { wishWaiting } from '../online/newyear.ts';
 import { boostActive, snowActive } from '../systems/nyclock.ts';
 import './wish.ts';
 import * as tournament from '../online/tournament.ts';
+import type { Conditions, Dict, Save } from '../../shared/types.ts';
+interface Earned { name: string; title?: string; xpGain?: number }
 
-const SEASON_ICON = { spring: 'sprout', summer: 'sun', autumn: 'leaf', winter: 'snowflake' };
-const WEATHER_ICON = { clear: 'sun', rain: 'rain', storm: 'storm', fog: 'fog', snow: 'snowflake', rainbow: 'rainbow' };
+const SEASON_ICON: Dict<string> = { spring: 'sprout', summer: 'sun', autumn: 'leaf', winter: 'snowflake' };
+const WEATHER_ICON: Dict<string> = { clear: 'sun', rain: 'rain', storm: 'storm', fog: 'fog', snow: 'snowflake', rainbow: 'rainbow' };
 
-const navBtn = (name, label, onclick, cls = '') => h('button', { class: `nav-btn ${cls}`, onclick }, h('span', { class: 'snowcap' }), icon(name, 48), h('span', {}, label));
+const navBtn = (name: string, label: string, onclick: () => void, cls = '') => h('button', { class: `nav-btn ${cls}`, onclick }, h('span', { class: 'snowcap' }), icon(name, 48), h('span', {}, label));
 
 // One piece of the conditions panel: an icon, a name and a countdown.
-function segment(tip) {
+function segment(tip: string) {
   const ico = h('span', { class: 'ico' });
   const name = h('span', { class: 'seg-name' });
   const left = h('span', { class: 'seg-left' });
   const el = h('div', { class: 'seg', title: tip }, ico, h('div', { class: 'seg-text' }, name, left));
-  return { el, ico, name, left, kind: null };
+  return { el, ico, name, left, kind: null as string | null };
 }
 
 export function initHud() {
-  const ui = document.getElementById('ui');
-  setText(document.getElementById('rotate'), 'Turn your phone sideways to fish');
+  const ui = (document.getElementById('ui') as HTMLElement);
+  setText(document.getElementById('rotate') as HTMLElement, 'Turn your phone sideways to fish');
   const speak = () => { document.documentElement.lang = getLang(); };
   onLang(speak);
   speak();
@@ -96,7 +98,7 @@ export function initHud() {
   paintNewYear();
 
   // Keys typed into a text box belong to the box: the game listens to Space and W for the whole page.
-  for (const type of ['keydown', 'keyup', 'keypress']) ui.addEventListener(type, (e) => { if (isTextBox(e.target) && e.key !== 'Escape') e.stopPropagation(); });
+  for (const type of ['keydown', 'keyup', 'keypress'] as const) ui.addEventListener(type, (e) => { if (isTextBox(e.target) && e.key !== 'Escape') e.stopPropagation(); });
 
   ui.append(top, bottom);
 
@@ -115,7 +117,7 @@ export function initHud() {
   // Announcements from the world server scroll past here. History is in the World tab.
   const ticker = h('div', { class: 'ticker paper', hidden: true, 'aria-live': 'polite' });
   ui.append(ticker);
-  const queue = [];
+  const queue: { text: string }[] = [];
   let showing = false;
   const showNext = () => {
     const next = queue.shift();
@@ -126,17 +128,17 @@ export function initHud() {
     requestAnimationFrame(() => ticker.classList.add('show'));
     setTimeout(showNext, 6500);
   };
-  bus.on('announce', (items) => { queue.push(...items.slice(-5)); if (!showing) showNext(); });
+  bus.on<{ text: string }[]>('announce', (items) => { queue.push(...items.slice(-5)); if (!showing) showNext(); });
 
   // money counts up and shows the gain
   let shown = store.get().money;
   let raf = 0;
-  const countTo = (target) => {
+  const countTo = (target: number) => {
     cancelAnimationFrame(raf);
     const from = shown;
     const start = performance.now();
     const dur = Math.min(900, 300 + Math.abs(target - from) * 0.02);
-    const tick = (now) => {
+    const tick = (now: number) => {
       const k = Math.min(1, (now - start) / dur);
       shown = from + (target - from) * (1 - Math.pow(1 - k, 3));
       setText(money, fmtShort(shown));
@@ -148,7 +150,7 @@ export function initHud() {
 
   let lastLevel = store.get().level;
   let lastMoney = store.get().money;
-  const paint = (s) => {
+  const paint = (s: Save) => {
     setText(levelBadge, `Level ${s.level}`);
     boatBtn.hidden = !s.boat;
     setText(boatLabel, s.zone === 'far' ? 'Back to shore' : 'Row out');
@@ -156,7 +158,7 @@ export function initHud() {
     const bait = s.activeBait ? baitById[s.activeBait] : null;
     baitChip.hidden = !bait;
     baitChip.title = bait ? `${bait.name}: ${s.bait[bait.id] ?? 0} left` : '';
-    baitChip.replaceChildren(...(bait ? [baitIcon(bait.id, 16), h('small', {}, `${s.bait[bait.id] ?? 0}`)] : []));
+    baitChip.replaceChildren(...(bait ? [baitIcon(bait.id, 16) as Node, h('small', {}, `${s.bait[bait.id] ?? 0}`)] : []));
     const st = s.mastery.streak;
     streakChip.hidden = !(st.rod === s.rod && st.n >= 2);
     setText(streakChip, `Streak ${st.n}`);
@@ -207,7 +209,7 @@ export function initHud() {
   }, 3200);
 
   // conditions: icons swap only when the value changes, countdowns tick every second
-  const setSeg = (seg, kind, iconName, label, ms, cls) => {
+  const setSeg = (seg: ReturnType<typeof segment>, kind: string, iconName: string, label: string, ms: number, cls: string) => {
     if (seg.kind !== kind) {
       seg.kind = kind;
       seg.ico.replaceChildren(icon(iconName, 32));
@@ -217,7 +219,7 @@ export function initHud() {
     }
     setText(seg.left, formatLeft(ms));
   };
-  bus.on('clock', (c) => {
+  bus.on<Conditions>('clock', (c) => {
     setSeg(seasonSeg, c.season, SEASON_ICON[c.season], cap(c.season), c.seasonMsLeft, c.season);
     setSeg(dnSeg, c.night ? 'night' : 'day', c.night ? 'moon' : 'sun', c.night ? 'Night' : 'Day', c.dayNightMsLeft, c.night ? 'night' : 'day');
     setSeg(wxSeg, c.weather, WEATHER_ICON[c.weather], cap(c.weather), c.weatherMsLeft, c.weather);
@@ -225,18 +227,18 @@ export function initHud() {
     if (c.event) { setText(eventName, c.event.name); setText(eventLeft, formatLeft(c.event.msLeft)); }
   });
 
-  bus.on('minigame', (on) => ui.classList.toggle('minigame', on));
-  bus.on('state', (st) => {
+  bus.on<boolean>('minigame', (on) => ui.classList.toggle('minigame', on));
+  bus.on<string>('state', (st) => {
     setText(castLabel, st === 'waiting' ? 'Pull in' : st === 'idle' ? 'Cast' : 'Fishing…');
     castBtn.classList.toggle('busy', st !== 'idle' && st !== 'waiting');
     castBtn.classList.toggle('ready', st === 'idle');
   });
 
   // told once the catch card is closed: the card already lists it, and the message would cover the fish's name
-  const earned = [];
-  let telling = null;
-  const tell = () => { if (document.querySelector('.modal, .gull-layer')) return; const a = earned.shift(); if (!a) { clearInterval(telling); telling = null; return; } toast(`Achievement: ${a.name}${a.title ? ` (title: ${titleName(a.title)})` : ''} · +${fmt(a.xpGain ?? 0)} XP`); audio.play('achievement'); };
-  bus.on('achievement', (list) => { earned.push(...list); telling ??= setInterval(tell, 900); });
+  const earned: Earned[] = [];
+  let telling: ReturnType<typeof setInterval> | null = null;
+  const tell = () => { if (document.querySelector('.modal, .gull-layer')) return; const a = earned.shift(); if (!a) { clearInterval(telling as ReturnType<typeof setInterval>); telling = null; return; } toast(`Achievement: ${a.name}${a.title ? ` (title: ${titleName(a.title)})` : ''} · +${fmt(a.xpGain ?? 0)} XP`); audio.play('achievement'); };
+  bus.on<Earned[]>('achievement', (list) => { earned.push(...list); telling ??= setInterval(tell, 900); });
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && menuIsOpen()) closeMenu();

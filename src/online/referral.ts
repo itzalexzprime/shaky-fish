@@ -4,13 +4,13 @@ import { LINK_CODE_RE } from '../../shared/friends.ts';
 import { getIdentity } from './identity.ts';
 
 // One link does everything: ?ref=<my id>&f=<my secret link code>. For a brand-new player it records who invited them (once, when they pick a
-// name, if the server's own checks pass). For everybody it shows "Mira wants to fish with you" with an Add button (ui/addfriend.js).
+// name, if the server's own checks pass). For everybody it shows "Mira wants to fish with you" with an Add button (ui/addfriend.ts).
 const KEY = storageKey('shakyfish.ref'); // the inviter, until a name is registered
 const CARD = storageKey('shakyfish.addfriend'); // { id, link }, until the card was answered
 const CODE = storageKey('shakyfish.linkcode'); // my own link code, as last heard from the server
 
-const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-const put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage blocked: the link just will not count */ } };
+const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const put = (k: string, v: string | null) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage blocked: the link just will not count */ } };
 
 try {
   const url = new URL(globalThis.location.href);
@@ -29,9 +29,9 @@ try {
 
 export const pendingRef = () => get(KEY);
 export const clearRef = () => put(KEY, null);
-export const pendingCard = () => { try { const c = JSON.parse(get(CARD)); return parseCode(c?.id) ? c : null; } catch { return null; } };
+export const pendingCard = () => { try { const c = JSON.parse(get(CARD) as string); return parseCode(c?.id) ? c : null; } catch { return null; } };
 export const clearCard = () => put(CARD, null);
-export const rememberLinkCode = (code) => { if (LINK_CODE_RE.test(code ?? '')) put(CODE, code); };
+export const rememberLinkCode = (code: string | null | undefined) => { if (LINK_CODE_RE.test(code ?? '')) put(CODE, code as string); };
 
 export function inviteLink() {
   const id = getIdentity()?.publicId;

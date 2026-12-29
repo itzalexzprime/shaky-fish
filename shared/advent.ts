@@ -1,17 +1,24 @@
 // The Advent calendar of the Christmas Event: 15 doors, their quests and rewards, and the rules for when a door is open.
 // The game and the Worker both read this, so they always agree. All times are server times.
 import { XMAS } from './christmas.ts';
+import type { Counts } from './types.ts';
+
+export interface Door { door: number; type: string; n: number[]; text: string; alt?: { when: string; n: number }; spare?: number; spareBelow?: number }
+export interface ServerReward { kind: string; relicId?: string; count?: number; tier?: number; rodId?: string }
+export interface DoorReward { server?: ServerReward[]; titles?: string[]; bait?: Counts; skins?: string[]; cosmetics?: string[] }
+/** The part of an event run that says when doors open. */
+interface RunTimes { startTime: number; endTime: number }
 
 // Quest sizes grow with the player's level: [levels 1-99, 100-399, 400+]
 export const LEVEL_BANDS = [1, 100, 400];
-export const bandOf = (level) => LEVEL_BANDS.reduce((band, from, i) => (level >= from ? i : band), 0);
+export const bandOf = (level: number) => LEVEL_BANDS.reduce((band, from, i) => (level >= from ? i : band), 0);
 export const RARITY_BY_BAND = [2, 3, 4]; // door 7: Rare, Epic, Legendary
 
-// type: what is counted (see src/systems/advent.js). n: how many, per level band.
+// type: what is counted (see src/systems/advent.ts). n: how many, per level band.
 // alt: a second way through, only when `when` is true at the time of the catch (or always):
 //   eventOver  the event has ended, so Frozen Spikes and its snow are gone    noBait  you own no bait at all
 //   maxLevel   no more levels to gain    fewPlaces  fewer than 3 places open to you    always
-export const DOORS = [
+export const DOORS: Door[] = [
   { door: 1, type: 'spikes', n: [1, 1, 1], text: 'Visit Frozen Spikes and catch a fish', alt: { when: 'eventOver', n: 5 } },
   { door: 2, type: 'catch', n: [10, 13, 16], text: 'Catch {n} fish' },
   { door: 3, type: 'levels', n: [2, 2, 2], text: 'Gain {n} levels', alt: { when: 'maxLevel', n: 20 } },
@@ -33,7 +40,7 @@ export const DOORS = [
 
 // What each door gives. `server` items (relics, fish, rods) are only granted after the Worker agrees.
 // The rest (cosmetics, titles, bait) can be claimed offline and is synced later.
-export const REWARDS = {
+export const REWARDS: Record<number, DoorReward> = {
   1: { server: [{ kind: 'relic', relicId: 'pebble', count: 2 }, { kind: 'spikesFish', tier: 3 }] },
   2: { titles: ['Snowflake'], bait: { shiny: 3 } },
   3: { skins: ['frostedwood'] },
@@ -52,10 +59,10 @@ export const REWARDS = {
 };
 
 export const ADVENT_TITLES = Object.values(REWARDS).flatMap((r) => r.titles ?? []);
-export const needsServer = (door) => !!REWARDS[door]?.server;
-export const doorById = (door) => DOORS[door - 1] ?? null;
+export const needsServer = (door: number) => !!REWARDS[door]?.server;
+export const doorById = (door: number): Door | null => DOORS[door - 1] ?? null;
 
-export const opensAt = (run, door) => run.startTime + (door - 1) * XMAS.doorEveryMs;
+export const opensAt = (run: RunTimes, door: number) => run.startTime + (door - 1) * XMAS.doorEveryMs;
 // A door opens on its day if the event is still running then, and stays claimable for the grace period after the end.
-export const hasOpened = (run, door, now) => !!run && opensAt(run, door) <= now && opensAt(run, door) < run.endTime;
-export const claimable = (run, door, now) => hasOpened(run, door, now) && now < run.endTime + XMAS.claimGraceMs;
+export const hasOpened = (run: RunTimes | null | undefined, door: number, now: number) => !!run && opensAt(run, door) <= now && opensAt(run, door) < run.endTime;
+export const claimable = (run: RunTimes | null | undefined, door: number, now: number) => hasOpened(run, door, now) && now < run!.endTime + XMAS.claimGraceMs;

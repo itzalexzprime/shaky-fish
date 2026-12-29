@@ -6,26 +6,27 @@ import { quests } from '../data/quests.ts';
 import { priceOf, SWEET_MULT } from './roll.ts';
 import { xpForNext, totalXp, maxLevel } from './xp.ts';
 import { MASTERY } from '../data/mastery.ts';
+import type { Buff, Flags, Ledger, Legit, Save } from '../../shared/types.ts';
 
 // Fair play, level 1. A browser game can never be cheat-proof, so this stops casual edits and protects what is shared:
 //  - every save is written with a signature, and a save whose signature does not match is marked "modified"
 //  - checks that the numbers in a save are possible (level vs XP, money vs everything ever earned, rods, fish, mutations)
 // A modified save is never deleted. It keeps working offline, a backup of the last good save can be restored, and online features stay off.
 const SALT = 'shaky-fish|v4.1|save-seal';
-export const signText = (text) => sha256(`${SALT}|${text.length}|${text}`);
+export const signText = (text: string) => sha256(`${SALT}|${text.length}|${text}`);
 
-export const defaultFlags = () => ({ modified: false, reasons: [], at: null });
-export const defaultLedger = () => ({ earned: 0, xp: 0, trustedUid: 0, slackCaught: 0, baseRods: ['rusty'], nullEarned: 0 });
+export const defaultFlags = (): Flags => ({ modified: false, reasons: [], at: null });
+export const defaultLedger = (): Ledger => ({ earned: 0, xp: 0, trustedUid: 0, slackCaught: 0, baseRods: ['rusty'], nullEarned: 0 });
 // Things handed out by the admin panel. They are real, so the checks let them through.
-export const defaultLegit = () => ({ rods: [], uids: [], fish: 0 });
+export const defaultLegit = (): Legit => ({ rods: [], uids: [], fish: 0 });
 
 export const MAX_MUTATION_STACK = 3; // the mutation machine adds up to this many whatever the rod
 const MUTATION_BY_ID = Object.fromEntries(mutations.map((m) => [m.id, m]));
 const rodById = Object.fromEntries(rods.map((r) => [r.id, r]));
 
 // Returns the list of problems with a save (empty means it looks fine). Pure: never changes the save.
-export function checkState(s) {
-  const out = [];
+export function checkState(s: Save): string[] {
+  const out: string[] = [];
   const L = { ...defaultLedger(), ...(s.ledger ?? {}) };
   const legit = { ...defaultLegit(), ...(s.legit ?? {}) };
 
@@ -50,7 +51,7 @@ export function checkState(s) {
     if (!rod) { out.push(`unknown rod ${id}`); continue; }
     if (L.baseRods.includes(id) || legit.rods.includes(id)) continue;
     if (rod.shop === 'null') { // sold for N$ at any level, so the only thing to check is that enough N$ was ever earned
-      if ((L.nullEarned ?? 0) < rod.nullPrice) out.push(`rod ${id} was bought without enough N$ earned`);
+      if ((L.nullEarned ?? 0) < (rod.nullPrice as number)) out.push(`rod ${id} was bought without enough N$ earned`);
       continue;
     }
     if (rod.gift || rod.admin) { out.push(`rod ${id} was not given by the server`); continue; }
@@ -71,13 +72,13 @@ export function checkState(s) {
 
   // mastery: only owned rods can be mastered, and a buff must be one the game could have rolled
   const R = MASTERY.ranges;
-  const within = (v, [lo, hi]) => Number.isFinite(v) && v >= lo - 1e-9 && v <= hi + 1e-9;
-  const buffOk = (b) => {
+  const within = (v: number | undefined, [lo, hi]: number[]) => Number.isFinite(v) && (v as number) >= lo - 1e-9 && (v as number) <= hi + 1e-9;
+  const buffOk = (b: Buff | null | undefined) => {
     if (!b || !MASTERY.buffKinds.includes(b.kind)) return false;
     if (b.kind === 'luck') return within(b.mul, R.luckMul);
     if (b.kind === 'haste') return within(b.points, R.hastePoints);
     if (b.kind === 'size') return within(b.k, R.sizeK);
-    if (b.kind === 'mutation') return MASTERY.mutationPool.includes(b.mutation) && within(b.boost, R.mutationBoost);
+    if (b.kind === 'mutation') return MASTERY.mutationPool.includes(b.mutation as string) && within(b.boost, R.mutationBoost);
     if (b.kind === 'passives') return Array.isArray(b.passives) && b.passives.length === 2 && new Set(b.passives).size === 2 && b.passives.every((p) => MASTERY.passivePool.includes(p));
     return true; // null: its numbers are fixed by the game
   };

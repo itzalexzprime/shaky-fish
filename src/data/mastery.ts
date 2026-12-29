@@ -1,5 +1,6 @@
 // Rod mastery: every number a designer might tune lives here (spec: docs/superpowers/specs/2026-12-17-mastery-design.md).
 // Quest templates are added below the constants.
+import type { Buff, MasteryQuest, Rod } from '../../shared/types.ts';
 export const MASTERY = {
   // Streak: consecutive catches with the same MASTERED rod (no mastery, no streak). An escape or a rod switch resets it.
   streak: {
@@ -14,7 +15,7 @@ export const MASTERY = {
   hasteBuffMaxBase: 60, // rods with this much haste or more never roll the haste buff (it would be wasted)
   // One buff per mastery. Weights are relative.
   buffWeights: { luck: 26, haste: 22, mutation: 18, passives: 17, size: 16, null: 1 },
-  // Allowed ranges. integrity.js checks saves against these, so a buff outside them is a hand edit.
+  // Allowed ranges. integrity.ts checks saves against these, so a buff outside them is a hand edit.
   ranges: {
     luckMul: [1.3, 1.8], hastePoints: [40, 98], mutationBoost: [3, 8], sizeK: [1.3, 2.0],
     nullLuckMul: 1.9, nullHaste: 120,
@@ -27,7 +28,7 @@ export const MASTERY = {
   swapStartProgress: 0.3, // Null Rod swap: reel progress after the swap is at most this
   swapGrace: 0.7, // seconds of calm after a swap
   // 3 quests per rod, 4 for the high-level ones.
-  questCount: (rod) => (rod.level >= 250 ? 4 : 3),
+  questCount: (rod: Rod) => (rod.level >= 250 ? 4 : 3),
 };
 
 // ---------------- quest templates ----------------
@@ -40,23 +41,27 @@ export const MASTERY = {
 import { balance } from './balance.ts';
 import { mutations } from './mutations.ts';
 
-const minTier = (rod) => (rod.level < 30 ? 1 : rod.level < 100 ? 2 : rod.level < 250 ? 3 : 4);
+/** One catch, as a quest sees it. */
+export interface QuestCatch { tier: number; mutated?: boolean; size?: string | null; night?: boolean; weather: string; fishId?: string }
+export interface QuestTemplate { id: string; target: (rod: Rod) => { n: number; tier?: number }; counts: (c: QuestCatch, q: MasteryQuest) => boolean; distinct?: boolean }
+
+const minTier = (rod: Rod) => (rod.level < 30 ? 1 : rod.level < 100 ? 2 : rod.level < 250 ? 3 : 4);
 const BAD_WEATHER = ['storm', 'fog', 'snow', 'rain'];
 
-export const QUEST_TEMPLATES = [
-  { id: 'rare', target: (rod) => ({ n: [0, 300, 160, 90, 45][minTier(rod)], tier: minTier(rod) }), counts: (c, q) => c.tier >= q.tier },
+export const QUEST_TEMPLATES: QuestTemplate[] = [
+  { id: 'rare', target: (rod) => ({ n: [0, 300, 160, 90, 45][minTier(rod)], tier: minTier(rod) }), counts: (c, q) => c.tier >= (q.tier as number) }, // a 'rare' quest is always stored with the tier its target gave
   { id: 'mutated', target: (rod) => ({ n: Math.min(60, 25 + Math.floor(rod.level / 20)) }), counts: (c) => !!c.mutated },
   { id: 'giant', target: (rod) => ({ n: Math.min(45, 30 + Math.floor(rod.level / 40)) }), counts: (c) => c.size === 'giant' || c.size === 'colossal' },
   { id: 'night', target: () => ({ n: 150 }), counts: (c) => !!c.night },
   { id: 'weather', target: () => ({ n: 150 }), counts: (c) => BAD_WEATHER.includes(c.weather) },
   { id: 'species', target: (rod) => ({ n: Math.min(30, 10 + Math.floor(rod.level / 30)) }), distinct: true, counts: () => true },
 ];
-export const questTemplate = Object.fromEntries(QUEST_TEMPLATES.map((t) => [t.id, t]));
+export const questTemplate: Record<string, QuestTemplate> = Object.fromEntries(QUEST_TEMPLATES.map((t) => [t.id, t]));
 
 // The line a player reads.
-export function questText(q) {
+export function questText(q: Pick<MasteryQuest, 'type' | 'n' | 'tier'>) {
   switch (q.type) {
-    case 'rare': return `Catch ${q.n} ${balance.tiers[q.tier]} or better fish`;
+    case 'rare': return `Catch ${q.n} ${balance.tiers[q.tier as number]} or better fish`;
     case 'mutated': return `Catch ${q.n} mutated fish`;
     case 'giant': return `Catch ${q.n} Giant or Colossal fish`;
     case 'night': return `Catch ${q.n} fish at night`;
@@ -67,14 +72,14 @@ export function questText(q) {
 }
 
 // ---------------- words for buffs ----------------
-const PASSIVE_NAMES = { fastBites: 'Quick bite', slowDrift: 'Calm water', grip: 'Grip', gust: 'Gust', deepFreeze: 'Deep Freeze', revealHidden: 'Glow', bonusFish: 'Washed up', immuneLightning: 'Conduction' };
+const PASSIVE_NAMES: Record<string, string> = { fastBites: 'Quick bite', slowDrift: 'Calm water', grip: 'Grip', gust: 'Gust', deepFreeze: 'Deep Freeze', revealHidden: 'Glow', bonusFish: 'Washed up', immuneLightning: 'Conduction' };
 
-export function buffText(b) {
+export function buffText(b: Buff | null | undefined) {
   switch (b?.kind) {
-    case 'luck': return `Luck +${Math.round((b.mul - 1) * 100)}%`;
+    case 'luck': return `Luck +${Math.round((b.mul as number - 1) * 100)}%`;
     case 'haste': return `Haste +${b.points}`;
     case 'mutation': return `${mutations.find((m) => m.id === b.mutation)?.name ?? b.mutation} mutation ${b.boost}x more likely`;
-    case 'passives': return b.passives.map((p) => PASSIVE_NAMES[p] ?? p).join(' and ');
+    case 'passives': return (b.passives as string[]).map((p) => PASSIVE_NAMES[p] ?? p).join(' and ');
     case 'size': return 'Bigger fish';
     case 'null': return `Null Rod: +${Math.round((MASTERY.ranges.nullLuckMul - 1) * 100)}% luck, +${MASTERY.ranges.nullHaste} haste, swap the fish in the reel`;
     default: return 'No buff';

@@ -6,8 +6,13 @@ import { balance } from '../data/balance.ts';
 import { fish, fishById } from '../data/fish.ts';
 import { locationById } from '../data/locations.ts';
 import { PAL } from '../art/theme.ts';
+import type { Fish, Rod } from '../../shared/types.ts';
+import type { ReelOverrides, ReelStats } from '../systems/reelSim.ts';
+import type { JunkRoll } from '../systems/roll.ts';
+import type { TitanResult } from './Titan.ts';
 import { W, LAKE, STALL, NULL_STALL } from '../art/lakeArt.ts';
 import { PixelScene } from '../art/pixelScene.ts';
+import type { Bobber, Fly, LakeEnv, Pose, Shadow } from '../art/pixelScene.ts';
 import { view } from '../art/view.ts';
 import { SkinFx } from '../art/skinFx.ts';
 import { splash } from '../art/fx.ts';
@@ -38,9 +43,37 @@ import { pStart, pEnd } from '../systems/profile.ts';
 import { MASTERY } from '../data/mastery.ts';
 import { onEscape, swapFish } from '../systems/mastery.ts';
 
+type Hook = { speciesId: string; token: string };
+type Caught = ReturnType<typeof recordCatch> & { f: Fish };
+type LakeState = 'idle' | 'casting' | 'waiting' | 'bite' | 'minigame' | 'result' | 'travel';
+
 const BASE_TIP = { x: LAKE.rodTip.x, y: LAKE.rodTip.y };
 
 export class Lake extends Phaser.Scene {
+  declare loc: string;
+  declare zone: 'near' | 'far';
+  declare spot: string | null;
+  declare pixels: PixelScene;
+  declare lineGfx: Phaser.GameObjects.Graphics;
+  declare skinFx: SkinFx;
+  declare trail: TrailFx;
+  declare state: LakeState;
+  declare menuOpen: boolean;
+  declare swing: number;
+  declare bait: ReturnType<typeof consumeBait> | null;
+  declare surprises: ReturnType<typeof createSurprises>;
+  declare frenzy: number;
+  declare lastClockSecond: number;
+  declare env: LakeEnv;
+  declare bobber: Bobber;
+  declare shadows: Shadow[];
+  declare flies: Fly[];
+  declare bang: Phaser.GameObjects.Text;
+  declare spaceKey: Phaser.Input.Keyboard.Key;
+  declare offs: (() => void)[];
+  declare heading: string | undefined;
+  declare biteTimer: Phaser.Time.TimerEvent | undefined;
+
   constructor() {
     super('Lake');
   }
@@ -73,9 +106,9 @@ export class Lake extends Phaser.Scene {
     bus.emit('state', this.state);
     audio.setMood({ location: this.loc, season: this.env.season, night: this.env.night, weather: this.env.weather });
 
-    this.spaceKey = this.input.keyboard.addKey('SPACE');
+    this.spaceKey = this.input.keyboard!.addKey('SPACE');
     this.spaceKey.on('down', () => this.press());
-    this.input.on('pointerdown', (p) => {
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       // tapping the trader's stall opens the shop instead of casting
       if (this.state === 'idle' && !this.menuOpen && this.loc === 'spikes' && this.zone === 'near' && christmas.isActive() && STALL.contains(p.worldX, p.worldY)) return openFrostShop();
       if (this.state === 'idle' && !this.menuOpen && this.loc === 'null' && this.zone === 'near' && nullbiome.isOpen() && NULL_STALL.contains(p.worldX, p.worldY)) return openNullShop();
@@ -98,13 +131,13 @@ export class Lake extends Phaser.Scene {
     this.events.once('shutdown', () => this.offs.forEach((off) => off()));
   }
 
-  shakeCam(ms, amount) {
+  shakeCam(ms: number, amount: number) {
     const k = settings.get().shake;
     if (k > 0) this.cameras.main.shake(ms, amount * k);
   }
 
   // Moving to another water: fade out, swap the scenery, fade back in.
-  travel(to) {
+  travel(to: string) {
     if (this.state === 'minigame' || this.state === 'result') return;
     this.heading = `${to}/${store.get().zone}`;
     this.biteTimer?.remove();
@@ -126,7 +159,7 @@ export class Lake extends Phaser.Scene {
   }
 
   // Rowing out to the far zone, or back to the pier. The faster boat takes less time.
-  sail(to) {
+  sail(to: 'near' | 'far') {
     if (this.state === 'minigame' || this.state === 'result') return;
     this.heading = `${this.loc}/${to}`;
     this.biteTimer?.remove();
@@ -235,7 +268,7 @@ export class Lake extends Phaser.Scene {
   }
 
   // What pickFish needs to roll another fish right now (the Null Rod swap).
-  swapContext(rod) {
+  swapContext(rod: Rod) {
     const c = conditionsHere(this.loc);
     const ctx = rodContext(rod, c, this.loc);
     return { luck: ctx.luck + (this.bait?.luck ?? 0), location: this.loc, zone: this.zone, rareBoost: ctx.rareBoost, exoticBoost: ctx.exoticBoost, conditions: c, revealHidden: !!rod.effects.revealHidden };
@@ -268,7 +301,7 @@ export class Lake extends Phaser.Scene {
       this.bang.setVisible(false);
       if (junk) return this.pullJunk(junk);
       // At a spot where a global fish is, the SERVER decides whether this cast hooks it.
-      const hook = this.zone === 'far' && this.spot && net.globalAt(this.spot) ? await net.requestHook(this.spot) : null;
+      const hook: Hook | null = this.zone === 'far' && this.spot && net.globalAt(this.spot) ? await net.requestHook(this.spot) : null;
       if (this.state !== 'bite') return;
       if (hook && fishById[hook.speciesId]) this.hooked(fishById[hook.speciesId], hook);
       else this.hooked(this.rollHooked());
@@ -276,7 +309,7 @@ export class Lake extends Phaser.Scene {
   }
 
   // Junk and treasure come up with a plain tug: no shake or reel.
-  pullJunk(result) {
+  pullJunk(result: JunkRoll) {
     this.state = 'result';
     bus.emit('state', this.state);
     splash(this, this.bobber.x, this.bobber.y, { size: 1 });
@@ -285,7 +318,7 @@ export class Lake extends Phaser.Scene {
     showJunk(done).then(() => this.reelBackIn());
   }
 
-  reelStats(rod) {
+  reelStats(rod: Rod): ReelStats {
     const e = rod.effects;
     return {
       control: rod.control, haste: rod.haste, slowDrift: !!e.slowDrift, deepFreeze: !!e.deepFreeze,
@@ -296,7 +329,7 @@ export class Lake extends Phaser.Scene {
     };
   }
 
-  hooked(f, hook = null) {
+  hooked(f: Fish, hook: Hook | null = null) {
     this.state = 'minigame';
     bus.emit('state', this.state);
     bus.emit('minigame', true);
@@ -304,21 +337,21 @@ export class Lake extends Phaser.Scene {
     const skip = rod.lure + fx().lureAdd >= balance.shake.skipAtLure || rod.effects.skipShake || this.frenzy > 0;
     // The Null Rod can swap the fish mid-reel, except for server-hooked fish and secret ones.
     const canSwap = !!rod.effects.nullSwap && !hook && !f.secret;
-    const reel = () => this.scene.launch('Reel', { fish: f, stats: this.reelStats(rod), canSwap, swap: (cur) => swapFish(cur, this.swapContext(rod)), onDone: (ok, final) => this.afterReel(final ?? f, rod, ok, hook) });
+    const reel = () => this.scene.launch('Reel', { fish: f, stats: this.reelStats(rod), canSwap, swap: (cur: Fish) => swapFish(cur, this.swapContext(rod)), onDone: (ok: boolean, final?: Fish) => this.afterReel(final ?? f, rod, ok, hook) });
     if (skip) return reel();
-    this.scene.launch('Shake', { tier: f.tier, onDone: (ok) => { if (ok) reel(); else { if (hook) net.cancelHook(hook.token); this.finishHook('The fish shook free'); } } });
+    this.scene.launch('Shake', { tier: f.tier, onDone: (ok: boolean) => { if (ok) reel(); else { if (hook) net.cancelHook(hook.token); this.finishHook('The fish shook free'); } } });
   }
 
-  async afterReel(f, rod, ok, hook = null) {
+  async afterReel(f: Fish, rod: Rod, ok: boolean, hook: Hook | null = null) {
     if (!ok) { if (hook) net.cancelHook(hook.token); return this.finishHook('The fish got away'); }
     // A global fish only counts once the server confirms it (it checks timing, the counter and limits).
-    let globalLeft = null;
+    let globalLeft: { left: number; plural: string } | null = null;
     if (hook) {
       this.state = 'result';
       bus.emit('state', this.state);
       bus.emit('minigame', false);
       const claim = await net.claimCatch(hook.token);
-      if (!claim.ok) return this.finishHook(net.claimMessages[claim.error] ?? 'The fish slipped away.', { played: true });
+      if (!claim.ok) return this.finishHook(net.claimMessages[claim.error as keyof typeof net.claimMessages] ?? 'The fish slipped away.', { played: true });
       globalLeft = { left: claim.left, plural: f.name + 's' };
     }
     const main = recordCatch(f, rod, { fromGlobal: !!hook, bait: this.bait });
@@ -340,7 +373,7 @@ export class Lake extends Phaser.Scene {
     if (main.leveledUp) setTimeout(() => audio.play('level'), 700);
     bus.emit('caught', { f, ...main, rod: rod.id });
     showCatch({ f, ...main, globalLeft }, bonuses)
-      .then(() => (main.mastery?.completed ? showMasteryDone(rod, main.mastery.buff) : null))
+      .then(() => (main.mastery?.completed ? showMasteryDone(rod, main.mastery.buff!) : null))
       .then(() => this.surprise({ f, ...main }, !!hook))
       .then(() => { const chest = openChests(); return chest ? showChest(chest) : null; })
       .catch((err) => console.error('After the catch:', err)) // never leave the player stuck on this screen
@@ -348,7 +381,7 @@ export class Lake extends Phaser.Scene {
   }
 
   // About every fifth catch something extra happens. Everything the catch earned is already saved.
-  surprise(main, global) {
+  surprise(main: Caught, global: boolean): Promise<void | boolean> | null {
     const kind = store.isFrozen() ? null : this.surprises.next({ f: main.f, item: main.item, caught: store.get().stats.caught, global });
     if (kind === 'double') return showDouble(main);
     if (kind === 'gull') return showGull(main, { toast });
@@ -357,7 +390,7 @@ export class Lake extends Phaser.Scene {
   }
 
   // played: the player reeled it in and only the server said no (a lost connection, someone was faster), so the streak stays
-  finishHook(msg, { played = false } = {}) {
+  finishHook(msg: string, { played = false } = {}) {
     if (!played) onEscape(); // a fish that got away breaks the streak
     bus.emit('minigame', false);
     audio.play('lost');
@@ -366,14 +399,14 @@ export class Lake extends Phaser.Scene {
   }
 
   // Reel lab: practise the reel with custom numbers. Nothing is saved.
-  startLab(d) {
+  startLab(d: { fishId: string; stats: ReelStats; overrides?: ReelOverrides }) {
     if (this.state !== 'idle') return;
     this.state = 'minigame';
     bus.emit('state', this.state);
     bus.emit('minigame', true);
     this.scene.launch('Reel', {
       fish: fishById[d.fishId], stats: { ...d.stats, intensity: settings.get().shake }, overrides: d.overrides,
-      onDone: (ok) => { this.state = 'idle'; bus.emit('state', this.state); bus.emit('minigame', false); bus.emit('lab-result', ok); },
+      onDone: (ok: boolean) => { this.state = 'idle'; bus.emit('state', this.state); bus.emit('minigame', false); bus.emit('lab-result', ok); },
     });
   }
 
@@ -386,7 +419,7 @@ export class Lake extends Phaser.Scene {
     audio.setMood({ titan: true });
     this.scene.launch('Titan', {
       stats: { ...this.reelStats(currentRod()), fireworks: false, slowStart: 0 }, // the Titan has its own attacks
-      onDone: (res) => {
+      onDone: (res: TitanResult) => {
         audio.setMood({ titan: false });
         this.state = 'idle'; bus.emit('state', this.state); bus.emit('minigame', false);
         if (res.strikes > 0) titan.recordFight();
@@ -437,7 +470,7 @@ export class Lake extends Phaser.Scene {
     toast('A storm drove you back to shore');
   }
 
-  update(time, delta) {
+  update(time: number, delta: number) {
     const dt = delta / 1000;
     const saved = store.get();
     let tp = pStart();
@@ -485,7 +518,7 @@ export class Lake extends Phaser.Scene {
   }
 
   // How the angler holds themselves: leaning into the cast, bracing on a bite, reeling.
-  poseFor(time) {
+  poseFor(time: number): Pose {
     switch (this.state) {
       case 'casting': return { lean: this.swing * 0.7, mood: 'focus' };
       case 'waiting': return { lean: 0.15, mood: 'smile' };

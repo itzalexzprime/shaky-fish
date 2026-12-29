@@ -8,10 +8,10 @@ import * as friendship from './friendship.ts';
 // waiting. It runs about every two minutes, and straight away when the server says a new gift exists.
 const PING_MS = 2 * 60 * 1000;
 let lastPing = 0;
-let lastGiftRev = null;
+let lastGiftRev: number | null = null;
 let busy = false;
 
-async function claim(gift) {
+async function claim(gift: { id: number; kind: string; note: string }) {
   const r = await net.authed('POST', '/api/gifts/claim', { body: { id: gift.id } });
   if (!r.ok) return;
   const shown = applyGift(r.data.gift); // the one place a gift enters the save

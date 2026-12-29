@@ -9,26 +9,30 @@ import { openMenu } from './menus-bridge.ts';
 import { hasName } from '../online/identity.ts';
 import * as net from '../online/net.ts';
 import * as titan from '../online/titan.ts';
+import type { Save } from '../../shared/types.ts';
+import type { MenuCtx } from './menus-bridge.ts';
+import type { World } from './tabs-world.ts';
+type TitanReward = NonNullable<NonNullable<ReturnType<typeof titan.getMe>>['reward']>;
 
 // World tab > Sea Titan: the shared wake meter, the fight, and the reward.
-const until = (serverMs) => h('b', { class: 'tick', 'data-until': toLocal(serverMs) }, formatLeft(toLocal(serverMs) - Date.now()));
-const meter = (pct, tone = '') => h('span', { class: `progress wide ${tone}` }, h('i', { style: { width: `${Math.max(0, Math.min(100, pct))}%` } }));
+const until = (serverMs: number) => h('b', { class: 'tick', 'data-until': toLocal(serverMs) }, formatLeft(toLocal(serverMs) - Date.now()));
+const meter = (pct: number, tone = '') => h('span', { class: `progress wide ${tone}` }, h('i', { style: { width: `${Math.max(0, Math.min(100, pct))}%` } }));
 
-function rewardCard(reward, rerender) {
-  const claimBtn = h('button', { class: 'btn', onclick: async () => {
+function rewardCard(reward: TitanReward, rerender: MenuCtx['rerender']) {
+  const claimBtn: HTMLButtonElement = h('button', { class: 'btn', onclick: async () => {
     claimBtn.disabled = true;
     const r = await titan.claim(reward.cycle);
-    if (r.ok) { toast(`Claimed: ${fmt(r.reward.money)} D and ${r.reward.scales} Titan Scales`); rerender(false); }
+    if (r.ok) { toast(`Claimed: ${fmt(r.reward!.money as number)} D and ${r.reward!.scales} Titan Scales`); rerender(false); }
     else { claimBtn.disabled = false; toast(r.error === 'claimed' ? 'Already claimed' : 'Could not claim right now. Try again soon.'); }
   } }, 'Claim reward');
   return h('div', { class: 'titan-reward' },
     h('div', {},
       h('strong', {}, 'Your reward is ready'),
-      h('span', { class: 'muted' }, `${fmt(reward.money)} D · ${reward.scales} Titan Scales${reward.titles?.length ? ` · ${reward.titles.map(titleName).join(', ')}` : ''}`)),
+      h('span', { class: 'muted' }, `${fmt(reward.money as number)} D · ${reward.scales} Titan Scales${reward.titles?.length ? ` · ${reward.titles.map(titleName).join(' · ')}` : ''}`)),
     claimBtn);
 }
 
-function titanView(state, ctx, world) {
+function titanView(state: Save, ctx: MenuCtx, world: World) {
   const { wake, boss } = world;
   const me = titan.getMe();
   const root = h('div', { class: 'titan-view' });
@@ -77,4 +81,4 @@ function titanView(state, ctx, world) {
 registerWorldView('titan', 'Sea Titan', titanView);
 
 bus.on('titan-reward', () => toast('Your Sea Titan reward is ready. Open World, then Sea Titan.'));
-bus.on('announce', (items) => { if (items.some((i) => i.kind === 'boss')) titan.loadMe(true); });
+bus.on<{ kind: string }[]>('announce', (items) => { if (items.some((i) => i.kind === 'boss')) titan.loadMe(true); });

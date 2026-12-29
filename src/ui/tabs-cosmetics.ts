@@ -4,17 +4,19 @@ import { cosmetics, cosmeticKinds } from '../data/cosmetics.ts';
 import { skins } from '../data/achievements.ts';
 import { REWARDS } from '../../shared/advent.ts';
 import { setTitle, setSkin, wearCosmetic } from '../systems/actions.ts';
+import type { Dict, Save } from '../../shared/types.ts';
+import type { Child } from './dom.ts';
 
 // Bag > Cosmetics: titles, rod skins, bobber trails, profile frames, name colors and cast effects. One of each at a time.
-const sourceOf = (id) => {
+const sourceOf = (id: string) => {
   const door = Object.entries(REWARDS).find(([, r]) => r.cosmetics?.includes(id))?.[0];
   return door ? `Advent calendar, door ${door}` : '';
 };
 
-const chip = (label, on, onclick, extra = {}) => h('button', { class: `chip-btn ${on ? 'on' : ''}`, 'aria-pressed': on, onclick, ...extra }, label);
-const section = (title, chips, empty) => h('div', {}, h('h3', { class: 'section' }, title), chips.length ? h('div', { class: 'chips' }, chips) : h('p', { class: 'muted small' }, empty));
+const chip = (label: Child | Child[], on: boolean, onclick: () => void, extra: Dict<unknown> = {}) => h('button', { class: `chip-btn ${on ? 'on' : ''}`, 'aria-pressed': on, onclick, ...extra }, label);
+const section = (title: string, chips: HTMLElement[], empty: string) => h('div', {}, h('h3', { class: 'section' }, title), chips.length ? h('div', { class: 'chips' }, chips) : h('p', { class: 'muted small' }, empty));
 
-export function cosmeticsView(state) {
+export function cosmeticsView(state: Save) {
   const worn = state.cosmetics;
   return h('div', {},
     section('Titles', state.titles.map((t) => chip(titleName(t), state.title === t, () => setTitle(state.title === t ? null : t))), 'Titles come from achievements, quests and the calendar.'),

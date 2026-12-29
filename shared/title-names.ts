@@ -1,5 +1,5 @@
 // What each title is called on the screen. The key is how saves and the server have always stored it, so nobody loses one when a name changes.
-const NAMES = {
+const NAMES: Record<string, string> = {
   Newcomer: 'Held the Rod Backwards', Collector: 'Fish Need Names Too', Naturalist: 'Talks to Trout', Ichthyologist: 'Has a Fish Spreadsheet', 'Myth Hunter': 'Told You It Was Real',
   'Legend Seeker': 'Nobody Believed the Photo', 'Lucky Strike': 'That One Looks Wrong', Stormtamer: 'Unplugged a God', 'Triple Threat': 'Three Things Wrong With It', 'Agonoic Survivor': 'Please Do Not Lick It',
   Starfisher: 'Caught a Bit of Space', 'Colossal Catcher': 'Needs a Bigger Bucket', 'Big Fish': 'It Was THIS Big', Regular: 'Has a Usual Spot', Veteran: 'A Thousand Wet Handshakes',
@@ -10,4 +10,4 @@ const NAMES = {
   'Titan Fighter': 'Poked It First', 'Titan Breaker': 'Broke a Titan, Sorry', 'Titan Slayer': 'It Had a Family', 'Weekly Champion': 'Insufferable Until Saturday', 'Weekly Silver': 'Robbed, Honestly', 'Weekly Bronze': 'Still on the Podium',
   Snowflake: 'Melts Under Pressure', 'Jingle Fisher': 'Scares Fish With Bells', 'Frozen Angler': 'Stuck to the Bench', "Santa's Favorite": 'Bribed Santa', 2026: 'Woke Up in 2026',
 };
-export const titleName = (t) => NAMES[t] ?? t;
+export const titleName = (t: string): string => NAMES[t] ?? t;

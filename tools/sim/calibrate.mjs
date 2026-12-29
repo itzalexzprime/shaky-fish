@@ -1,5 +1,5 @@
 // Fits balance.xp.pace so the simulated player reaches each level at the target time.
-//   node tools/sim/calibrate.mjs [--rounds 8] [--seeds 5] [--write]      (--write puts the result into src/data/balance.js)
+//   node tools/sim/calibrate.mjs [--rounds 8] [--seeds 5] [--write]      (--write puts the result into src/data/balance.ts)
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -50,7 +50,7 @@ const rounded = best.pace.map(([l, v]) => [l, Math.round(v * 1000) / 1000]);
 fs.writeFileSync(tmp, JSON.stringify(rounded));
 console.log('pace =', JSON.stringify(rounded));
 if (args.write) {
-  const f = 'src/data/balance.js';
+  const f = 'src/data/balance.ts';
   const src = fs.readFileSync(f, 'utf8');
   fs.writeFileSync(f, src.replace(/pace: \[\[.*\]\],/, `pace: ${JSON.stringify(rounded).replace(/,\[/g, ', [').replace(/^\[\[/, '[[')},`));
   console.log('written to', f);

@@ -2,10 +2,11 @@ import { h } from './dom.ts';
 import { bus } from '../systems/bus.ts';
 import { icon } from './svg.ts';
 import { audio } from '../systems/audio.ts';
+interface GiftCard { title: string; lines: string[]; from?: string | null; note?: string | null }
 
 // "A gift from Itz!" One popup per gift, one after another.
-const root = () => document.getElementById('ui');
-const queue = [];
+const root = () => (document.getElementById('ui') as HTMLElement);
+const queue: GiftCard[] = [];
 let open = false;
 
 function showNext() {
@@ -30,5 +31,5 @@ function showNext() {
 }
 
 export function initGifts() {
-  bus.on('gift', (g) => { queue.push(g); if (!open) showNext(); });
+  bus.on<GiftCard>('gift', (g) => { queue.push(g); if (!open) showNext(); });
 }

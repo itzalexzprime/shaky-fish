@@ -1,3 +1,4 @@
+import type PhaserNs from 'phaser';
 import { scaleCap } from '../systems/power.ts';
 
 // The game is designed on a 960x540 canvas. To stay sharp on big and high-density screens we draw
@@ -15,7 +16,7 @@ function pickScale() {
 export const S = pickScale();
 
 // Call at the start of every scene's create().
-export function fitCamera(scene) {
+export function fitCamera(scene: PhaserNs.Scene) {
   const cam = scene.cameras.main;
   cam.setOrigin(0, 0);
   cam.setZoom(S);
@@ -23,10 +24,10 @@ export function fitCamera(scene) {
 }
 
 // Text is drawn into a texture, so it needs to be rendered at the same scale to stay crisp.
-export function sharpText(Phaser) {
+export function sharpText(Phaser: typeof PhaserNs) {
   const factory = Phaser.GameObjects.GameObjectFactory.prototype;
   const original = factory.text;
-  factory.text = function text(...args) {
+  factory.text = function text(this: PhaserNs.GameObjects.GameObjectFactory, ...args: Parameters<typeof original>) {
     const t = original.apply(this, args);
     t.setResolution(S);
     t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR); // letters lose whole strokes when a smaller view skips pixels; the drawn art keeps its hard edges

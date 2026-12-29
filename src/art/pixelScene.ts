@@ -6,6 +6,21 @@ import { quality } from '../systems/power.ts';
 import { locationById } from '../data/locations.ts';
 import * as christmas from '../systems/christmas.ts';
 
+import type Phaser from 'phaser';
+import type { Palette } from './lakeArt.ts';
+import type { PlaceEnv } from './places.ts';
+import type { Conditions, RodLook } from '../../shared/types.ts';
+
+export type LakeEnv = Conditions & { location: string; zone: 'near' | 'far'; boat: string | null };
+export interface Bobber { x: number; y: number; dip: number; landed: boolean; ripple: number }
+export interface Shadow { x: number; y: number; v: number }
+export interface Fly { x: number; y: number; p: number; s: number }
+export interface Pose { lean: number; mood?: string; jump?: number; slump?: boolean }
+export interface Actors extends Pose {
+  tip: { x: number; y: number }; bobber: Bobber; rod: { look: RodLook }; skin?: RodLook | null; character: string;
+  shadows: Shadow[]; flies: Fly[]; sag: number; showLine: boolean; glow: number; intensity?: number;
+}
+
 // The lake in real pixels: 320x180, shown three times as big. Two layers: the scenery (painted again only when the place, season,
 // weather or light changes) and everything that moves. Positions from the game (960x540) are divided by three.
 export const PW = 320, PH = 180, Q = 3;
@@ -14,11 +29,22 @@ const HAND = { x: 23, y: 27 }; // where a character holds the rod, inside its pi
 const CHAR_X = 110;
 const LEGS = 31; // the row where the legs start
 const DEEP = new Set(['abyss', 'depths']);
-const rnd = (i, k = 1) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
-const wrap = (v, n) => ((v % n) + n) % n;
+const rnd = (i: number, k = 1) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+const wrap = (v: number, n: number) => ((v % n) + n) % n;
 
 export class PixelScene {
-  constructor(scene) {
+  declare scene: Phaser.Scene;
+  declare back: ReturnType<PixelScene['layer']>;
+  declare live: ReturnType<PixelScene['layer']>;
+  declare key: string;
+  declare flash: number;
+  declare bolt: [number, number, number, number][] | null;
+  declare nextBolt: number;
+  declare flakes: { x: number; y: number; v: number; s: number }[];
+  declare drops: { x: number; y: number; v: number }[];
+  declare hand: { x: number; y: number } | undefined;
+
+  constructor(scene: Phaser.Scene) {
     this.scene = scene;
     this.back = this.layer('px-back', 0);
     this.live = this.layer('px-live', 1);
@@ -29,17 +55,17 @@ export class PixelScene {
     this.drops = Array.from({ length: Math.round(110 * q) }, (_, i) => ({ x: rnd(i, 4) * PW, y: rnd(i, 5) * PH, v: 170 + rnd(i, 6) * 80 }));
   }
 
-  layer(name, depth) {
+  layer(name: string, depth: number) {
     const { textures } = this.scene;
     if (textures.exists(name)) textures.remove(name);
-    const tex = textures.createCanvas(name, PW, PH);
+    const tex = textures.createCanvas(name, PW, PH)!;
     tex.setFilter(1); // nearest neighbour: hard pixel edges
     this.scene.add.image(0, 0, name).setOrigin(0, 0).setScale(Q).setDepth(depth);
     return { tex, r: new Raster(tex.getContext(), PW, PH) };
   }
 
   // ---------------- scenery ----------------
-  paintBack(env) {
+  paintBack(env: LakeEnv) {
     const n = Math.round((env.nightness ?? 0) * 8) / 8;
     const xmas = christmas.isActive();
     const key = [env.location, env.season, env.weather, n, env.zone, env.event?.id, xmas].join('|');
@@ -48,9 +74,9 @@ export class PixelScene {
     const r = this.back.r, c = palette(env.location, env.season, n);
     const snowy = env.season === 'winter' || env.weather === 'snow';
     const deep = DEEP.has(env.location), loc = env.location;
-    const gloom = { storm: 0.5, rain: 0.32, fog: 0.25, snow: 0.12 }[env.weather] ?? 0;
+    const gloom = ({ storm: 0.5, rain: 0.32, fog: 0.25, snow: 0.12 } as Record<string, number>)[env.weather] ?? 0;
     const grey = mix(0x8e99a6, 0x1a2234, n);
-    const sky = (k) => mix(k, grey, deep || loc === 'null' ? 0 : gloom);
+    const sky = (k: number) => mix(k, grey, deep || loc === 'null' ? 0 : gloom);
     const glow = loc === 'null' || deep ? mix(c.sky, 0x353b7c, 0.35) : mix(mix(c.sky, 0xffd9b0, 0.35), 0x5a4a8c, n);
     r.grad(0, HORIZON + 2, [sky(mix(c.sky, 0x0a0d1f, 0.12 + n * 0.3)), sky(mix(c.sky, 0x0a0d1f, 0.05 + n * 0.12)), sky(c.sky), sky(mix(c.sky, glow, 0.35)), sky(mix(c.sky, glow, 0.7))]);
     if (env.event?.id === 'bloodmoon' && n > 0.05) r.rect(0, 0, PW, HORIZON + 2, 0x8a0a1a, 0.34 * n);
@@ -67,7 +93,7 @@ export class PixelScene {
     this.back.tex.refresh();
   }
 
-  paintSunAndMoon(r, env, n) {
+  paintSunAndMoon(r: Raster, env: LakeEnv, n: number) {
     const cover = env.weather === 'clear' || env.weather === 'rainbow' ? 1 : env.weather === 'snow' ? 0.5 : 0.2;
     if (n < 0.6 && cover * (1 - n) > 0.1 && env.location !== 'helios') { r.circ(112, 30, 13, 0xffe08a, 0.25 * cover); r.circ(112, 30, 10, 0xffc34d, cover * (1 - n)); r.circ(111, 29, 8, 0xffe08a, cover * (1 - n)); }
     if (n > 0.4) {
@@ -77,7 +103,7 @@ export class PixelScene {
     }
   }
 
-  paintWater(r, c, env, n) {
+  paintWater(r: Raster, c: Palette, env: LakeEnv, n: number) {
     const hot = env.location === 'forge';
     r.grad(HORIZON, PH, [mix(c.lake1, 0xffffff, hot ? 0.1 : 0.12), c.lake1, mix(c.lake1, c.lake2, 0.5), c.lake2, mix(c.lake2, c.lake3, 0.6), c.lake3, mix(c.lake3, 0x0a0d1f, 0.25)]);
     r.rect(0, HORIZON, PW, 1, mix(c.lake1, hot ? 0xffd76a : 0xffffff, 0.45));
@@ -85,7 +111,7 @@ export class PixelScene {
     if (n > 0.4 && (env.weather === 'clear' || env.weather === 'snow') && !DEEP.has(env.location) && env.location !== 'null' && env.location !== 'underworld') for (let y = HORIZON + 3; y < 146; y += 2) { const w = Math.max(2, 9 - (y - HORIZON) * 0.12); r.rect(170 - w + ((y * 5) % 7) - 3, y, w * 2 - ((y * 3) % 5), 1, y < 106 ? 0xe8f0d0 : 0x74b8cc, 0.8 * n); }
   }
 
-  paintPier(r, c, snowy, loc, n) {
+  paintPier(r: Raster, c: Palette, snowy: boolean, loc: string, n: number) {
     const wood = c.pier, low = c.pierDark, top = mix(wood, 0xffffff, 0.28);
     for (const x of [100, 122, 144]) { r.rect(x, PIER_Y + 7, 4, 20, mix(low, 0x0a0d1f, 0.2)); r.rect(x, PIER_Y + 7, 1, 20, wood); r.rect(x - 3, PIER_Y + 26, 10, 1, mix(c.lake1, 0xffffff, 0.4)); r.rect(x - 1, PIER_Y + 28, 6, 1, mix(c.lake1, 0xffffff, 0.2)); }
     r.rect(58, PIER_Y, PIER_END - 58, 7, wood); r.rect(58, PIER_Y, PIER_END - 58, 1, top); r.rect(58, PIER_Y + 6, PIER_END - 58, 3, low);
@@ -101,7 +127,7 @@ export class PixelScene {
 
   // ---------------- what moves ----------------
   // actors: { state, swing, lean, tip, bobber, rod, skin, character, boat, shadows, flies, glow, trail }
-  draw(time, dt, env, a) {
+  draw(time: number, dt: number, env: LakeEnv, a: Actors) {
     this.paintBack(env);
     const r = this.live.r, t = time / 1000, n = env.nightness ?? 0, loc = env.location;
     r.clear();
@@ -124,8 +150,8 @@ export class PixelScene {
     this.live.tex.refresh();
   }
 
-  clouds(r, t, env, c, n) {
-    const bad = { storm: 0.75, rain: 0.55, fog: 0.4 }[env.weather] ?? 0;
+  clouds(r: Raster, t: number, env: LakeEnv, c: Palette, n: number) {
+    const bad = ({ storm: 0.75, rain: 0.55, fog: 0.4 } as Record<string, number>)[env.weather] ?? 0;
     const col = mix(mix(c.cloud, 0x59647a, bad), 0x0a0d1f, n * 0.1), low = mix(col, 0x0a0d1f, 0.18);
     const count = env.weather === 'clear' || env.weather === 'rainbow' ? 3 : 7;
     for (let i = 0; i < count; i++) {
@@ -135,7 +161,7 @@ export class PixelScene {
     }
   }
 
-  water(r, t, c, loc) {
+  water(r: Raster, t: number, c: Palette, loc: string) {
     const shine = loc === 'forge' ? 0xffd76a : loc === 'null' ? 0x3af0e8 : mix(c.lake1, 0xffffff, 0.5);
     for (let i = 0; i < 26; i++) {
       const y = HORIZON + 4 + ((i * 37) % 88), far = (y - HORIZON) / 90, life = Math.sin(t * 0.9 + i * 1.7);
@@ -146,7 +172,7 @@ export class PixelScene {
     }
   }
 
-  people(r, t, env, a) {
+  people(r: Raster, t: number, env: LakeEnv, a: Actors) {
     const img = art[`c_${a.character}`] ?? art.c_base;
     if (!img) return;
     const boat = env.zone === 'far', bob = boat ? Math.round(Math.sin(t * 1.5) * 1.2) : 0;
@@ -161,7 +187,7 @@ export class PixelScene {
     this.hand = { x: x + HAND.x + lean, y: y + HAND.y + breath };
   }
 
-  lineAndBobber(r, t, a) {
+  lineAndBobber(r: Raster, t: number, a: Actors) {
     const h = this.hand; if (!h) return;
     const tip = { x: a.tip.x / Q, y: a.tip.y / Q }, shaft = a.skin?.shaft ?? a.rod.look.shaft, end = a.skin?.tip ?? a.rod.look.tip;
     const b = a.bobber, bx = b.x / Q, by = b.y / Q;
@@ -180,7 +206,7 @@ export class PixelScene {
     r.img(art.bobber, bx - 2, by - 3);
   }
 
-  darkness(r, t, a) { // the deep places: only the lamp by the bobber lights the water
+  darkness(r: Raster, t: number, a: Actors) { // the deep places: only the lamp by the bobber lights the water
     const pulse = 1 + Math.sin(t * 2) * 0.04, x = a.bobber.x / Q, y = a.bobber.y / Q;
     for (const [rad, alpha] of [[34, 0.3], [56, 0.32]]) {
       const R = rad * a.glow * pulse;
@@ -188,7 +214,7 @@ export class PixelScene {
     }
   }
 
-  weather(r, t, dt, env, intensity) {
+  weather(r: Raster, t: number, dt: number, env: LakeEnv, intensity: number) {
     const w = env.weather, falling = locationById(env.location).snowflakes ? 1 : w === 'snow' ? 0.7 : 0;
     if (falling) this.flakes.slice(0, Math.round(this.flakes.length * falling)).forEach((f, i) => r.rect(wrap(f.x + Math.sin(t * 0.9 + i) * 5 + t * 3, PW), wrap(f.y + t * f.v, PH), f.s, f.s, i % 4 ? 0xf2f6ff : 0xb9c8e8));
     if (w === 'rain' || w === 'storm') {
@@ -200,16 +226,16 @@ export class PixelScene {
     if (w === 'storm') {
       this.nextBolt -= dt;
       if (this.nextBolt <= 0) { this.nextBolt = 4 + Math.random() * 6; this.flash = 1; let x = 130 + Math.random() * 170, y = 0; this.bolt = []; while (y < HORIZON - 4) { const nx = x + (Math.random() - 0.5) * 22, ny = y + 7 + Math.random() * 8; this.bolt.push([x, y, nx, ny]); x = nx; y = ny; } }
-      if (this.flash > 0) { this.flash -= dt * 3; if (intensity > 0) r.rect(0, 0, PW, PH, 0xeaf2ff, Math.max(0, this.flash) * 0.3 * intensity); if (this.flash > 0.4) for (const s of this.bolt) { r.line(...s, 0xffe08a, 3, 0.7); r.line(...s, 0xffffff); } }
+      if (this.flash > 0) { this.flash -= dt * 3; if (intensity > 0) r.rect(0, 0, PW, PH, 0xeaf2ff, Math.max(0, this.flash) * 0.3 * intensity); if (this.flash > 0.4) for (const s of this.bolt!) { r.line(...s, 0xffe08a, 3, 0.7); r.line(...s, 0xffffff); } }
     }
     if (!falling && w !== 'rain' && w !== 'storm' && ((env.season === 'autumn' && env.location !== 'frost') || (env.season === 'spring' && env.location === 'shore'))) for (let i = 0; i < 16; i++) { const y = wrap(rnd(i) * PH + t * (6 + rnd(i, 2) * 8), PH), x = wrap(rnd(i, 3) * PW + t * 9 + Math.sin(t + i) * 8, PW); r.rect(x, y, 2, Math.sin(t * 4 + i) > 0 ? 2 : 1, (env.season === 'autumn' ? [0xd9702e, 0xdd4650, 0xffab3d] : [0xff9ab0, 0xffd0dc, 0xffffff])[i % 3]); }
   }
 }
 
 // Seen from the boat: the same place, moved back to the horizon.
-function paintPlaceFar(r, loc, c, e) {
+function paintPlaceFar(r: Raster, loc: string, c: Palette, e: PlaceEnv) {
   const canvas = document.createElement('canvas'); canvas.width = PW; canvas.height = PH;
-  paintPlace(new Raster(canvas.getContext('2d'), PW, PH), loc, c, e);
+  paintPlace(new Raster(canvas.getContext('2d')!, PW, PH), loc, c, e);
   r.ctx.drawImage(canvas, 104, 0, 216, HORIZON + 1, 0, 0, 216, HORIZON + 1); // the far shore without the bank on the left
   r.ctx.drawImage(canvas, 104, 0, 104, HORIZON + 1, 216, 0, 104, HORIZON + 1);
 }

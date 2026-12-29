@@ -11,19 +11,57 @@ import { confetti } from '../art/fx.ts';
 import { settings } from '../systems/settings.ts';
 import { audio } from '../systems/audio.ts';
 import { makeReelParams, makeReelState, stepReel, barNow, swapReel, FIREWORK } from '../systems/reelSim.ts';
+import type { ReelOverrides, ReelParams, ReelPhase, ReelState, ReelStats, Rocket } from '../systems/reelSim.ts';
+import type { Fish } from '../../shared/types.ts';
+
+export interface ReelData {
+  fish: Fish; stats?: ReelStats; overrides?: ReelOverrides; canSwap?: boolean;
+  swap?: (current: Fish) => Fish | null; onDone?: (ok: boolean, final?: Fish) => void;
+}
 
 const TX = W / 2 - 50; // track left edge
 const TW = 100;
 const TY = 56;
 const TH = 430;
-const toY = (n) => TY + n * TH;
+const toY = (n: number) => TY + n * TH;
 
 export class Reel extends Phaser.Scene {
+  declare fishDef: Fish;
+  declare stats: ReelStats;
+  declare overrides: ReelOverrides;
+  declare onDone: ReelData['onDone'];
+  declare canSwap: boolean;
+  declare swapFn: ReelData['swap'];
+  declare swapUsed: boolean;
+  declare p: ReelParams;
+  declare s: ReelState;
+  declare ended: boolean;
+  declare bubbles: { x: number; y: number; r: number; life: number }[];
+  declare bubbleClock: number;
+  declare lastStruck: ReelState['bolt'];
+  declare lastBlocked: number;
+  declare lastFreeze: ReelPhase['phase'];
+  declare lastFlip: ReelPhase['phase'];
+  declare lastChill: ReelPhase['phase'] | undefined;
+  declare gfx: Phaser.GameObjects.Graphics;
+  declare fishImg: Phaser.GameObjects.Image;
+  declare over: Phaser.GameObjects.Graphics;
+  declare boltGfx: Phaser.GameObjects.Graphics;
+  declare titleLine: Phaser.GameObjects.Text;
+  declare warnings: Record<string, [string, string]>;
+  declare warnY: number;
+  declare warnLine: Phaser.GameObjects.Text | null;
+  declare note: Phaser.GameObjects.Text;
+  declare banner: Phaser.GameObjects.Text;
+  declare keys: Record<'space' | 'up' | 'w' | 'n', Phaser.Input.Keyboard.Key>;
+  declare swapBg: Phaser.GameObjects.Rectangle;
+  declare swapLabel: Phaser.GameObjects.Text;
+
   constructor() {
     super('Reel');
   }
 
-  init(data) {
+  init(data: ReelData) {
     this.fishDef = data.fish;
     this.stats = data.stats ?? {};
     this.overrides = data.overrides ?? {};
@@ -55,7 +93,7 @@ export class Reel extends Phaser.Scene {
     const tierName = tierLabel(this.fishDef);
     // one column of text, each line placed under the one before it
     let y = 64;
-    const line = (t, size, color, gap = 12, extra = {}) => {
+    const line = (t: string, size: number, color: string, gap = 12, extra: Phaser.Types.GameObjects.Text.TextStyle = {}) => {
       const o = this.add.text(56, y, tr(t), { fontFamily: FONT_HEAD, fontSize: `${Math.max(20, size)}px`, color, wordWrap: { width: 340 }, lineSpacing: 4, ...extra });
       y += o.height + gap;
       return o;
@@ -63,7 +101,7 @@ export class Reel extends Phaser.Scene {
     this.titleLine = line(`${tierName} fish on the line`, 26, '#ede9e0', 20, { fontStyle: '500' });
     line('Hold to lift the bar. Let go to drop it.', 18, '#a8dc72');
     line('Keep the fish inside the white bar.', 18, '#f2f6ff', 20);
-    const warnings = {
+    const warnings: Record<string, [string, string]> = {
       lightning: ['Dodge the lightning!', '#f2e06a'],
       freeze: ['Watch for the freeze!', '#9fe4ff'],
       flip: ['Controls can flip!', '#d9a8ff'],
@@ -71,7 +109,7 @@ export class Reel extends Phaser.Scene {
     };
     this.warnings = warnings;
     this.warnY = y;
-    const w = warnings[this.p.behavior];
+    const w = warnings[this.p.behavior!];
     this.warnLine = w ? line(w[0], 22, w[1], 12, { fontStyle: '500' }) : null;
     if (this.p.fireworks) line('Dodge the red lines! A hit drops you to 15%.', 22, '#ff6b76', 12, { fontStyle: '500' });
     if (this.p.wobble) line('The bar wobbles.', 18, '#d9a8ff');
@@ -81,10 +119,10 @@ export class Reel extends Phaser.Scene {
     this.note = this.add.text(TX + TW / 2, TY - 22, '', { fontFamily: FONT_HEAD, fontSize: '24px', color: '#ffffff', stroke: '#1f3b4d', strokeThickness: 5 }).setOrigin(0.5).setDepth(8);
     this.banner = this.add.text(W / 2, H / 2, '', { fontFamily: FONT_HEAD, fontSize: '64px', color: '#f2b84b', fontStyle: '500', stroke: '#1f3b4d', strokeThickness: 8 }).setOrigin(0.5).setDepth(10);
 
-    this.keys = this.input.keyboard.addKeys({ space: 'SPACE', up: 'UP', w: 'W', n: 'N' });
+    this.keys = this.input.keyboard!.addKeys({ space: 'SPACE', up: 'UP', w: 'W', n: 'N' }) as Reel['keys'];
     if (this.canSwap) this.makeSwapButton();
     this.cameras.main.fadeIn(150, 0, 0, 0);
-    this.events.once('shutdown', () => this.input.keyboard.removeAllKeys?.());
+    this.events.once('shutdown', () => this.input.keyboard!.removeAllKeys?.());
   }
 
   // The Null Rod: a button (or the N key) swaps the fish once per reel.
@@ -108,7 +146,7 @@ export class Reel extends Phaser.Scene {
     this.fishImg.setTexture(`fish_${next.id}`);
     this.titleLine.setText(tr(`${tierLabel(next)} fish on the line`));
     this.warnLine?.destroy();
-    const w = this.warnings[this.p.behavior];
+    const w = this.warnings[this.p.behavior!];
     this.warnLine = w ? this.add.text(56, this.warnY, tr(w[0]), { fontFamily: FONT_HEAD, fontSize: '22px', color: w[1], fontStyle: '500' }) : null;
     this.swapBg.setAlpha(0.45).disableInteractive();
     this.swapLabel.setText(tr('NULL used')).setAlpha(0.6);
@@ -117,7 +155,7 @@ export class Reel extends Phaser.Scene {
     audio.play('flip');
   }
 
-  shakeCam(ms, amount) {
+  shakeCam(ms: number, amount: number) {
     const k = settings.get().shake;
     if (k > 0) this.cameras.main.shake(ms, amount * k);
   }
@@ -126,7 +164,7 @@ export class Reel extends Phaser.Scene {
     return isHeld() || this.keys.space.isDown || this.keys.up.isDown || this.keys.w.isDown;
   }
 
-  update(_, delta) {
+  update(_: number, delta: number) {
     if (this.ended) return;
     const dt = Math.min(delta / 1000, 0.05);
     stepReel(this.s, this.p, this.holding(), dt);
@@ -255,14 +293,14 @@ export class Reel extends Phaser.Scene {
   }
 
   // A dashed red line shows the path, then the firework flies along it and bursts on the far side. Drawn in 3-pixel blocks.
-  drawRockets(g) {
+  drawRockets(g: Phaser.GameObjects.Graphics) {
     const Q = 3, colors = [0xff5f7a, 0xffd76a, 0x6fe3ff, 0xb98cff];
     const x0 = TX - 130, x1 = TX + TW + 130; // clear of the text on the left
-    for (const r of this.s.rockets) {
+    for (const r of this.s.rockets as (Rocket & { launched?: boolean; felt?: boolean })[]) {
       const y = Math.round(toY(r.y) / Q) * Q;
       const color = colors[Math.floor(r.y * 97) % 4];
       const from = r.from > 0 ? x0 : x1, to = r.from > 0 ? x1 : x0;
-      const block = (x, dy, w, h, c) => { g.fillStyle(c, 1); g.fillRect(x, y + dy, w, h); };
+      const block = (x: number, dy: number, w: number, h: number, c: number) => { g.fillStyle(c, 1); g.fillRect(x, y + dy, w, h); };
       if (r.age < FIREWORK.warn) {
         const step = Math.floor(this.s.time * 14) % 2 ? 0 : Q * 2;
         for (let x = x0 + step; x < x1; x += Q * 6) { block(x - Q, -Q * 1.5, Q * 5, Q * 3, 0x0a0d1f); block(x, -Q / 2, Q * 3, Q, 0xff3b4a); }
@@ -290,7 +328,7 @@ export class Reel extends Phaser.Scene {
     }
   }
 
-  finish(success) {
+  finish(success: boolean) {
     this.ended = true;
     this.banner.setText(tr(success ? 'Caught!' : 'It got away'));
     this.banner.setColor(success ? '#f2b84b' : '#e9806a');

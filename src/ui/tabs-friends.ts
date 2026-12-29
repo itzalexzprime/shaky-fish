@@ -17,11 +17,13 @@ import { copyText } from './tabs-invite.ts';
 import { startTrade } from './tabs-trades.ts';
 import { openMenu } from './menus-bridge.ts';
 import * as tournament from '../online/tournament.ts';
+import type { Claim, Friend, Save } from '../../shared/types.ts';
+import type { On } from './dom.ts';
 
 // Friends > Friends, and the window that shows another player.
-const root = () => document.getElementById('ui');
+const root = () => (document.getElementById('ui') as HTMLElement);
 
-function catchCard(c, label) {
+function catchCard(c: Claim, label?: string) {
   const f = fishById[c.fishId];
   if (!f) return null;
   return h('div', { class: `shelf-slot tier-${f.tier}` },
@@ -33,7 +35,7 @@ function catchCard(c, label) {
 }
 
 // The profile window. `code` can be anyone's friend code, including your own.
-export async function showProfile(code) {
+export async function showProfile(code: string) {
   const body = h('div', { class: 'visit-body' }, h('p', { class: 'muted' }, 'Looking them up…'));
   const veil = h('div', { class: 'veil' });
   const close = () => { card.classList.add('out'); veil.classList.add('out'); setTimeout(() => { card.remove(); veil.remove(); }, 170); };
@@ -45,38 +47,38 @@ export async function showProfile(code) {
 
   const res = await tournament.lookup(code);
   if (res.error) { body.replaceChildren(h('p', { class: 'muted' }, res.error === 'not_found' ? 'Nobody has that code.' : res.error === 'bad_code' ? 'That does not look like a friend code.' : 'Could not reach the server right now.')); return; }
-  const p = res.player;
+  const p = res.player!;
   const prof = p.profile;
   const mine = p.code === friendCode();
   const isFriend = store.get().friends.some((f) => f.id === p.id);
-  const report = h('button', { class: 'btn ghost small', onclick: async () => { report.disabled = true; toast((await banner.report(p.id)) ? 'Reported. Nobody sees this picture until it was checked' : 'Could not reach the server right now.'); } }, 'Report this photo');
+  const report: HTMLButtonElement = h('button', { class: 'btn ghost small', onclick: async () => { report.disabled = true; toast((await banner.report(p.id)) ? 'Reported. Nobody sees this picture until it was checked' : 'Could not reach the server right now.'); } }, 'Report this photo');
   body.replaceChildren(
     profileCard({ name: p.name, title: prof?.title, level: prof?.level ?? 1, types: prof?.types, friends: p.friends, rod: prof?.rod, character: prof?.character, frame: prof?.frame, nameColor: prof?.nameColor, banner: prof?.banner, photo: p.photo },
-      { action: !mine && !isFriend ? h('button', { class: 'btn small go', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; const r = await friends.add(p.id); if (!r.ok) b.disabled = false; toast(r.ok ? (r.mutual ? 'You are friends now' : 'Request sent. They need to say yes') : r.reason); } }, 'Add friend') : null }),
+      { action: !mine && !isFriend ? h('button', { class: 'btn small go', onclick: async (e: On<HTMLButtonElement>) => { const b = e.currentTarget; b.disabled = true; const r = await friends.add(p.id); if (!r.ok) b.disabled = false; toast(r.ok ? (r.mutual ? 'You are friends now' : 'Request sent. They need to say yes') : r.reason); } }, 'Add friend') : null }),
     prof ? h('div', {},
       h('h3', { class: 'section' }, 'Trophy shelf'),
       prof.shelf.length ? h('div', { class: 'shelf' }, prof.shelf.map((c) => catchCard(c))) : h('p', { class: 'muted' }, 'Nothing on the shelf yet.'),
       prof.rarest ? h('div', {}, h('h3', { class: 'section' }, 'Rarest catch'), h('div', { class: 'shelf' }, catchCard(prof.rarest))) : null,
       prof.titles.length ? h('div', {}, h('h3', { class: 'section' }, 'Titles'), h('div', { class: 'chips' }, prof.titles.map((x) => h('span', { class: 'badge' }, titleName(x))))) : null,
-      p.photo && !mine ? report : null) : null);
+      p.photo && !mine ? report : null) : null as unknown as Node);
 }
 
 // My link: one tap to share it. On phones the share sheet opens, elsewhere it is copied.
 export async function shareLink() {
   const url = inviteLink();
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ title: 'Shaky Fish', url }); return; } catch (err) { if (err?.name === 'AbortError') return; }
+    try { await navigator.share({ title: 'Shaky Fish', url }); return; } catch (err) { if ((err as { name?: string })?.name === 'AbortError') return; }
   }
   toast((await copyText(url)) ? 'Link copied. Send it to a friend' : 'Could not copy the link');
 }
 
 // The search box is built once and used again on every redraw, so the text and the results stay.
-let findBox = null;
+let findBox: HTMLDivElement | null = null;
 function buildFindBox() {
   const input = h('input', { type: 'text', class: 'text-input', placeholder: 'Nickname', 'aria-label': 'Nickname', maxlength: 16 });
   const msg = h('span', { class: 'muted small', role: 'status' }, 'They get a request and have to say yes');
   const results = h('div', { class: 'list' });
-  const find = h('button', { class: 'btn', type: 'submit' }, 'Search');
+  const find: HTMLButtonElement = h('button', { class: 'btn', type: 'submit' }, 'Search');
   const form = h('form', { class: 'row gap' }, input, find);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -87,25 +89,25 @@ function buildFindBox() {
     const r = await tournament.search(q);
     find.disabled = false;
     if (r.error) { setText(msg, r.error === 'slow' ? 'Searching too fast. Wait a moment.' : 'Could not reach the server right now.'); return; }
-    const found = r.players.filter((p) => p.code !== friendCode());
+    const found = r.players!.filter((p) => p.code !== friendCode());
     setText(msg, found.length ? 'Is it one of these?' : 'Nobody with that nickname.');
     results.replaceChildren(...found.map((p) => {
       const id = parseCode(p.code), known = store.get().friends.some((f) => f.id === id);
-      const ask = h('button', { class: 'btn small', disabled: known, onclick: async () => { ask.disabled = true; const x = await friends.add(id); if (!x.ok) ask.disabled = false; toast(x.ok ? (x.mutual ? 'You are friends now' : 'Request sent. They need to say yes') : x.reason); } }, known ? 'Added' : 'Add friend');
-      return h('div', { class: 'feed-row' }, h('strong', {}, raw(p.name)), h('div', { class: 'row gap' }, h('button', { class: 'btn small ghost', onclick: () => showProfile(id) }, 'View'), ask));
+      const ask: HTMLButtonElement = h('button', { class: 'btn small', disabled: known, onclick: async () => { ask.disabled = true; const x = await friends.add(id as string); if (!x.ok) ask.disabled = false; toast(x.ok ? (x.mutual ? 'You are friends now' : 'Request sent. They need to say yes') : x.reason); } }, known ? 'Added' : 'Add friend');
+      return h('div', { class: 'feed-row' }, h('strong', {}, raw(p.name)), h('div', { class: 'row gap' }, h('button', { class: 'btn small ghost', onclick: () => showProfile(id as string) }, 'View'), ask));
     }));
   });
   return h('div', { class: 'titan-card' }, h('strong', { class: 'titan-title' }, 'Find a friend by nickname'), form, msg, results);
 }
 
-const answer = (job, text) => async (e) => { e.currentTarget.disabled = true; const r = await job(); toast(r.ok ? text : r.reason); };
+const answer = (job: () => Promise<{ ok: boolean; reason?: string }>, text: string) => async (e: On<HTMLButtonElement>) => { e.currentTarget.disabled = true; const r = await job(); toast(r.ok ? text : r.reason); };
 
-function friendsView(state) {
+function friendsView(state: Save) {
   friends.refresh();
   if (!hasName()) return h('div'); // the name screen comes first
   findBox ??= buildFindBox();
   const asks = friends.friendRequests();
-  const remove = (f) => (e) => { // the first tap asks, the second one does it
+  const remove = (f: Friend) => (e: On<HTMLButtonElement>) => { // the first tap asks, the second one does it
     if (e.currentTarget.dataset.sure) return answer(() => friends.remove(f.id), 'Removed')(e);
     e.currentTarget.dataset.sure = '1'; e.currentTarget.replaceChildren(h('span', {}, 'Remove?'));
   };

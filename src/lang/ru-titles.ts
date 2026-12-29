@@ -1,4 +1,4 @@
-// Titles. How this works: src/systems/lang.js
+// Titles. How this works: src/systems/lang.ts
 export default {
   'Held the Rod Backwards': 'Держал удочку задом наперёд',
   'Fish Need Names Too': 'Рыбам тоже нужны имена',

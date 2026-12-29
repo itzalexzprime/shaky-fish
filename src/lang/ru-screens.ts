@@ -1,4 +1,4 @@
-// Everything on the screens and in messages. How this works: src/systems/lang.js
+// Everything on the screens and in messages. How this works: src/systems/lang.ts
 export default {
   'One moment': 'Секунду',
   'This door is not ready': 'Эта дверца ещё закрыта',

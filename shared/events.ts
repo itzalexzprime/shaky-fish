@@ -1,3 +1,5 @@
+import type { Counts, Dict } from './types.ts';
+
 // The 15 admin events. One data file shared by the game, the Worker and the admin panel.
 //   minutes: the default length (the panel can change it)    icon: an SVG path (24x24, drawn as a stroke)
 //   tier:    normal | op | ultra   (Ultra OP events ask for a confirm click in the panel)
@@ -17,13 +19,26 @@
 //     elevatorFree    the Owl's Land elevator costs nothing
 //     secretOdds      Sasha and Masha show up about once in this many casts
 //     chaos           { everySec, ranges }  the rod's luck, lure, control and haste are re-rolled on a timer
-export const EVENT_TIERS = {
+export interface Fx {
+  luckAdd?: number; lureAdd?: number; xpMult?: number; sellMult?: number; barMult?: number; fishSpeedMult?: number; mutMult?: Counts; goodMutMult?: number; mutSet?: Counts; tierMult?: Counts;
+  relicMult?: number; doubleCatch?: boolean; forceNight?: boolean; elevatorFree?: boolean; secretOdds?: number; chaos?: Chaos;
+}
+export interface Chaos { everySec: number; ranges: Dict<[number, number]> }
+export interface GameEvent { id: string; name: string; tier: EventTier; minutes: number; text: string; fx: Fx; icon: string }
+/** Several events at once: every number is there, ready to use. */
+export interface MergedFx {
+  luckAdd: number; lureAdd: number; xpMult: number; sellMult: number; barMult: number; fishSpeedMult: number; mutMult: Counts; goodMutMult: number; mutSet: Counts; tierMult: Counts;
+  relicMult: number; doubleCatch: boolean; forceNight: boolean; elevatorFree: boolean; secretOdds: number | null; chaos: Chaos | null;
+}
+export type EventTier = 'normal' | 'op' | 'ultra';
+
+export const EVENT_TIERS: Record<EventTier, { label: string; confirm: boolean }> = {
   normal: { label: 'Normal', confirm: false },
   op: { label: 'OP', confirm: false },
   ultra: { label: 'Ultra OP', confirm: true },
 };
 
-export const EVENTS = [
+export const EVENTS: GameEvent[] = [
   { id: 'luckyhour', name: 'Lucky Hour', tier: 'normal', minutes: 60, text: '+100% luck', fx: { luckAdd: 100 },
     icon: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z' },
   { id: 'fastbites', name: 'Fast Bites', tier: 'normal', minutes: 30, text: '+30 lure speed', fx: { lureAdd: 30 },
@@ -59,17 +74,17 @@ export const EVENTS = [
     icon: 'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3' },
 ];
 
-export const eventById = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
+export const eventById: Dict<GameEvent> = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
 
 // Merges the effects of several running events into one set of numbers the game can read.
-export function mergeFx(ids) {
-  const out = { luckAdd: 0, lureAdd: 0, xpMult: 1, sellMult: 1, barMult: 1, fishSpeedMult: 1, mutMult: {}, goodMutMult: 1, mutSet: {}, tierMult: {}, relicMult: 1, doubleCatch: false, forceNight: false, elevatorFree: false, secretOdds: null, chaos: null };
+export function mergeFx(ids: string[]): MergedFx {
+  const out: MergedFx = { luckAdd: 0, lureAdd: 0, xpMult: 1, sellMult: 1, barMult: 1, fishSpeedMult: 1, mutMult: {}, goodMutMult: 1, mutSet: {}, tierMult: {}, relicMult: 1, doubleCatch: false, forceNight: false, elevatorFree: false, secretOdds: null, chaos: null };
   for (const id of ids) {
     const fx = eventById[id]?.fx;
     if (!fx) continue;
     out.luckAdd += fx.luckAdd ?? 0;
     out.lureAdd += fx.lureAdd ?? 0;
-    for (const k of ['xpMult', 'sellMult', 'barMult', 'fishSpeedMult', 'goodMutMult', 'relicMult']) out[k] *= fx[k] ?? 1;
+    for (const k of ['xpMult', 'sellMult', 'barMult', 'fishSpeedMult', 'goodMutMult', 'relicMult'] as const) out[k] *= fx[k] ?? 1;
     for (const [m, n] of Object.entries(fx.mutMult ?? {})) out.mutMult[m] = (out.mutMult[m] ?? 1) * n;
     for (const [t, n] of Object.entries(fx.tierMult ?? {})) out.tierMult[t] = (out.tierMult[t] ?? 1) * n;
     Object.assign(out.mutSet, fx.mutSet ?? {});

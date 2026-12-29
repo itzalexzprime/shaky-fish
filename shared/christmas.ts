@@ -26,4 +26,4 @@ export const XMAS = {
 export const DAY_MS = DAY;
 
 // Days from a panel request: a whole number inside the limits, or null.
-export const cleanDays = (d, max = XMAS.maxDays) => (Number.isInteger(d) && d >= 1 && d <= max ? d : null);
+export const cleanDays = (d: unknown, max = XMAS.maxDays): number | null => (Number.isInteger(d) && (d as number) >= 1 && (d as number) <= max ? d as number : null);

@@ -1,4 +1,4 @@
-// Writes prices from the PRICE_CURVE in targets.js into src/data/rods.js and boats.js.
+// Writes prices from the PRICE_CURVE in targets.js into src/data/rods.ts and boats.js.
 //   node tools/sim/set-prices.mjs [--write]      (without --write it only prints what would change)
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -7,8 +7,8 @@ import { boats } from '../../src/data/boats.ts';
 import { PRICE_CURVE, JOKE_RODS, FIXED_PRICES, CURVE_FROM_LEVEL } from './targets.js';
 
 const write = process.argv.includes('--write');
-const rodsFile = fileURLToPath(new URL('../../src/data/rods.js', import.meta.url));
-const boatsFile = fileURLToPath(new URL('../../src/data/boats.js', import.meta.url));
+const rodsFile = fileURLToPath(new URL('../../src/data/rods.ts', import.meta.url));
+const boatsFile = fileURLToPath(new URL('../../src/data/boats.ts', import.meta.url));
 
 // Price for a gate level: straight lines on a log-log scale through PRICE_CURVE, the same steepness carried on past the end.
 export function curvePrice(level, curve = PRICE_CURVE) {

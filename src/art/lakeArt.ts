@@ -14,7 +14,10 @@ export const LAKE = {
 };
 
 // ---------- palettes: one per place, bent by season and by night ----------
-const DAY = {
+export interface Palette {
+  sky: number; hill1: number; hill2: number; lake1: number; lake2: number; lake3: number; bank: number; pier: number; pierDark: number; cloud: number; leaf: number;
+}
+const DAY: Record<string, Palette> = {
   shore: { sky: 0x9fd4ee, hill1: 0x9bb86b, hill2: 0x7c9c5a, lake1: 0x3f7f8c, lake2: 0x2e6577, lake3: 0x1f3b4d, bank: 0x9bb86b, pier: 0x6b4a36, pierDark: 0x4a3326, cloud: 0xffffff, leaf: 0x5f9a3e },
   frost: { sky: 0xe3edf2, hill1: 0xcfdde4, hill2: 0xa9bccb, lake1: 0x6fb0c8, lake2: 0x4f8fae, lake3: 0x2e5f7e, bank: 0xe3ecef, pier: 0x8a6a52, pierDark: 0x5e4636, cloud: 0xf6f9fb, leaf: 0x3f6a5a },
   murk: { sky: 0xc5cbab, hill1: 0x6b7a4a, hill2: 0x55663c, lake1: 0x56764a, lake2: 0x3f5d3d, lake3: 0x2a4030, bank: 0x58673a, pier: 0x5a4a38, pierDark: 0x3d3226, cloud: 0xaab09a, leaf: 0x4f6a35 },
@@ -31,7 +34,7 @@ const DAY = {
   null: { sky: 0x15102a, hill1: 0x201a3c, hill2: 0x15102a, lake1: 0x1a1a4a, lake2: 0x12123a, lake3: 0x0a0a24, bank: 0x1c1636, pier: 0x2a2150, pierDark: 0x15102a, cloud: 0x2a2150, leaf: 0x3af0e8 },
   owl: { sky: 0x2a2a5a, hill1: 0x3a3a6e, hill2: 0x2a2a58, lake1: 0x3a4a8a, lake2: 0x2a3a74, lake3: 0x1a2658, bank: 0x4a4a7e, pier: 0x6a5a7a, pierDark: 0x3e3454, cloud: 0x5a5a90, leaf: 0xf2e06a },
 };
-const SEASON = {
+const SEASON: Record<string, Record<string, Partial<Palette>>> = {
   shore: {
     spring: { hill1: 0xa5cf72, hill2: 0x84b05f, bank: 0xa5cf72, leaf: 0xf0a8c0 },
     summer: { hill1: 0x93bf5c, hill2: 0x74a14c, bank: 0x8fbd58, leaf: 0x5f9a3e },
@@ -51,13 +54,13 @@ const SEASON = {
     winter: { hill1: 0x7c8878, hill2: 0x66726a, bank: 0x8a9488, leaf: 0x8a9488 },
   },
 };
-const NIGHT_SKY = { shore: 0x1b2748, frost: 0x16294a, murk: 0x131d22, rainbow: 0x2a2858, olymp: 0x1a2650, forge: 0x2a1614, helios: 0x2a2240, underworld: 0x0e0e18, palace: 0x0e3048, abyss: 0x041428, depths: 0x040a18, owl: 0x14143a, spikes: 0x0c1c3a, null: 0x15102a };
-const NIGHT_TINT = { shore: 0x16223f, frost: 0x12254a, murk: 0x0f1a1d, rainbow: 0x241f50, olymp: 0x16204a, forge: 0x24100e, helios: 0x221c38, underworld: 0x0a0a12, palace: 0x0a2840, abyss: 0x03101e, depths: 0x030814, owl: 0x10102e, spikes: 0x10224a, null: 0x15102a };
+const NIGHT_SKY: Record<string, number> = { shore: 0x1b2748, frost: 0x16294a, murk: 0x131d22, rainbow: 0x2a2858, olymp: 0x1a2650, forge: 0x2a1614, helios: 0x2a2240, underworld: 0x0e0e18, palace: 0x0e3048, abyss: 0x041428, depths: 0x040a18, owl: 0x14143a, spikes: 0x0c1c3a, null: 0x15102a };
+const NIGHT_TINT: Record<string, number> = { shore: 0x16223f, frost: 0x12254a, murk: 0x0f1a1d, rainbow: 0x241f50, olymp: 0x16204a, forge: 0x24100e, helios: 0x221c38, underworld: 0x0a0a12, palace: 0x0a2840, abyss: 0x03101e, depths: 0x030814, owl: 0x10102e, spikes: 0x10224a, null: 0x15102a };
 
-export function palette(location, season, nightness) {
+export function palette(location: string, season: string, nightness: number): Palette {
   const day = { ...DAY[location], ...(SEASON[location]?.[season] ?? {}) };
-  const out = {};
-  for (const k of Object.keys(day)) {
+  const out = {} as Palette;
+  for (const k of Object.keys(day) as (keyof Palette)[]) {
     const night = k === 'sky' ? NIGHT_SKY[location] : mix(day[k], NIGHT_TINT[location], k === 'cloud' ? 0.6 : 0.72);
     out[k] = mix(day[k], night, nightness);
   }
@@ -65,6 +68,6 @@ export function palette(location, season, nightness) {
 }
 
 // The trader's stall on the pier. contains() lets a tap on it open the shop.
-export const STALL = { x: 70, y: 192, w: 130, h: 114, contains(px, py) { return px >= this.x && px <= this.x + this.w && py >= this.y && py <= this.y + this.h; } };
+export const STALL = { x: 70, y: 192, w: 130, h: 114, contains(px: number, py: number) { return px >= this.x && px <= this.x + this.w && py >= this.y && py <= this.y + this.h; } };
 // The Trader's stall on the pier. contains() lets a tap on it open the shop.
-export const NULL_STALL = { x: 70, y: 192, w: 130, h: 114, contains(px, py) { return px >= this.x && px <= this.x + this.w && py >= this.y && py <= this.y + this.h; } };
+export const NULL_STALL = { x: 70, y: 192, w: 130, h: 114, contains(px: number, py: number) { return px >= this.x && px <= this.x + this.w && py >= this.y && py <= this.y + this.h; } };

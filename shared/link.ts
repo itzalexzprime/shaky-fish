@@ -25,17 +25,17 @@ export function newLinkCode() {
   const limit = 256 - (256 % ALPHABET.length); // bytes above this would favour the first letters
   let out = '';
   while (out.length < LINK.codeLength) {
-    for (const b of globalThis.crypto.getRandomValues(new Uint8Array(16))) {
+    for (const b of (globalThis as unknown as { crypto: Crypto }).crypto.getRandomValues(new Uint8Array(16))) {
       if (b < limit && out.length < LINK.codeLength) out += ALPHABET[b % ALPHABET.length];
     }
   }
   return out;
 }
 
-export const formatLinkCode = (code) => `${code.slice(0, 5)}-${code.slice(5)}`;
+export const formatLinkCode = (code: string) => `${code.slice(0, 5)}-${code.slice(5)}`;
 
 // Accepts a whole link, or just the code with any spacing or case. Returns the clean code or null.
-export function parseLink(input) {
+export function parseLink(input: unknown): string | null {
   const raw = String(input ?? '').trim();
   const fromUrl = /[?&]link=([^&#]*)/i.exec(raw)?.[1];
   const code = (fromUrl ?? raw).toUpperCase().replace(/[\s-]/g, '');

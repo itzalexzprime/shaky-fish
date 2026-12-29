@@ -6,15 +6,16 @@
 //   hidden: only appears for rods that reveal hidden fish
 //   reel:   optional special reel behaviour: lightning | freeze | flip
 //   look:   placeholder art. Swap for a real sprite later.
+import type { Conditions, Dict, Fish, FishNeeds } from '../../shared/types.ts';
 import { balance } from './balance.ts';
-export const tierLabel = (f) => (f.secret ? 'Secret' : balance.tiers[f.tier]);
-const F = (id, name, tier, price, kg, loc, look, desc, extra = {}) => ({ id, name, tier, price, kg, loc, look, desc, ...extra });
+export const tierLabel = (f: Fish): string => (f.secret ? 'Secret' : balance.tiers[f.tier]);
+const F = (id: string, name: string, tier: number, price: number, kg: [number, number], loc: string[], look: Dict<unknown>, desc: string, extra: Partial<Fish> = {}): Fish => ({ id, name, tier, price, kg, loc, look, desc, ...extra });
 const SH = ['shore'], FR = ['frost'], MU = ['murk'];
 const AB = ['abyss'], DP = ['depths'], OW = ['owl'], EV = ['shore', 'frost', 'murk'];
 const SP = ['spikes'], NL = ['null'];
 const RB = ['rainbow'], OL = ['olymp'], FO = ['forge'], HE = ['helios'], UW = ['underworld'], PA = ['palace'];
 
-export const fish = [
+export const fish: Fish[] = [
   // ---------------- Common ----------------
   F('cod', 'Cod', 0, 20, [0.8, 12], ['shore', 'frost'], { shape: 'fusiform', color: 0xb9a07a, accent: 0xede0c8 }, 'Looks permanently disappointed in you.'),
   F('sardine', 'Sardine', 0, 8, [0.02, 0.2], SH, { shape: 'fusiform', color: 0x9fb4c0, accent: 0xe8eef2, scale: 0.6 }, 'Arrives in a tin. Eventually.'),
@@ -237,7 +238,7 @@ export const fish = [
   F('snowglobejelly', 'Snowglobe Jelly', 4, 14000, [2, 25], SP, { shape: 'jelly', color: 0xcfeaff, accent: 0xffffff, extras: ['glow'] }, 'It only comes up while it snows. It brought its own.', { w: 10, req: { weather: ['snow'] } }),
   F('frostspikewyrm', 'Frost Spike Wyrm', 5, 73000, [100, 600], SP, { shape: 'long', color: 0x5aa8d8, accent: 0xffffff, extras: ['ice', 'glow', 'plates'], scale: 1.5 }, 'The spikes around the lake are its relatives.', { w: 1, reel: { behavior: 'chill' } }),
   // ---------------- The NULL biome: only Legendary and Mythic, no Exotic. `w` is the base spawn weight before luck. ----------------
-  // Their D price is only the base: a NULL fish pays 1 N$ per 1,000 D of it (shared/null.js).
+  // Their D price is only the base: a NULL fish pays 1 N$ per 1,000 D of it (shared/null.ts).
   F('glitchperch', 'Glitch Perch', 4, 42000, [20, 140], NL, { shape: 'fusiform', color: 0xd83ad0, accent: 0x3af0e8, extras: ['stripes', 'glow'] }, 'Flickers between two colours and refuses to pick one.', { w: 10 }),
   F('undefinedeel', 'Undefined Eel', 4, 44000, [20, 160], NL, { shape: 'long', color: 0x2a2a3c, accent: 0x3af0e8, extras: ['glow'] }, 'Nobody can say what it is. The lake just shrugs.', { w: 10 }),
   F('deadpixelpuffer', 'Dead Pixel Puffer', 4, 41000, [10, 60], NL, { shape: 'puffer', color: 0x1c1c2a, accent: 0xf040c8, extras: ['spots'] }, 'One bright spot that never changes. It is very proud of it.', { w: 10 }),
@@ -251,9 +252,9 @@ export const fish = [
   F('mashaturtle', 'Masha', 6, 0, [8, 9], [], { shape: 'turtle', color: 0x5a7ac8, accent: 0xf8a8d0, extras: ['patches', 'glow'], scale: 1.4 }, 'Sasha’s best friend. Equally unbothered.', { v4c: true, secret: true, perKg: 100000 }),
 ];
 
-export const fishById = Object.fromEntries(fish.map((f) => [f.id, f]));
+export const fishById: Dict<Fish> = Object.fromEntries(fish.map((f) => [f.id, f]));
 
-const reqMatch = (req, c) => {
+const reqMatch = (req: FishNeeds | undefined, c: Conditions) => {
   if (!req) return true;
   if (req.seasons && !req.seasons.includes(c.season)) return false;
   if (req.night != null && req.night !== c.night) return false;
@@ -264,14 +265,14 @@ const reqMatch = (req, c) => {
 
 // Can this fish be caught right now, here, with this rod?
 // zone: 'near' (from the pier) or 'far' (from a boat). Far-only fish never show up near the pier.
-export function fishAvailable(f, { location, conditions, revealHidden = false, zone = 'near' }) {
+export function fishAvailable(f: Fish, { location, conditions, revealHidden = false, zone = 'near' }: { location: string; conditions: Conditions; revealHidden?: boolean; zone?: string }) {
   if (!f.loc.includes(location)) return false;
   if (f.zone === 'far' && zone !== 'far') return false;
   if (f.hidden && !revealHidden) return false;
   return reqMatch(f.req, conditions);
 }
 
-export function describeReq(f) {
+export function describeReq(f: Fish) {
   const r = f.req;
   if (!r) return 'Any time';
   const parts = [];

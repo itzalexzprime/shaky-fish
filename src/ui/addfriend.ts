@@ -14,10 +14,10 @@ import { whenFree } from './queue.ts';
 // Somebody opened a friend's link: their name and one button. The card waits until this player has a name and a connection.
 let asked = false;
 
-function show(card, who) {
-  return new Promise((resolve) => {
+function show(card: NonNullable<ReturnType<typeof pendingCard>>, who: NonNullable<Awaited<ReturnType<typeof tournament.lookup>>['player']>) {
+  return new Promise<void>((resolve) => {
     const close = () => { el.classList.add('out'); veil.classList.add('out'); setTimeout(() => { el.remove(); veil.remove(); bus.emit('menu', false); resolve(); }, 170); };
-    const yes = h('button', { class: 'btn big', onclick: async () => {
+    const yes: HTMLButtonElement = h('button', { class: 'btn big', onclick: async () => {
       yes.disabled = true;
       const r = await friends.add(card.id, card.link);
       yes.disabled = false;
@@ -27,12 +27,12 @@ function show(card, who) {
       close();
     } }, 'Add friend');
     const no = h('button', { class: 'btn ghost', onclick: () => { clearCard(); close(); } }, 'Not now');
-    const look = characterById[who.profile?.character] ? who.profile.character : 'base';
+    const look = characterById[who.profile?.character as string] ? who.profile!.character as string : 'base';
     const el = h('div', { class: 'modal catch-card friend-card', role: 'dialog', 'aria-label': 'Add a friend' },
       characterImg(look, 'player-pic'), h('h2', {}, raw(who.name)), h('p', {}, 'wants to fish with you'), h('div', { class: 'row center gap' }, yes, no));
     const veil = h('div', { class: 'veil' });
     bus.emit('menu', true);
-    document.getElementById('ui').append(veil, el);
+    (document.getElementById('ui') as HTMLElement).append(veil, el);
     yes.focus();
   });
 }
@@ -47,7 +47,7 @@ async function look() {
   const r = await tournament.lookup(card.id);
   if (r.error === 'not_found') { clearCard(); return; }
   if (!r.ok) { asked = false; return; }
-  whenFree(() => show(card, r.player));
+  whenFree(() => show(card, r.player!));
 }
 
 export function initAddFriend() { bus.on('named', look); net.onAfterPoll(look); }

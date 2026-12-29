@@ -10,6 +10,11 @@ import { settings } from '../systems/settings.ts';
 import { audio } from '../systems/audio.ts';
 import { makeReelParams, makeReelState, stepReel, barNow } from '../systems/reelSim.ts';
 import * as titan from '../online/titan.ts';
+import type { ReelParams, ReelPhase, ReelState, ReelStats } from '../systems/reelSim.ts';
+
+interface Boss { hp: number; maxHp: number; status: string; top?: { name: string; damage: number }[]; joined?: number; winners?: { name: string }[] }
+export interface TitanResult { reason: string; winners: { name: string }[]; damage: number; strikes: number }
+export interface TitanData { stats?: ReelStats; onDone?: (res: TitanResult) => void }
 
 // The Sea Titan fight. It is the reel minigame again, but longer and meaner: every landed strike is
 // worth 100 damage to a shared health bar, and the bar only moves when the SERVER believes the strike.
@@ -17,22 +22,58 @@ const TX = 330; // track left edge
 const TW = 100;
 const TY = 134;
 const TH = 366;
-const toY = (n) => TY + n * TH;
+const toY = (n: number) => TY + n * TH;
 const MOVES = ['lightning', 'flip', 'freeze']; // the Titan changes its attack after every strike
 const HEARTBEAT_EVERY = 1.7;
 const POLL_EVERY = 3;
 const FAIL_LIMIT = 4;
 
 // A stand-in "fish" so the normal reel rules can be reused with Titan numbers.
-const titanFish = (move) => ({ tier: 6, reel: { behavior: move, speedMul: 1.0 } });
+const titanFish = (move: string) => ({ tier: 6, reel: { behavior: move, speedMul: 1.0 } });
 const TITAN_TUNING = { fillPerSec: 0.075, drainPerSec: 0.07, barSize: 0.2, fishSpeed: 0.62, startProgress: 0.3 };
 
 export class Titan extends Phaser.Scene {
+  declare stats: ReelStats;
+  declare onDone: TitanData['onDone'];
+  declare moveIdx: number;
+  declare strikes: number;
+  declare ended: boolean;
+  declare boss: Boss | null;
+  declare myDamage: number;
+  declare pollIn: number;
+  declare failures: number;
+  declare beatIn: number;
+  declare stagger: number;
+  declare lastStruck: ReelState['bolt'];
+  declare lastFreeze: ReelPhase['phase'];
+  declare lastFlip: ReelPhase['phase'];
+  declare hpShown: number | null;
+  declare t: number;
+  declare back: Phaser.GameObjects.Graphics;
+  declare titanImg: Phaser.GameObjects.Image;
+  declare gfx: Phaser.GameObjects.Graphics;
+  declare over: Phaser.GameObjects.Graphics;
+  declare boltGfx: Phaser.GameObjects.Graphics;
+  declare title: Phaser.GameObjects.Text;
+  declare hpText: Phaser.GameObjects.Text;
+  declare note: Phaser.GameObjects.Text;
+  declare help: Phaser.GameObjects.Text;
+  declare mine: Phaser.GameObjects.Text;
+  declare board: Phaser.GameObjects.Text;
+  declare banner: Phaser.GameObjects.Text;
+  declare floaters: { x: number; y: number; text: string; life: number }[];
+  declare floatText: Phaser.GameObjects.Text;
+  declare beat: number;
+  declare leave: Phaser.GameObjects.Text;
+  declare keys: Record<'space' | 'up' | 'w' | 'esc', Phaser.Input.Keyboard.Key>;
+  declare p: ReelParams;
+  declare s: ReelState;
+
   constructor() {
     super('Titan');
   }
 
-  init(data) {
+  init(data: TitanData) {
     this.stats = data.stats ?? {};
     this.onDone = data.onDone;
   }
@@ -57,36 +98,36 @@ export class Titan extends Phaser.Scene {
 
     this.add.rectangle(W / 2, H / 2, W * 4, H * 4, 0x0a0d1f, 0.92);
     this.back = this.add.graphics();
-    if (!this.textures.exists('titan-px') && art.titan) this.textures.addImage('titan-px', art.titan).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    if (!this.textures.exists('titan-px') && art.titan) this.textures.addImage('titan-px', art.titan)!.setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.titanImg = this.add.image(740, 540, 'titan-px').setOrigin(0.5, 1).setAlpha(0.85);
     this.gfx = this.add.graphics().setDepth(2);
     this.over = this.add.graphics().setDepth(5);
     this.boltGfx = this.add.graphics().setDepth(6);
 
-    const style = (size, color, extra = {}) => ({ fontFamily: FONT_HEAD, fontSize: `${size}px`, color, ...extra });
-    this.title = this.add.text(W / 2, 26, tr('The Sea Titan'), style(30, '#ede9e0', { fontStyle: '500' })).setOrigin(0.5, 0).setDepth(8);
+    const style = (size: number, color: string, extra: Phaser.Types.GameObjects.Text.TextStyle = {}) => ({ fontFamily: FONT_HEAD, fontSize: `${size}px`, color, ...extra });
+    this.title = this.add.text(W / 2, 14, tr('The Sea Titan'), style(30, '#ede9e0', { fontStyle: '500' })).setOrigin(0.5, 0).setDepth(8);
     this.hpText = this.add.text(W / 2, 76, '', style(18, '#ede9e0')).setOrigin(0.5, 0).setDepth(8);
     this.note = this.add.text(TX + TW / 2, TY - 20, '', style(22, '#ffffff', { stroke: '#1f3b4d', strokeThickness: 5 })).setOrigin(0.5).setDepth(8);
     this.help = this.add.text(40, 150, tr('Hold to lift the bar.\nKeep the Titan\'s eye inside it to land a strike.\n\nEvery strike is 100 damage for everyone.'), style(17, '#cfd8d3', { lineSpacing: 6, wordWrap: { width: 250 } })).setDepth(8);
     this.mine = this.add.text(40, 370, '', style(20, '#f2b84b', { lineSpacing: 6 })).setDepth(8);
-    this.board = this.add.text(640, 150, '', style(18, '#ede9e0', { lineSpacing: 8 })).setDepth(8);
+    this.board = this.add.text(640, 128, '', style(18, '#ede9e0', { lineSpacing: 5, stroke: '#0a0d1f', strokeThickness: 5 })).setDepth(8);
     this.banner = this.add.text(W / 2, H / 2, '', style(46, '#f2b84b', { fontStyle: '500', stroke: '#1f3b4d', strokeThickness: 8, align: 'center', wordWrap: { width: 820 } })).setOrigin(0.5).setDepth(10);
     this.floaters = [];
     this.floatText = this.add.text(0, 0, '', style(26, '#f2b84b', { stroke: '#1f3b4d', strokeThickness: 4 })).setDepth(9).setVisible(false);
     this.beat = 0;
 
     this.leave = this.add.text(W - 24, 26, tr('Leave'), style(20, '#ede9e0', { backgroundColor: '#1f3b4d', padding: { x: 14, y: 8 } })).setOrigin(1, 0).setDepth(12).setInteractive({ useHandCursor: true });
-    this.leave.on('pointerdown', (p, x, y, e) => { e?.stopPropagation?.(); this.end('left'); });
+    this.leave.on('pointerdown', (p: Phaser.Input.Pointer, x: number, y: number, e?: Phaser.Types.Input.EventData) => { e?.stopPropagation?.(); this.end('left'); });
 
-    this.keys = this.input.keyboard.addKeys({ space: 'SPACE', up: 'UP', w: 'W', esc: 'ESC' });
+    this.keys = this.input.keyboard!.addKeys({ space: 'SPACE', up: 'UP', w: 'W', esc: 'ESC' }) as Titan['keys'];
     this.keys.esc.on('down', () => this.end('left'));
     this.newAttempt();
     this.refresh();
     this.cameras.main.fadeIn(300, 0, 0, 0);
-    this.events.once('shutdown', () => this.input.keyboard.removeAllKeys?.());
+    this.events.once('shutdown', () => this.input.keyboard!.removeAllKeys?.());
   }
 
-  shakeCam(ms, amount) {
+  shakeCam(ms: number, amount: number) {
     const k = settings.get().shake;
     if (k > 0) this.cameras.main.shake(ms, amount * k);
   }
@@ -116,7 +157,7 @@ export class Titan extends Phaser.Scene {
     if (b.status !== 'active' && b.status !== 'settling') this.end(b.status);
   }
 
-  update(_, delta) {
+  update(_: number, delta: number) {
     if (this.ended) { this.render(0); return; }
     const dt = Math.min(delta / 1000, 0.05);
     this.t += dt;
@@ -170,7 +211,7 @@ export class Titan extends Phaser.Scene {
     audio.play('lost');
   }
 
-  render(dt) {
+  render(dt: number) {
     const { s, p } = this;
     const g = this.gfx;
     const o = this.over;
@@ -260,7 +301,7 @@ export class Titan extends Phaser.Scene {
     if (top) this.floatText.setText(tr(top.text)).setPosition(top.x + 40, top.y).setAlpha(Math.max(0, top.life));
   }
 
-  end(reason) {
+  end(reason: string) {
     if (this.ended) return;
     this.ended = true;
     const winners = this.boss?.winners ?? [];

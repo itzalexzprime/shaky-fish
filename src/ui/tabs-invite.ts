@@ -7,12 +7,14 @@ import { inviteLink } from '../online/referral.ts';
 import * as friendship from '../online/friendship.ts';
 import { DEFAULTS } from '../../shared/config.ts';
 import { rods } from '../data/rods.ts';
+import type { Dict, Rod, Save } from '../../shared/types.ts';
+import type { On } from './dom.ts';
 
-const ROD = rods.find((r) => r.friendship);
+const ROD = rods.find((r) => r.friendship) as Rod & { friendship: NonNullable<Rod['friendship']> };
 
 // Copies text. Tries the clipboard first (works on https pages from a tap), then the older way that phones accept, and if both are refused
 // it opens a box with the text selected so it can still be copied by hand. Returns true when the text was copied.
-export async function copyText(text) {
+export async function copyText(text: string) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* fall back below */ }
   try {
     const box = h('textarea', { readonly: false, style: { position: 'fixed', top: '0', left: '0', width: '1px', height: '1px', opacity: '0', fontSize: '16px' } }, text);
@@ -27,18 +29,18 @@ export async function copyText(text) {
 }
 
 // The friend a Friendship Rod sends copies to: only friends whose invite has COUNTED (level 25 and about an hour of real play) are listed.
-export function friendPicker(state) {
+export function friendPicker(state: Save) {
   const f = state.friendship;
   const linked = f?.linked ?? [];
   if (!linked.length) return h('p', { class: 'muted small' }, `No linked friend yet. A friend you invite counts once they reach level ${DEFAULTS.inviteMinLevel} and have played about ${DEFAULTS.inviteMinPlayMinutes} minutes. The same goes for whoever invited you.`);
-  const select = h('select', { class: 'text-input', 'aria-label': 'Friend who gets copies of your catches', onchange: async (e) => {
+  const select = h('select', { class: 'text-input', 'aria-label': 'Friend who gets copies of your catches', onchange: async (e: On<HTMLSelectElement>) => {
     const r = await friendship.chooseFriend(e.target.value || null);
     toast(r.ok ? (e.target.value ? 'Copies will go to that friend' : 'Copies are off') : 'Could not pick that friend');
-  } }, [h('option', { value: '' }, 'Nobody'), ...linked.map((l) => h('option', { value: l.code, selected: f.friend?.code === l.code }, `${l.name} (${l.role === 'inviter' ? 'invited you' : 'you invited them'})`))]);
+  } }, [h('option', { value: '' }, 'Nobody'), ...linked.map((l) => h('option', { value: l.code, selected: f!.friend?.code === l.code }, `${l.name} (${l.role === 'inviter' ? 'invited you' : 'you invited them'})`))]);
   return h('label', { class: 'setting' }, h('div', {}, h('strong', {}, 'Send copies to'), h('span', { class: 'muted small' }, `About ${Math.round(DEFAULTS.friendGiftChance * 100)}% of your catches. You keep yours.`)), select, h('span', {}));
 }
 
-function inviteView(state) {
+function inviteView(state: Save) {
   friendship.refresh(true);
   const f = state.friendship;
   const link = inviteLink();
@@ -66,10 +68,10 @@ function inviteView(state) {
 registerWorldView('invite', 'Invite', inviteView);
 
 // A copy of a catch went to the linked friend, or the server said why not.
-const WHY = { friend_cap: 'Your friend already got the most they can today.', mythic_cap: 'Only one Mythic gift a day.', level_low: 'Your level is too low for the Friendship Rod gifts.', too_fast: null, not_giftable: null };
-const told = new Set();
-bus.on('friend-gift', (r) => {
+const WHY: Dict<string | null> = { friend_cap: 'Your friend already got the most they can today.', mythic_cap: 'Only one Mythic gift a day.', level_low: 'Your level is too low for the Friendship Rod gifts.', too_fast: null, not_giftable: null };
+const told = new Set<string>();
+bus.on<{ ok: boolean; to?: string; error?: string }>('friend-gift', (r) => {
   if (r.ok) return toast(`A copy went to ${r.to}`);
-  const text = WHY[r.error];
-  if (text && !told.has(r.error)) { told.add(r.error); toast(text); } // each reason once per visit, so it does not nag
+  const text = WHY[r.error as string];
+  if (text && !told.has(r.error as string)) { told.add(r.error as string); toast(text); } // each reason once per visit, so it does not nag
 });

@@ -1,6 +1,9 @@
-// Drawn picture frames for the profile. Each one is earned by playing; test(state) says whether it is yours. The drawings are art/frames.px.js.
-const types = (s) => Object.keys(s.book).length;
-export const frames = [
+// Drawn picture frames for the profile. Each one is earned by playing; test(state) says whether it is yours. The drawings are art/frames.px.ts.
+import type { Dict, Save } from '../../shared/types.ts';
+
+const types = (s: Save) => Object.keys(s.book).length;
+export interface Frame { id: string; name: string; text: string; test: (s: Save) => boolean }
+export const frames: Frame[] = [
   { id: 'driftwood', name: 'Four sticks', text: 'Catch 50 fish', test: (s) => s.stats.caught >= 50 },
   { id: 'rope', name: 'Knot my problem', text: 'Buy a boat', test: (s) => s.boats.length > 0 },
   { id: 'seaweed', name: 'Salad', text: 'Fish up 10 pieces of junk', test: (s) => s.stats.junk >= 10 },
@@ -12,4 +15,4 @@ export const frames = [
   { id: 'stars', name: 'Look up', text: 'Find 100 different fish', test: (s) => types(s) >= 100 },
   { id: 'glitch', name: 'Frame not found', text: 'Earn N$ in the NULL', test: (s) => (s.ledger?.nullEarned ?? 0) > 0 },
 ];
-export const frameById = Object.fromEntries(frames.map((f) => [f.id, f]));
+export const frameById: Dict<Frame> = Object.fromEntries(frames.map((f) => [f.id, f]));

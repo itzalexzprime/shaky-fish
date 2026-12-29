@@ -4,6 +4,14 @@ import { store } from '../systems/store.ts';
 import { applyReward } from '../systems/actions.ts';
 import { request } from './api.ts';
 import * as net from './net.ts';
+import type { Reward } from '../../shared/types.ts';
+import type { BossState } from './net.ts';
+
+export type BossReward = Reward & { cycle: number; scales?: number };
+export interface TitanMe { myDamage: number; myStrikes: number; cycle: number; reward: BossReward | null }
+export type StrikeAnswer =
+  | { ok: true; error?: undefined; hp: number; maxHp: number; myDamage: number; status: BossState['status'] }
+  | { ok?: undefined; error: string; hp?: undefined; maxHp?: undefined; myDamage?: undefined; status?: undefined };
 
 // The shared side of stage 3b: the wake meter (every catch feeds it) and the Sea Titan fight.
 // Nothing here is needed to play; with no server the meter simply never moves.
@@ -11,9 +19,9 @@ const WAKE_FLUSH_MS = 20000;
 const ME_POLL_MS = 30000;
 const MAX_PENDING = 400;
 
-let me = null; // { myDamage, myStrikes, cycle, reward }
+let me: TitanMe | null = null; // { myDamage, myStrikes, cycle, reward }
 let lastMeAt = 0;
-let announcedReward = null;
+let announcedReward: number | null = null;
 
 // ---- the wake meter ----
 // Catches are counted locally and sent in small batches, so the server sees one request every ~20 s.
@@ -43,10 +51,10 @@ export async function loadMe(force = false) {
   if (r.ok && r.data?.boss) {
     me = r.data.boss;
     bus.emit('titan', { me });
-    const cycle = me.reward?.cycle;
+    const cycle = me!.reward?.cycle;
     if (cycle && announcedReward !== cycle && !store.get().online.claimedBoss.includes(cycle)) {
       announcedReward = cycle;
-      bus.emit('titan-reward', me.reward);
+      bus.emit('titan-reward', me!.reward);
     }
   }
   return me;
@@ -63,9 +71,9 @@ export async function fetchBoss() {
 
 // One landed strike. The server decides the damage; this only says "I did n strikes".
 // Strikes go one after another; one that comes sooner than the server allows waits its turn instead of being lost.
-let line = Promise.resolve();
-export function strike(n = 1) {
-  const turn = line.then(async () => {
+let line: Promise<unknown> = Promise.resolve();
+export function strike(n = 1): Promise<StrikeAnswer> {
+  const turn = line.then(async (): Promise<StrikeAnswer> => {
     for (let tries = 0; ; tries++) {
       const r = await net.authed('POST', '/api/boss/hit', { body: { n } });
       if (r.ok) return r.data;
@@ -83,7 +91,7 @@ export function recordFight() {
 }
 
 // Collects the reward once. The server marks it claimed first, so it can never be paid twice.
-export async function claim(cycle) {
+export async function claim(cycle: number): Promise<{ ok: true; error?: undefined; reward: BossReward } | { ok?: undefined; error: string; reward?: undefined }> {
   const r = await net.authed('POST', '/api/boss/claim', { body: { cycle } });
   if (!r.ok) return { error: r.data?.error ?? 'offline' };
   const rw = r.data.reward;

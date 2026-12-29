@@ -37,12 +37,12 @@ pixelGraphics(Phaser);
 {
   const opt = { passive: false };
   let lastTouchEnd = 0;
-  const stop = (e) => { if (e.cancelable) e.preventDefault(); };
+  const stop = (e: Event) => { if (e.cancelable) e.preventDefault(); };
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, stop, opt));
-  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || !e.target.closest?.('.modal, .menu-body')) stop(e); }, opt);
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || !(e.target as Element).closest?.('.modal, .menu-body')) stop(e); }, opt);
   document.addEventListener('touchend', (e) => {
     const now = Date.now();
-    if (now - lastTouchEnd < 350 && e.target.tagName === 'CANVAS') stop(e); // only the game canvas: stopping touchend elsewhere would eat button clicks
+    if (now - lastTouchEnd < 350 && (e.target as Element).tagName === 'CANVAS') stop(e); // only the game canvas: stopping touchend elsewhere would eat button clicks
     lastTouchEnd = now;
   }, opt);
   document.addEventListener('dblclick', stop, opt);
@@ -56,7 +56,7 @@ const game = new Phaser.Game({
   height: LOGICAL_H * S,
   backgroundColor: '#131c46',
   render: { pixelArt: true, roundPixels: true },
-  scale: { mode: Phaser.Scale.NONE }, // art/view.js places the picture
+  scale: { mode: Phaser.Scale.NONE }, // art/view.ts places the picture
   input: { activePointers: 3 },
   fps: { limit: fpsLimit() }, // 0 = no limit, so the game runs at the screen's rate (60 FPS stays 60 FPS); 30 only when Battery Saver is on
   disableContextMenu: true,
@@ -69,7 +69,7 @@ initView(game);
 if (import.meta.env.DEV || import.meta.env.MODE === 'profile') import('./dev/perf.ts').then((m) => m.installPerfOverlay(game));
 
 // A call, notification or app switch can swallow the finger-up, leaving a pointer "held" (the reel would keep pulling): release everything.
-const releasePointers = () => game.input?.manager?.pointers?.forEach((p) => { if (p.isDown) { p.isDown = false; p.primaryDown = false; } });
+const releasePointers = () => game.input?.pointers?.forEach((p) => { if (p.isDown) { p.isDown = false; p.primaryDown = false; } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) releasePointers(); });
 window.addEventListener('blur', releasePointers);
 window.addEventListener('pagehide', releasePointers);

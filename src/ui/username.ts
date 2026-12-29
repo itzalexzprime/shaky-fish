@@ -9,24 +9,26 @@ import { store } from '../systems/store.ts';
 import { langSwitch } from './langswitch.ts';
 import { getLang } from '../systems/lang.ts';
 import { whenFree } from './queue.ts';
+import type { Dict } from '../../shared/types.ts';
+import type { On } from './dom.ts';
 
 // Everyone fishes under a name. It is asked for before the first cast, and once from players who never picked one.
-// Without a connection the name is kept here and registered when the server answers again (online/net.js).
-const pick = (list) => list[Math.floor(Math.random() * list.length)];
-const IDEAS = {
+// Without a connection the name is kept here and registered when the server answers again (online/net.ts).
+const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
+const IDEAS: Dict<string[][]> = {
   en: [['Soggy', 'Damp', 'Brave', 'Sleepy', 'Salty', 'Lost', 'Wobbly', 'Hungry'], ['Boot', 'Walrus', 'Bobber', 'Cod', 'Captain', 'Worm', 'Paddle', 'Noodle']],
   ru: [['Мокрый', 'Сонный', 'Храбрый', 'Солёный', 'Голодный', 'Дикий', 'Важный'], ['Сапог', 'Морж', 'Поплавок', 'Карась', 'Капитан', 'Червяк', 'Боцман']],
 };
 const idea = () => { const [a, b] = IDEAS[getLang()]; return `${pick(a)} ${pick(b)}`; };
 
 let open = false;
-export function askName({ taken = null } = {}) {
+export function askName({ taken = null }: { taken?: string | null } = {}): Promise<void> {
   if (open || hasName()) return Promise.resolve();
   open = true;
-  return new Promise((resolve) => {
+  return new Promise<void>((resolve) => {
     const input = h('input', { type: 'text', class: 'text-input', maxlength: 16, placeholder: 'Your name', 'aria-label': 'Your name', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false' });
     const msg = h('p', { class: 'muted small', role: 'status' }, taken ? 'Somebody else has that name already. Pick another' : '3 to 16 letters or numbers');
-    const go = h('button', { class: 'btn big', type: 'submit' }, 'Start fishing');
+    const go: HTMLButtonElement = h('button', { class: 'btn big', type: 'submit' }, 'Start fishing');
     const dice = h('button', { class: 'btn', type: 'button', onclick: () => { input.value = idea(); setText(msg, 'Suits you'); } }, 'Surprise me');
     const form = h('form', { class: 'name-ask' }, h('div', { class: 'row gap' }, input, dice), msg, go);
     const card = h('div', { class: 'modal catch-card username-card', role: 'dialog', 'aria-label': 'What should we call you?' },
@@ -53,12 +55,12 @@ export function askName({ taken = null } = {}) {
       setText(msg, r.reason);
     });
     bus.emit('menu', true);
-    document.getElementById('ui').append(veil, card);
+    (document.getElementById('ui') as HTMLElement).append(veil, card);
   });
 }
 
 export async function initUsername() {
   await ensureIdentity();
   if (!hasName()) whenFree(() => askName());
-  bus.on('need-name', (d) => whenFree(() => askName(d)));
+  bus.on<{ taken?: string | null } | undefined>('need-name', (d) => whenFree(() => askName(d)));
 }

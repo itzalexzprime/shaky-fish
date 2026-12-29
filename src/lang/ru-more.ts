@@ -1,4 +1,4 @@
-// News from the server, weather and other small texts. How this works: src/systems/lang.js
+// News from the server, weather and other small texts. How this works: src/systems/lang.ts
 export default {
   'Visit Frozen Spikes and catch a fish': 'Загляни на Ледяные шипы и поймай рыбу',
   'Catch {} fish': 'Поймай {0} {0:рыбу|рыбы|рыб}',

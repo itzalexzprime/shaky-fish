@@ -13,11 +13,12 @@ import { store } from '../systems/store.ts';
 import { openNullShop } from './nullshop.ts';
 import { XMAS } from '../../shared/christmas.ts';
 import { icon } from './svg.ts';
+import type { EventRun } from '../../shared/types.ts';
 
 // A small strip under the top bar showing which admin events are running, with a countdown.
 // The strip only ticks while there is something on it and the tab is visible.
 const NS = 'http://www.w3.org/2000/svg';
-function eventIcon(path) {
+function eventIcon(path: string) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '16'); svg.setAttribute('height', '16');
   svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '1.7'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
@@ -28,11 +29,11 @@ function eventIcon(path) {
 }
 
 export function initEvents() {
-  const ui = document.getElementById('ui');
+  const ui = (document.getElementById('ui') as HTMLElement);
   const strip = h('div', { class: 'event-strip', 'aria-live': 'polite' });
   (ui.querySelector('.hud-mid') ?? ui).append(strip);
-  let known = new Set();
-  let timer = null;
+  let known = new Set<string>();
+  let timer: ReturnType<typeof setInterval> | null = null;
 
   const paint = () => {
     const list = activeEvents();
@@ -49,7 +50,7 @@ export function initEvents() {
     strip.hidden = !list.length && !forced && !xmas && !nullOn;
     if (strip.hidden && timer) { clearInterval(timer); timer = null; }
   };
-  const tickWhile = (on) => { if (on && !timer) timer = setInterval(() => { if (!document.hidden) paint(); }, 1000); };
+  const tickWhile = (on: unknown) => { if (on && !timer) timer = setInterval(() => { if (!document.hidden) paint(); }, 1000); };
 
   // The NULL biome chip: a button. Away from it, it takes you there; inside, it opens the Trader.
   // One button that is kept and only updated, so a tap is never lost to the once-a-second repaint.
@@ -64,11 +65,11 @@ export function initEvents() {
     setText(nullGo, nullbiome.inBiome(store.get()) ? 'Trader' : 'Enter');
     return nullButton;
   };
-  let warned = null;
+  let warned: string | null = null;
   let wasNull = nullbiome.isOpen();
-  bus.on('nullb', ({ open, closingSoon }) => {
+  bus.on<{ open: boolean; closingSoon: boolean }>('nullb', ({ open, closingSoon }) => {
     const run = nullbiome.run();
-    if (open && closingSoon && warned !== run?.runId && store.get().location === 'null') { warned = run.runId; toast('The NULL closes in 5 minutes. Sell your NULL fish now'); audio.play('rare'); }
+    if (open && closingSoon && warned !== run?.runId && store.get().location === 'null') { warned = (run as EventRun).runId; toast('The NULL closes in 5 minutes. Sell your NULL fish now'); audio.play('rare'); }
     if (wasNull && !open && store.get().location !== 'null') toast('The NULL biome has closed');
     wasNull = open;
     paint();
@@ -76,7 +77,7 @@ export function initEvents() {
   });
 
   let wasXmas = christmas.isActive();
-  bus.on('xmas', ({ active }) => {
+  bus.on<{ active: boolean }>('xmas', ({ active }) => {
     if (wasXmas && !active) toast('The Christmas Event has ended. Everything you got is yours to keep');
     wasXmas = active;
     paint();

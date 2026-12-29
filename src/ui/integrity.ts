@@ -6,10 +6,10 @@ import { visibleInterval } from '../systems/lifecycle.ts';
 
 // What the player sees when a save fails its checks: a plain explanation, a way back to the last good save, and the choice to keep playing offline.
 const AUDIT_EVERY_MS = 3 * 60 * 1000;
-const root = () => document.getElementById('ui');
+const root = () => (document.getElementById('ui') as HTMLElement);
 let showing = false;
 
-const when = (ms) => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+const when = (ms: number) => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
 export function showModifiedNotice() {
   if (showing) return;
@@ -42,7 +42,7 @@ export function saveStatusRow() {
     modified ? h('button', { class: 'btn small', onclick: () => showModifiedNotice() }, 'Review') : h('span', {}), h('span', {}));
 }
 
-// The save belongs to one tab at a time (see store.js). This one has stopped; a tap takes the game over here.
+// The save belongs to one tab at a time (see store.ts). This one has stopped; a tap takes the game over here.
 function showOtherTab() {
   const here = h('button', { class: 'btn big', onclick: () => location.reload() }, 'Play here');
   root().append(h('div', { class: 'veil other-tab' }), h('div', { class: 'modal catch-card other-tab', role: 'dialog', 'aria-label': 'Open in another tab' },
@@ -53,7 +53,7 @@ function showOtherTab() {
 
 export function initIntegrity() {
   bus.on('other-tab', showOtherTab);
-  bus.on('integrity', (flags) => { if (flags?.modified) showModifiedNotice(); });
+  bus.on<{ modified?: boolean } | undefined>('integrity', (flags) => { if (flags?.modified) showModifiedNotice(); });
   if (store.isModified()) setTimeout(showModifiedNotice, 1500);
   // Re-check every few minutes (not while the tab is hidden).
   visibleInterval(() => store.audit(), AUDIT_EVERY_MS);

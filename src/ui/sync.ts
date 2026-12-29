@@ -7,6 +7,8 @@ import { visibleInterval } from '../systems/lifecycle.ts';
 import { sync, pushChanges, hasChanges, isLinked, applyRemote, keepMine, readSave, lastUploadAt, rebase } from '../online/cloud.ts';
 import { leaveNote } from '../online/link.ts';
 import { CLOUD } from '../../shared/link.ts';
+import type { Save } from '../../shared/types.ts';
+type Remote = Parameters<typeof applyRemote>[0];
 
 const FOCUS_GAP_MS = 10 * 1000;
 let checkedAt = 0, touchedAt = Date.now(), later = false, warnedOld = false;
@@ -16,9 +18,9 @@ function reload() {
   location.reload();
 }
 
-const summary = (s) => `level ${s.level}, ${fmt(s.money)} D, ${fmt(s.stats.caught)} fish caught`;
+const summary = (s: Save) => `level ${s.level}, ${fmt(s.money)} D, ${fmt(s.stats.caught)} fish caught`;
 
-function choose(remote) {
+function choose(remote: Remote) {
   if (screenOpen() || later) return;
   const m = modal('You played on both devices');
   m.show(
@@ -34,10 +36,10 @@ function choose(remote) {
     button('Decide later', () => { later = true; m.close(); }, true));
 }
 
-async function handle(job) {
+async function handle(job: Promise<{ status: string; remote?: Remote }>) {
   const { status, remote } = await job;
   if (status === 'pulled') return reload();
-  if (status === 'conflict') return choose(remote);
+  if (status === 'conflict') return choose(remote as Remote);
   if (status === 'behind') return handle(sync());
   if (status === 'storage') return toast('This device has no room for your other device\'s progress. Free some space');
   if (status === 'too_big') return toast('Your bag is too full to share. Sell some fish so your devices stay in step');
@@ -70,7 +72,7 @@ export function initSync() {
 
   // Progress goes up a few seconds after it happens, so switching to the other device finds it. A burst of
   // changes (every catch changes the save) is sent as one upload.
-  let timer = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
   store.subscribe(() => {
     if (timer || !isLinked() || later) return;
     const wait = Math.max(CLOUD.settleMs, lastUploadAt + CLOUD.minGapMs - Date.now());

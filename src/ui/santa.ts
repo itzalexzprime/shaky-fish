@@ -10,6 +10,8 @@ import santaBend from '../art/px/santa_bend.png';
 import presentUrl from '../art/px/present.png';
 import presentOpen from '../art/px/present_open.png';
 import lidUrl from '../art/px/lid.png';
+import type { Rod } from '../../shared/types.ts';
+type Scene = Record<keyof typeof SOURCES, HTMLImageElement> & { rod: HTMLCanvasElement | null };
 
 // The wish comes true: Santa walks in at night, leaves a present under the tree and goes. The present opens and the rod rises out of it.
 // Drawn on a 320x180 canvas, so every pixel is as big as in the rest of the scene.
@@ -20,11 +22,11 @@ const T = { arrive: 2.6, drop: 3.5, gone: 6.3, open: 7.1, up: 8.3 }; // seconds
 const WALK = ['a', 'b', 'a', 'c'];
 const SOURCES = { yard, a: santaA, b: santaB, c: santaC, bend: santaBend, present: presentUrl, openBox: presentOpen, lid: lidUrl };
 
-const load = (src) => new Promise((resolve) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => resolve(null); i.src = src; });
-const ease = (k) => 1 - (1 - k) ** 3;
+const load = (src: string) => new Promise<HTMLImageElement | null>((resolve) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => resolve(null); i.src = src; });
+const ease = (k: number) => 1 - (1 - k) ** 3;
 const flakes = Array.from({ length: 70 }, (_, i) => ({ x: (i * 97) % W, y: (i * 53) % H, v: 9 + (i % 5) * 4, s: i % 9 === 0 ? 2 : 1 }));
 
-function burst(g, x, y, k) {
+function burst(g: CanvasRenderingContext2D, x: number, y: number, k: number) {
   const colors = ['#ffd76a', '#ff5f7a', '#6fe3ff', '#b98cff'];
   for (let i = 0; i < 20; i++) {
     const a = (i / 20) * Math.PI * 2, r = (i % 2 ? 46 : 34) * ease(k);
@@ -34,7 +36,7 @@ function burst(g, x, y, k) {
   }
 }
 
-function paint(g, img, t) {
+function paint(g: CanvasRenderingContext2D, img: Scene, t: number) {
   g.drawImage(img.yard, 0, 0);
   const shake = t > T.gone + 0.2 && t < T.open ? Math.round(Math.sin(t * 60)) : 0;
   if (t >= T.drop - 0.3 && t < T.open) g.drawImage(img.present, SPOT + shake, GROUND - 22);
@@ -46,7 +48,7 @@ function paint(g, img, t) {
     else g.drawImage(img.lid, SPOT + 45, GROUND - 8);
   }
   // Santa: walks in, bends down, walks on
-  const step = img[WALK[Math.floor(t * 8) % 4]];
+  const step = img[WALK[Math.floor(t * 8) % 4] as 'a' | 'b' | 'c'];
   if (t < T.arrive) g.drawImage(step, Math.round(-26 + (SPOT - 4) * (t / T.arrive)), GROUND - 33);
   else if (t < T.drop) g.drawImage(img.bend, SPOT - 30, GROUND - 29);
   else if (t < T.gone) g.drawImage(step, Math.round(SPOT - 26 + (W + 30 - SPOT) * ((t - T.drop) / (T.gone - T.drop))), GROUND - 31);
@@ -55,17 +57,17 @@ function paint(g, img, t) {
 }
 
 // Plays the scene and shows the note. Resolves when the player closes it. `actions`: [{ label, run }]
-export async function playSanta({ name, rod, lines = [], actions = [] }) {
+export async function playSanta({ name, rod, lines = [], actions = [] }: { name?: string | null; rod: Rod; lines?: string[]; actions?: { label: string; run: (() => unknown) | null }[] }) {
   const canvas = h('canvas', { class: 'santa-canvas', width: W, height: H, 'aria-hidden': 'true' });
   const stage = h('div', { class: 'santa', role: 'dialog', 'aria-label': 'Your wish came true' }, canvas);
   bus.emit('menu', true);
-  document.getElementById('ui').append(stage);
-  const entries = await Promise.all(Object.entries(SOURCES).map(async ([k, src]) => [k, await load(src)]));
-  const img = { ...Object.fromEntries(entries), rod: await rodCanvas(rod.id).catch(() => null) };
-  const g = canvas.getContext('2d');
+  (document.getElementById('ui') as HTMLElement).append(stage);
+  const entries = await Promise.all(Object.entries(SOURCES).map(async ([k, src]) => [k, await load(src)] as const));
+  const img = { ...Object.fromEntries(entries), rod: await rodCanvas(rod.id).catch(() => null) } as Scene;
+  const g = canvas.getContext('2d') as CanvasRenderingContext2D;
   const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || entries.some(([, i]) => !i);
 
-  return new Promise((resolve) => {
+  return new Promise<void>((resolve) => {
     let start = performance.now();
     let noted = false, opened = false, raf = 0;
     const seconds = () => (performance.now() - start) / 1000;

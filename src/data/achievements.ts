@@ -1,13 +1,15 @@
+import type { Dict, Save } from '../../shared/types.ts';
 import { fishById } from './fish.ts';
 import { locations } from './locations.ts';
 import { quests } from './quests.ts';
 
 // Each achievement can give a title and unlock a rod skin. test(state) must be cheap and pure.
-const types = (s) => Object.keys(s.book).length;
-const caughtTier = (s, tier) => Object.keys(s.book).some((id) => fishById[id]?.tier >= tier);
-const level = (n) => (s) => s.level >= n;
+const types = (s: Save) => Object.keys(s.book).length;
+const caughtTier = (s: Save, tier: number) => Object.keys(s.book).some((id) => fishById[id]?.tier >= tier);
+const level = (n: number) => (s: Save) => s.level >= n;
 
-export const achievements = [
+export interface Achievement { id: string; name: string; text: string; title: string; skin?: string; test: (s: Save) => boolean }
+export const achievements: Achievement[] = [
   { id: 'firstCatch', name: 'First catch', text: 'Catch your first fish.', title: 'Newcomer', test: (s) => s.stats.caught >= 1 },
   { id: 'types10', name: 'Ten kinds', text: 'Catch 10 different fish types.', title: 'Collector', test: (s) => types(s) >= 10 },
   { id: 'types25', name: 'Twenty-five kinds', text: 'Catch 25 different fish types.', title: 'Naturalist', skin: 'frost', test: (s) => types(s) >= 25 },
@@ -35,7 +37,8 @@ export const achievements = [
 ];
 
 // Cosmetic rod looks. Each one changes the colours and adds a little particle trail at the rod tip.
-export const skins = [
+export interface Skin { id: string; name: string; shaft: number; tip: number; particles: number[]; kind: string; prize?: string }
+export const skins: Skin[] = [
   { id: 'ember', name: 'Ember', shaft: 0xc8553d, tip: 0xf2b84b, particles: [0xf2b84b, 0xe9806a, 0xc8553d], kind: 'rise' },
   { id: 'frost', name: 'Frost', shaft: 0x9cc0d6, tip: 0xffffff, particles: [0xffffff, 0xcdeffc], kind: 'fall' },
   { id: 'gold', name: 'Gold', shaft: 0xc9a23a, tip: 0xfff0b8, particles: [0xf2b84b, 0xfff0b8], kind: 'rise' },
@@ -54,4 +57,4 @@ export const skins = [
   { id: 'third', name: 'Bronze', shaft: 0xb87333, tip: 0xf3c08a, particles: [0xf3c08a, 0xd9985a], kind: 'rise', prize: 'Weekly tournament, 3rd place' },
 ];
 
-export const skinById = Object.fromEntries(skins.map((s) => [s.id, s]));
+export const skinById: Dict<Skin> = Object.fromEntries(skins.map((s) => [s.id, s]));

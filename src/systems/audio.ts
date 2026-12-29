@@ -2,18 +2,21 @@ import { settings } from './settings.ts';
 
 import { connectMusic, playMood, moodFor, pauseMusic, resumeMusic, nowPlaying, moodTracks } from './music.ts';
 
-// Sound effects are made here with the Web Audio API. The music is recorded (music.js) and runs through the same volume controls.
+// Sound effects are made here with the Web Audio API. The music is recorded (music.ts) and runs through the same volume controls.
 
-let ctx = null;
-let master = null, musicGain = null, sfxGain = null, rainGain = null, noiseBuf = null;
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null, musicGain: GainNode | null = null, sfxGain: GainNode | null = null, rainGain: GainNode | null = null, noiseBuf: AudioBuffer | null = null;
 let mood = { location: 'shore', night: false, weather: 'clear', season: 'summer', titan: false };
 let unlocked = false;
 let notesPlayed = 0;
-let rainSrc = null;
+let rainSrc: AudioBufferSourceNode | null = null;
+type Mood = typeof mood;
+interface Tone { f0: number; f1?: number; dur?: number; type?: OscillatorType; vol?: number; at?: number; dest?: GainNode | null; attack?: number }
+interface Noise { dur?: number; vol?: number; from?: number; to?: number; at?: number; q?: number; dest?: GainNode | null }
 
 function ensure() {
   if (ctx) return ctx;
-  const AC = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+  const AC = globalThis.AudioContext ?? (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return null;
   ctx = new AC();
   master = ctx.createGain(); master.connect(ctx.destination);
@@ -32,13 +35,13 @@ function applyVolumes() {
   if (!ctx) return;
   const s = settings.get();
   const t = ctx.currentTime;
-  master.gain.setTargetAtTime(s.muted ? 0 : 1, t, 0.05);
-  musicGain.gain.setTargetAtTime(s.music * 0.7, t, 0.1);
-  sfxGain.gain.setTargetAtTime(s.sfx * 0.6, t, 0.05);
+  (master as GainNode).gain.setTargetAtTime(s.muted ? 0 : 1, t, 0.05);
+  (musicGain as GainNode).gain.setTargetAtTime(s.music * 0.7, t, 0.1);
+  (sfxGain as GainNode).gain.setTargetAtTime(s.sfx * 0.6, t, 0.05);
 }
 
 // ---------- building blocks ----------
-function tone({ f0, f1 = f0, dur = 0.2, type = 'sine', vol = 0.3, at = 0, dest = sfxGain, attack = 0.005 }) {
+function tone({ f0, f1 = f0, dur = 0.2, type = 'sine', vol = 0.3, at = 0, dest = sfxGain, attack = 0.005 }: Tone) {
   if (!ctx) return;
   const t = ctx.currentTime + at;
   const o = ctx.createOscillator();
@@ -49,12 +52,12 @@ function tone({ f0, f1 = f0, dur = 0.2, type = 'sine', vol = 0.3, at = 0, dest =
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(vol, t + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(dest);
+  o.connect(g); g.connect(dest as GainNode);
   o.start(t); o.stop(t + dur + 0.05);
   notesPlayed += 1;
 }
 
-function noise({ dur = 0.3, vol = 0.2, from = 800, to = 800, at = 0, q = 0.7, dest = sfxGain }) {
+function noise({ dur = 0.3, vol = 0.2, from = 800, to = 800, at = 0, q = 0.7, dest = sfxGain }: Noise) {
   if (!ctx) return;
   const t = ctx.currentTime + at;
   const src = ctx.createBufferSource();
@@ -66,7 +69,7 @@ function noise({ dur = 0.3, vol = 0.2, from = 800, to = 800, at = 0, q = 0.7, de
   const g = ctx.createGain();
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(f); f.connect(g); g.connect(dest);
+  src.connect(f); f.connect(g); g.connect(dest as GainNode);
   src.start(t, Math.random()); src.stop(t + dur + 0.05);
 }
 
@@ -101,10 +104,10 @@ function updateRain() {
     rainSrc = ctx.createBufferSource();
     rainSrc.buffer = noiseBuf; rainSrc.loop = true;
     const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3200;
-    rainSrc.connect(f); f.connect(rainGain); rainSrc.start();
+    rainSrc.connect(f); f.connect(rainGain as GainNode); rainSrc.start();
   }
   const s = settings.get();
-  rainGain.gain.setTargetAtTime(wet ? (mood.weather === 'storm' ? 0.12 : 0.06) * s.sfx * (s.muted ? 0 : 1) : 0, ctx.currentTime, 0.6);
+  (rainGain as GainNode).gain.setTargetAtTime(wet ? (mood.weather === 'storm' ? 0.12 : 0.06) * s.sfx * (s.muted ? 0 : 1) : 0, ctx.currentTime, 0.6);
 }
 
 import { whenHidden, whenVisible } from './lifecycle.ts';
@@ -124,23 +127,23 @@ export const audio = {
     if (unlocked) return;
     if (!ensure()) return;
     unlocked = true;
-    ctx.resume?.().then(() => updateRain());
+    (ctx as AudioContext).resume?.().then(() => updateRain());
     startMusic(); updateRain();
   },
-  setMood(next) {
+  setMood(next: Partial<Mood>) {
     const wasWeather = mood.weather;
     mood = { ...mood, ...next };
     if (!ctx) return;
     startMusic(); // does nothing while the mood stays the same
     if (mood.weather !== wasWeather) updateRain();
   },
-  play(name) {
+  play(name: string) {
     if (!unlocked || !ctx || settings.get().muted) return;
-    try { SFX[name]?.(); } catch (err) { console.warn('sfx failed', name, err); }
+    try { (SFX as Record<string, () => void>)[name]?.(); } catch (err) { console.warn('sfx failed', name, err); }
   },
   // For tests: what is the engine doing?
   state() {
-    return { supported: !!(globalThis.AudioContext ?? globalThis.webkitAudioContext), unlocked, running: ctx?.state ?? 'none', music: nowPlaying(), notesPlayed, rain: !!rainSrc, muted: settings.get().muted, masterGain: master ? Number(master.gain.value.toFixed(2)) : null };
+    return { supported: !!(globalThis.AudioContext ?? (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext), unlocked, running: ctx?.state ?? 'none', music: nowPlaying(), notesPlayed, rain: !!rainSrc, muted: settings.get().muted, masterGain: master ? Number(master.gain.value.toFixed(2)) : null };
   },
   sfxNames: () => Object.keys(SFX),
   tracks: moodTracks,

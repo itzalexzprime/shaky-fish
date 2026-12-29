@@ -1,9 +1,11 @@
 // effects are read by the game; passive is the text players see.
 //   unlock: a rod that cannot be bought and opens another way.
 //   requires: { achievement, text }: a rod that is bought with D but only after an achievement is earned.
-const rod = (r) => ({ passive: null, effects: {}, ...r });
+import type { Rod } from '../../shared/types.ts';
 
-export const rods = [
+const rod = (r: Omit<Rod, 'passive' | 'effects'> & Partial<Rod>): Rod => ({ passive: null, effects: {}, ...r });
+
+export const rods: Rod[] = [
   rod({ id: 'rusty', name: 'Rusty Stick', luck: 2, lure: 5, control: 0, haste: 0, slots: 1, price: 0, level: 1, look: { shaft: 0x8a5a3c, tip: 0xc8553d } }),
   rod({ id: 'bamboo', name: 'Bamboo Rod', luck: 5, lure: 15, control: 5, haste: 0, slots: 1, price: 100, level: 3, look: { shaft: 0x9bb86b, tip: 0xede0b0 } }),
   rod({ id: 'driftwood', name: 'Driftwood Rod', luck: 8, lure: 20, control: 8, haste: 3, slots: 1, price: 400, level: 6, look: { shaft: 0xb59a78, tip: 0xede0b0 },
@@ -52,9 +54,9 @@ export const rods = [
     unlock: { craft: { krakenInk: 8 }, text: 'Craft it from 8 Kraken Ink' } }),
 ];
 
-export const rodById = (id) => rods.find((r) => r.id === id) ?? rods[0];
+export const rodById = (id: string | null | undefined): Rod => rods.find((r) => r.id === id) ?? rods[0];
 // The level a rod opens at. Rods sold for D open at half their level: waiting for a level with the D already in hand was the boring part.
-export const rodGate = (r) => (r.price > 0 && !r.friendship && !r.unlock ? Math.ceil(r.level / 2) : r.level);
+export const rodGate = (r: Rod): number => (r.price > 0 && !r.friendship && !r.unlock ? Math.ceil(r.level / 2) : r.level);
 
 // ---------------- v4c: endgame, seasonal, joke and online rods ----------------
 rods.push(
@@ -98,7 +100,7 @@ rods.push(
 
 // ---------------- v4.2: the Friendship Rod ----------------
 // Two ways in, both end at 2,000 D: the player who was INVITED needs level 25; the INVITER needs level 40 and at least one counted invite
-// (a friend who reached level 25 and played about an hour). The server keeps the invite records; see shared/friends.js and shared/config.js.
+// (a friend who reached level 25 and played about an hour). The server keeps the invite records; see shared/friends.ts and shared/config.ts.
 rods.push(
   rod({ id: 'friendshiprod', name: 'Friendship Rod', luck: 140, lure: 50, control: 5, haste: 10, slots: 2, price: 2000, level: 25, look: { shaft: 0xe8809c, tip: 0xffe08a },
     passive: { id: 'friendship', name: 'Power of Friendship', text: 'Sometimes a copy of your catch goes to your linked friend. You keep yours.' }, effects: { friendship: true },
@@ -143,7 +145,7 @@ rods.push(
 );
 
 // ---------------- New Year 2026 ----------------
-// gift: true  handed out once per player by the server (shared/newyear.js), never sold.
+// gift: true  handed out once per player by the server (shared/newyear.ts), never sold.
 // modes: the player switches between them next to Equip. A mode replaces the numbers it names.
 // `slots` is the most any mode has: the server and the save check read it, and each mode rolls with its own number.
 rods.push(
@@ -166,9 +168,9 @@ rods.push(
 );
 
 // The rod as it works in the chosen mode (the first mode when none was chosen).
-export function rodInMode(r, modeId) {
+export function rodInMode(r: Rod, modeId?: string | null): Rod {
   if (!r.modes) return r;
-  const id = Object.hasOwn(r.modes, modeId ?? '') ? modeId : Object.keys(r.modes)[0];
+  const id = Object.hasOwn(r.modes, modeId ?? '') ? modeId as string : Object.keys(r.modes)[0]; // hasOwn: modeId is one of the keys
   const { effects = {}, name: modeName, ...numbers } = r.modes[id];
   return { ...r, ...numbers, effects: { ...r.effects, ...effects }, mode: id, modeName };
 }

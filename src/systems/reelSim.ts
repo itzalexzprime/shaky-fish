@@ -1,5 +1,30 @@
 import { balance } from '../data/balance.ts';
 import { MASTERY } from '../data/mastery.ts';
+import type { Rng } from '../../shared/types.ts';
+
+type ReelRules = typeof balance.reel;
+/** What the reel needs to know about a fish. */
+export interface ReelFish { tier: number; reel?: { behavior?: string | null; speedMul?: number } }
+export interface ReelStats {
+  control?: number; haste?: number; hasteCap?: number; barMult?: number; fishSpeedMult?: number; intensity?: number; gust?: number; slowStart?: number;
+  slowDrift?: boolean; deepFreeze?: boolean; wobble?: boolean; immuneLightning?: boolean; grip?: boolean; fireworks?: boolean;
+}
+export interface ReelOverrides { barSize?: number; fishSpeed?: number; startProgress?: number; fillPerSec?: number; drainPerSec?: number; lift?: number; gravity?: number }
+export interface ReelParams {
+  tier: number; behavior: string | null; barSize: number; slowStart: { seconds: number; shrink: number } | null; fireworks: boolean; gust: { seconds: number; grow: number } | null;
+  fishSpeed: number; retarget: number; teleportEvery: ReelRules['teleportEveryByTier'][number]; lightning: boolean; immuneLightning: boolean;
+  freeze: ReelRules['freeze'] | null; flip: ReelRules['flip'] | null; chill: ReelRules['chill'] | null; deepFreeze: number; wobble: number;
+  startProgress: number; fill: number; drain: number; lift: number; gravity: number; maxSpeed: number; drag: number; rest: number; bolt: ReelRules['lightning'];
+}
+export interface ReelPhase { phase: 'idle' | 'warn' | 'on'; t: number; next: number }
+/** `launched` and `felt` are the scene's notes: the sound and the shake happen once. */
+export interface Rocket { y: number; from: number; age: number; hit: boolean; launched?: boolean; felt?: boolean }
+export interface ReelState {
+  bar: number; barV: number; fish: number; fishV: number; target: number; retargetIn: number; teleportIn: number; fade: number; tpPhase: 'idle' | 'out' | 'in';
+  progress: number; inBar: boolean; grace: number; time: number; fishFrozen: number; freeze: ReelPhase; flip: ReelPhase; chill: ReelPhase;
+  bolt: { y: number; age: number; struck?: boolean } | null; boltIn: number; invuln: number; hitFlash: number; blocked: number;
+  rockets: Rocket[]; rocketIn: number; result: 'caught' | 'escaped' | null; rng: Rng;
+}
 
 export const BAR_CAP = 0.6; // the white bar never covers more of the track than this
 
@@ -20,7 +45,7 @@ export const FIREWORK = {
 //   stats: { control, haste, slowDrift, deepFreeze, wobble, immuneLightning, intensity }
 //   fish.reel.behavior: 'lightning' | 'freeze' | 'flip' | 'chill'
 
-export function makeReelParams(fish, stats = {}, overrides = {}) {
+export function makeReelParams(fish: ReelFish, stats: ReelStats = {}, overrides: ReelOverrides = {}): ReelParams {
   const R = balance.reel;
   const tier = fish.tier;
   const control = stats.control ?? 0;
@@ -57,9 +82,9 @@ export function makeReelParams(fish, stats = {}, overrides = {}) {
   };
 }
 
-const phase = (every) => ({ phase: 'idle', t: 0, next: every });
+const phase = (every: number): ReelPhase => ({ phase: 'idle', t: 0, next: every });
 
-export function makeReelState(p, rng = Math.random) {
+export function makeReelState(p: ReelParams, rng: Rng = Math.random): ReelState {
   return {
     bar: 0.5, barV: 0,
     fish: 0.5, fishV: 0, target: 0.5, retargetIn: 0.5,
@@ -76,15 +101,15 @@ export function makeReelState(p, rng = Math.random) {
 
 // The white bar can be bigger for a few seconds at the start (Cloud Dancer's Gust).
 // Show mode is the other way round: half the bar for the first seconds.
-export const barNow = (s, p) => {
+export const barNow = (s: ReelState, p: ReelParams) => {
   if (p.slowStart && s.time < p.slowStart.seconds) return p.barSize * p.slowStart.shrink;
   return p.gust && s.time < p.gust.seconds ? Math.min(BAR_CAP, p.barSize * p.gust.grow) : p.barSize;
 };
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 // A repeating "warn, then active" effect (bar freeze, flipped controls).
-function stepTimed(state, cfg, dt, jitter) {
+function stepTimed(state: ReelPhase, cfg: { warn: number; duration: number; every: number } | null, dt: number, jitter: Rng) {
   if (!cfg) return;
   state.t += dt;
   if (state.phase === 'idle') {
@@ -98,7 +123,7 @@ function stepTimed(state, cfg, dt, jitter) {
 }
 
 // Is there a place for the whole bar between these firework lanes, close enough to reach in time?
-export function canDodge(lanes, bar, size) {
+export function canDodge(lanes: number[], bar: number, size: number) {
   const need = size + FIREWORK.room;
   const edges = [0, ...[...lanes].sort((a, b) => a - b).flatMap((y) => [y - FIREWORK.half, y + FIREWORK.half]), 1];
   for (let i = 0; i < edges.length; i += 2) {
@@ -111,7 +136,7 @@ export function canDodge(lanes, bar, size) {
 }
 
 // The lanes of the next wave. Lanes that would leave no way out are drawn again, then dropped one by one.
-export function planRockets(s, p) {
+export function planRockets(s: ReelState, p: ReelParams): number[] {
   const size = p.barSize;
   let n = 1 + FIREWORK.moreAt.filter((t) => s.time >= t).length;
   for (; n > 0; n--) {
@@ -123,7 +148,7 @@ export function planRockets(s, p) {
   return [];
 }
 
-function stepRockets(s, p, dt) {
+function stepRockets(s: ReelState, p: ReelParams, dt: number) {
   s.rocketIn -= dt;
   if (s.rocketIn <= 0) {
     s.rockets = [...s.rockets, ...planRockets(s, p).map((y) => ({ y, from: s.rng() < 0.5 ? -1 : 1, age: 0, hit: false }))];
@@ -141,7 +166,7 @@ function stepRockets(s, p, dt) {
 }
 
 // Advances one step. Returns the same (mutated) state object; the scene owns it.
-export function stepReel(s, p, holding, dt) {
+export function stepReel(s: ReelState, p: ReelParams, holding: boolean, dt: number): ReelState {
   if (s.result) return s;
   s.time += dt;
   s.hitFlash = Math.max(0, s.hitFlash - dt);
@@ -158,7 +183,7 @@ export function stepReel(s, p, holding, dt) {
   const barFrozen = s.freeze.phase === 'on';
   const flipped = s.flip.phase === 'on';
   const chilled = s.chill.phase === 'on';
-  const power = chilled ? p.chill.power : 1; // a chilled bar answers more weakly
+  const power = chilled ? (p.chill as ReelRules['chill']).power : 1; // a chilled bar answers more weakly
   const pressing = flipped ? !holding : holding;
 
   // bar
@@ -243,7 +268,7 @@ export function stepReel(s, p, holding, dt) {
   s.inBar = s.fade > 0.5 && Math.abs(s.fish - s.bar) <= barNow(s, p) / 2 + 0.012;
   if (s.grace > 0) s.grace -= dt;
   else {
-    const floor = chilled && s.progress >= p.chill.floor ? p.chill.floor : 0;
+    const floor = chilled && s.progress >= (p.chill as ReelRules['chill']).floor ? (p.chill as ReelRules['chill']).floor : 0;
     s.progress = Math.max(floor, s.progress + (s.inBar ? p.fill : -p.drain) * dt);
   }
   if (s.progress >= 1) { s.progress = 1; s.result = 'caught'; }
@@ -253,7 +278,7 @@ export function stepReel(s, p, holding, dt) {
 
 // The Null Rod swap: the same reel carries on with a new fish. The bar stays where it is and time keeps running (so a
 // Gust cannot be restarted), progress falls to at most the swap limit, and a short calm lets the player find their feet.
-export function swapReel(s, stats, fish, overrides = {}) {
+export function swapReel(s: ReelState, stats: ReelStats, fish: ReelFish, overrides: ReelOverrides = {}): { p: ReelParams; s: ReelState } {
   const p = makeReelParams(fish, stats, overrides);
   const next = makeReelState(p, s.rng);
   return { p, s: { ...next, bar: s.bar, barV: s.barV, time: s.time, progress: Math.min(s.progress, MASTERY.swapStartProgress), grace: MASTERY.swapGrace } };

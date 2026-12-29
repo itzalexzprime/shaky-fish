@@ -1,4 +1,4 @@
-// Fish: names and what they are like. How this works: src/systems/lang.js
+// Fish: names and what they are like. How this works: src/systems/lang.ts
 export default {
   'Secret': 'Секретная',
   'Cod': 'Треска',

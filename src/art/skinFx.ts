@@ -1,12 +1,21 @@
+import type Phaser from 'phaser';
+import type { Skin } from '../data/achievements.ts';
+
+interface Bit { x: number; y: number; vx: number; vy: number; life: number; color: number; size: number; star?: boolean }
+
 // A little trail of particles at the rod tip for rod skins. Flat shapes, short lived.
 export class SkinFx {
-  constructor(scene) {
+  declare g: Phaser.GameObjects.Graphics;
+  declare bits: Bit[];
+  declare clock: number;
+
+  constructor(scene: Phaser.Scene) {
     this.g = scene.add.graphics().setDepth(7);
     this.bits = [];
     this.clock = 0;
   }
 
-  update(dt, tip, skin) {
+  update(dt: number, tip: { x: number; y: number }, skin: Skin | null | undefined) {
     const g = this.g;
     g.clear();
     if (!skin) { this.bits.length = 0; return; }

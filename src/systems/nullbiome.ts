@@ -1,14 +1,16 @@
 import { NULLB, nullValue, closingSoon as closingSoonAt } from '../../shared/null.ts';
 import { store } from './store.ts';
 import { bus } from './bus.ts';
+import type { EventRun, Save } from '../../shared/types.ts';
+import type { PublicRun } from './christmas.ts';
 
 // The NULL biome as this game last heard it from the server. It lives in the signed save, so it survives being offline
-// and cannot be hand-edited into an endless biome. Same trust model as the Christmas Event (christmas.js):
+// and cannot be hand-edited into an endless biome. Same trust model as the Christmas Event (christmas.ts):
 //   save.nullb = { runId, startTime, endTime, active, offset, seen }
 //     offset: this computer's clock minus the server clock    seen: the latest server time ever estimated
 // Time only comes from the server and never goes backwards, so turning the device clock back cannot extend anything.
 const SEEN_STEP_MS = 60000; // how often "seen" is written while the game runs
-let anchor = null; // { server, perf }: the last answer from the server in this session
+let anchor: { server: number; perf: number } | null = null; // { server, perf }: the last answer from the server in this session
 let lastKey = '';
 
 const perfNow = () => globalThis.performance?.now() ?? 0;
@@ -23,9 +25,9 @@ export function serverNow() {
 
 export const run = () => store.get().nullb;
 export const isOpen = () => { const x = run(); return !!x && x.active && serverNow() < x.endTime; };
-export const msLeft = () => (isOpen() ? run().endTime - serverNow() : 0);
+export const msLeft = () => (isOpen() ? (run() as EventRun).endTime - serverNow() : 0);
 export const closingSoon = () => closingSoonAt(run(), serverNow());
-export const inBiome = (state = store.get()) => state.location === NULLB.location && isOpen();
+export const inBiome = (state: Save = store.get()) => state.location === NULLB.location && isOpen();
 
 const keyOf = () => { const x = run(); return x ? `${x.runId}|${x.startTime}|${x.endTime}|${isOpen()}|${closingSoon()}` : ''; };
 function announce() {
@@ -47,7 +49,7 @@ export function settleNullFish() {
 }
 
 // Called after every successful poll. No "nullb" field means there is no biome.
-export function sync(pub, serverTime) {
+export function sync(pub: PublicRun | null | undefined, serverTime?: number) {
   if (!serverTime) return;
   const prev = run();
   if (!pub) {
@@ -76,7 +78,7 @@ export function tick() {
   announce();
 }
 
-export const countdown = (ms) => {
+export const countdown = (ms: number) => {
   const hours = Math.floor(ms / 3600000);
   const mins = Math.floor((ms % 3600000) / 60000);
   const secs = Math.floor((ms % 60000) / 1000);

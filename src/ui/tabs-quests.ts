@@ -7,10 +7,12 @@ import { claimQuest, questProgress } from '../systems/actions.ts';
 import { toast } from './overlays.ts';
 import { audio } from '../systems/audio.ts';
 import { npcPortrait } from './portraits.ts';
+import type { Reward, Save } from '../../shared/types.ts';
+import type { MenuCtx } from './menus-bridge.ts';
 
-const rewardText = (r) => [r.money ? `${fmt(r.money)} D` : null, ...Object.entries(r.bait ?? {}).map(([id, n]) => `${n} ${baitById[id].name}`), r.title ? `title "${titleName(r.title)}"` : null].filter(Boolean).join(' · ');
+const rewardText = (r: Reward) => [r.money ? `${fmt(r.money)} D` : null, ...Object.entries(r.bait ?? {}).map(([id, n]) => `${n} ${baitById[id].name}`), r.title ? `title "${titleName(r.title)}"` : null].filter(Boolean).join(' · ');
 
-export function questsTab(state, ctx) {
+export function questsTab(state: Save, ctx: MenuCtx) {
   const npc = npcs.find((n) => n.loc === (locationById(state.location).npcLoc ?? state.location)) ?? npcs[0];
   const mine = quests.filter((q) => q.npc === npc.id);
   const done = mine.filter((q) => state.quests[q.id]?.claimed).length;
@@ -24,7 +26,7 @@ export function questsTab(state, ctx) {
       const p = questProgress(q, state);
       const claimed = !!state.quests[q.id]?.claimed;
       const action = claimed ? h('span', { class: 'badge new' }, 'Done')
-        : p.done ? h('button', { class: 'btn small', onclick: () => { const r = claimQuest(q.id); if (r.ok) { audio.play('coin'); toast(`${r.lore ? `Lore unlocked: ${r.lore.title}` : 'Reward claimed'} · +${fmt(r.xpGain)} XP${r.leveledUp ? ` · Level ${r.level}` : ''}`); if (r.leveledUp) audio.play('level'); } else toast(r.reason); } }, 'Claim reward')
+        : p.done ? h('button', { class: 'btn small', onclick: () => { const r = claimQuest(q.id); if (r.ok) { audio.play('coin'); toast(`${r.lore ? `Lore unlocked: ${r.lore.title}` : 'Reward claimed'} · +${fmt(r.xpGain as number)} XP${r.leveledUp ? ` · Level ${r.level}` : ''}`); if (r.leveledUp) audio.play('level'); } else toast(r.reason); } }, 'Claim reward')
           : h('span', { class: 'badge' }, 'In progress');
       return h('div', { class: `quest ${claimed ? 'claimed' : p.done ? 'ready' : ''}` },
         h('div', { class: 'quest-head' }, h('strong', {}, q.name), action),

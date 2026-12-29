@@ -17,7 +17,7 @@ export class Boot extends Phaser.Scene {
         const canvas = await fishCanvas(f.id);
         if (!canvas) continue;
         icons[f.id] = canvas.toDataURL();
-        this.textures.addCanvas(`fish_${f.id}`, canvas).setFilter(Phaser.Textures.FilterMode.NEAREST);
+        this.textures.addCanvas(`fish_${f.id}`, canvas)!.setFilter(Phaser.Textures.FilterMode.NEAREST);
       }
     };
 

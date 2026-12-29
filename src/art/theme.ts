@@ -13,9 +13,9 @@ export const PAL = {
 export const TIER_COLORS = [0x9aa5a8, 0x8fbf6a, 0x4f9fd0, 0xa56fd0, 0xf2b84b, 0xe9806a, 0xf2e06a];
 export const TIER_CSS = TIER_COLORS.map((c) => `#${c.toString(16).padStart(6, '0')}`);
 
-export const css = (n) => `#${n.toString(16).padStart(6, '0')}`;
+export const css = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
-export function mix(a, b, t) {
+export function mix(a: number, b: number, t: number) {
   const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
   const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
   const r = Math.round(ar + (br - ar) * t);

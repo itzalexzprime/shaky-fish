@@ -1,3 +1,5 @@
+import type { Rng } from './types.ts';
+
 // The NULL biome. Every number about it lives here; the game and the Worker both read this file.
 // A rare place that opens by itself (the server rolls the dice) and is shared by every player.
 const MIN = 60000;
@@ -19,7 +21,7 @@ export const NULLB = {
 };
 
 // Rolls one die per whole minute in (from, to]. Returns the start time (a whole minute) of the first hit, or null.
-export function rollNullStart({ from, to, rng = Math.random, chance = NULLB.chancePerMinute }) {
+export function rollNullStart({ from, to, rng = Math.random, chance = NULLB.chancePerMinute }: { from: number; to: number; rng?: Rng; chance?: number }): number | null {
   const first = Math.floor(from / MIN) + 1;
   const last = Math.floor(to / MIN);
   const n = Math.min(last - first + 1, NULLB.maxCatchUpMinutes);
@@ -29,13 +31,13 @@ export function rollNullStart({ from, to, rng = Math.random, chance = NULLB.chan
 }
 
 // A length in whole minutes, 40 to 90.
-export const rollNullMinutes = (rng = Math.random) => NULLB.minMinutes + Math.floor(rng() * (NULLB.maxMinutes - NULLB.minMinutes + 1));
+export const rollNullMinutes = (rng: Rng = Math.random) => NULLB.minMinutes + Math.floor(rng() * (NULLB.maxMinutes - NULLB.minMinutes + 1));
 
 // Minutes asked for by the panel: a whole number inside the limit, or null.
-export const cleanNullMinutes = (m) => (Number.isInteger(m) && m >= 1 && m <= NULLB.maxAdminMinutes ? m : null);
+export const cleanNullMinutes = (m: unknown): number | null => (Number.isInteger(m) && (m as number) >= 1 && (m as number) <= NULLB.maxAdminMinutes ? m as number : null);
 
 // What a NULL fish pays in N$. The fish's own price already holds its mutations.
-export const nullValue = (item) => Math.max(1, Math.round((item?.price ?? 0) / NULLB.dPerN));
+export const nullValue = (item: { price?: number } | null | undefined) => Math.max(1, Math.round((item?.price ?? 0) / NULLB.dPerN));
 
 // In the last few minutes of a live run?
-export const closingSoon = (run, now) => !!run && run.active && now < run.endTime && run.endTime - now <= NULLB.warnMs;
+export const closingSoon = (run: { active: boolean; endTime: number } | null | undefined, now: number) => !!run && run.active && now < run.endTime && run.endTime - now <= NULLB.warnMs;

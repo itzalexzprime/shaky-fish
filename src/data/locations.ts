@@ -1,5 +1,11 @@
 // Each location has its own scenery, fish pool and tier weights (null = use the defaults).
-export const locations = [
+export interface Needs { level?: number; quests?: string[]; stairs?: boolean; elevator?: boolean; night?: boolean; event?: boolean; nullBiome?: boolean; submarine?: boolean; location?: string; area?: string; text?: string }
+export interface Place {
+  id: string; name: string; tagline: string; blurb: string; tierWeights: number[] | null; art: string; music: string; npcLoc?: string; requires?: Needs; far: { name: string; tierWeights: number[] | null };
+  water?: boolean; deep?: boolean; biome?: string; eventOnly?: boolean; climate?: { season: string; blockMinutes: number; cycle: string[] };
+  dark?: boolean; weightedFish?: boolean; snowflakes?: number;
+}
+export const locations: Place[] = [
   {
     id: 'shore', name: 'Shaky Shore', tagline: 'A friendly lake with a pier',
     blurb: 'Home water. Calm, green and full of the usual suspects. Storms and the changing seasons bring out the odd ones.',
@@ -108,4 +114,4 @@ export const locations = [
   },
 ];
 
-export const locationById = (id) => locations.find((l) => l.id === id) ?? locations[0];
+export const locationById = (id: string): Place => locations.find((l) => l.id === id) ?? locations[0];

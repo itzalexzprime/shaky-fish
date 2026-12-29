@@ -7,8 +7,9 @@ import { bus } from '../systems/bus.ts';
 import { getServerUrl } from '../online/config.ts';
 import { takeNote, createLink, linkState, cancelLink, joinAccount } from '../online/link.ts';
 import { LINK, parseLink, formatLinkCode } from '../../shared/link.ts';
+import type { Dict } from '../../shared/types.ts';
 
-const PROBLEMS = {
+const PROBLEMS: Dict<string> = {
   expired: 'That link has run out. Make a new one on the other device.',
   newer_game: 'The other device has a newer version of the game. Update this one (reload the page) and try again.',
   modified: 'That save was changed outside the game, so it cannot be moved.',
@@ -19,31 +20,31 @@ const PROBLEMS = {
   slow_down: 'Too many tries. Wait a minute.',
   arriving: 'Another device is connecting right now.',
 };
-const problem = (reason) => PROBLEMS[reason] ?? 'Could not reach the server. Check your internet and try again.';
+const problem = (reason: string | undefined) => PROBLEMS[reason as string] ?? 'Could not reach the server. Check your internet and try again.';
 
 let open = false; // one of these screens at a time
 
-export function modal(title) {
+export function modal(title: string) {
   open = true;
   const body = h('div', { class: 'link-body' });
   const veil = h('div', { class: 'veil' });
   const card = h('div', { class: 'modal catch-card link-card', role: 'dialog', 'aria-label': title }, h('h2', {}, title), body);
   bus.emit('menu', true);
-  document.getElementById('ui').append(veil, card);
+  (document.getElementById('ui') as HTMLElement).append(veil, card);
   const close = () => {
     open = false;
     card.classList.add('out'); veil.classList.add('out');
     setTimeout(() => { card.remove(); veil.remove(); bus.emit('menu', false); }, 170);
   };
-  const show = (...nodes) => body.replaceChildren(...nodes.filter(Boolean));
+  const show = (...nodes: (Node | string | null | undefined)[]) => body.replaceChildren(...nodes.filter(Boolean) as (Node | string)[]);
   return { show, close };
 }
 export const screenOpen = () => open;
 
-export const say = (text) => h('p', {}, text);
-export const button = (label, onclick, ghost = false) => h('button', { class: ghost ? 'btn ghost' : 'btn big', onclick }, label);
+export const say = (text: string) => h('p', {}, text);
+export const button = (label: string, onclick: () => unknown, ghost = false) => h('button', { class: ghost ? 'btn ghost' : 'btn big', onclick }, label);
 
-function linkFor(code) {
+function linkFor(code: string) {
   const url = new URL(location.origin + location.pathname);
   url.searchParams.set('link', formatLinkCode(code));
   if (import.meta.env.DEV) url.searchParams.set('server', getServerUrl()); // test copies each have their own server
@@ -54,7 +55,7 @@ function linkFor(code) {
 export function openSend() {
   if (open) return;
   const m = modal('Connect a device');
-  let code = null, expiresAt = 0, made = 0, polledAt = 0, busy = false, countdown = null;
+  let code: string | null = null, expiresAt = 0, made = 0, polledAt = 0, busy = false, countdown: HTMLParagraphElement | null = null;
   const stop = () => clearInterval(timer);
   const leave = () => {
     stop();
@@ -62,7 +63,7 @@ export function openSend() {
     m.close();
   };
 
-  function offer(message) {
+  function offer(message: string) {
     code = null;
     countdown = null;
     m.show(say(message), button('Show a new link', () => { made = 0; fresh(); }), button('Close', leave, true));
@@ -84,7 +85,7 @@ export function openSend() {
     code = res.code;
     expiresAt = Date.now() + res.expiresInMs;
     polledAt = Date.now();
-    const link = linkFor(code);
+    const link = linkFor(code as string);
     countdown = h('p', { class: 'link-time' });
     m.show(
       say('Open this on your other device, or paste it there under Profile.'),
@@ -106,7 +107,7 @@ export function openSend() {
     const state = await linkState(code);
     busy = false;
     if (state === 'done') return connected();
-    if (state === 'claimed') { setText(countdown, 'Your other device is connecting…'); return; }
+    if (state === 'claimed') { setText(countdown as HTMLParagraphElement, 'Your other device is connecting…'); return; }
     if (state === 'gone') {
       if (made < LINK.maxCodes) return fresh();
       return offer('The link ran out.');
@@ -122,14 +123,14 @@ export function openReceive(prefill = '') {
   if (open) return;
   const m = modal('Join your account');
 
-  function ask(message) {
+  function ask(message?: string) {
     const input = h('input', { type: 'text', class: 'text-input', placeholder: 'Paste the link here', 'aria-label': 'Link from your other device', value: prefill });
     const next = () => { const code = parseLink(input.value); if (code) confirm(code); else ask('That is not a game link.'); };
     input.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') next(); });
     m.show(message && say(message), say('On your other device open Profile, then "Connect a device", and copy the link.'), input, button('Continue', next), button('Close', m.close, true));
   }
 
-  function confirm(code) {
+  function confirm(code: string) {
     const s = store.get();
     m.show(
       say(`This device will use the account from your link. The game here now (level ${s.level}, ${s.stats.caught} fish caught) is set aside.`),
@@ -138,7 +139,7 @@ export function openReceive(prefill = '') {
       button('Keep this game', m.close, true));
   }
 
-  async function join(code) {
+  async function join(code: string) {
     m.show(say('Connecting…'));
     const res = await joinAccount(code);
     if (res.ok) return location.reload();
@@ -150,11 +151,11 @@ export function openReceive(prefill = '') {
   if (code) confirm(code); else ask();
 }
 
-const NOTES = { joined: 'Connected. This is your account now', synced: 'Updated from your other device' };
+const NOTES: Dict<string> = { joined: 'Connected. This is your account now', synced: 'Updated from your other device' };
 
 export function initLink() {
   const note = takeNote();
-  if (NOTES[note]) toast(NOTES[note]);
+  if (NOTES[note as string]) toast(NOTES[note as string]);
   const url = new URL(location.href);
   const code = parseLink(url.searchParams.get('link'));
   if (url.searchParams.has('link')) { // never leave the code in the address bar or history

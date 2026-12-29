@@ -1,5 +1,5 @@
-// Connecting another device to this account with a one-minute link. No screens here (see ui/link.js).
-// Both devices keep the game; online/cloud.js keeps them in step afterwards.
+// Connecting another device to this account with a one-minute link. No screens here (see ui/link.ts).
+// Both devices keep the game; online/cloud.ts keeps them in step afterwards.
 import { request } from './api.ts';
 import { ensureIdentity, importIdentity } from './identity.ts';
 import { isLinked, syncedRev, rememberSync, snapshot, markOfSave, sync } from './cloud.ts';
@@ -8,7 +8,7 @@ import { storageKey } from '../systems/storageKey.ts';
 
 const NOTE = storageKey('shakyfish.link.note'); // what to tell the player after the page reloads
 
-export const leaveNote = (note) => localStorage.setItem(NOTE, note);
+export const leaveNote = (note: string) => localStorage.setItem(NOTE, note);
 export const takeNote = () => { const n = localStorage.getItem(NOTE); localStorage.removeItem(NOTE); return n; };
 
 export async function createLink() {
@@ -26,22 +26,22 @@ export async function createLink() {
 }
 
 // 'waiting' | 'claimed' | 'done' | 'gone', or null when the server cannot be reached.
-async function ask(path, code) {
+async function ask(path: string, code: string): Promise<'waiting' | 'claimed' | 'done' | 'gone' | null> {
   await ensureIdentity();
   const res = await request('POST', path, { body: { code } });
   return res.ok ? res.data.state : null;
 }
-export const linkState = (code) => ask('/api/link/status', code);
-export const cancelLink = (code) => ask('/api/link/cancel', code);
+export const linkState = (code: string) => ask('/api/link/status', code);
+export const cancelLink = (code: string) => ask('/api/link/cancel', code);
 
 // Joins the account behind a code: its key and its game are stored here. What was here is kept aside.
-export async function joinAccount(code) {
+export async function joinAccount(code: string) {
   const res = await request('POST', '/api/link/claim', { body: { code }, auth: false });
   if (!res.ok) return { ok: false, reason: res.status === 404 ? 'expired' : res.data?.error ?? 'network' };
   const { bundle } = res.data;
   const problem = incomingProblem(bundle);
   if (problem) return { ok: false, reason: problem };
-  const undo = [];
+  const undo: (() => void)[] = [];
   try {
     const mark = markOfSave(bundle.save);
     undo.push(store.importSave(bundle, { keep: true }));

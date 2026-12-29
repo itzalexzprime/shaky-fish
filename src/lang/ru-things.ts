@@ -1,4 +1,4 @@
-// Rods, baits, places, relics, junk, events. How this works: src/systems/lang.js
+// Rods, baits, places, relics, junk, events. How this works: src/systems/lang.ts
 export default {
   'Worm': 'Червяк',
   'Wiggly. Bites come sooner.': 'Извивается. Клюёт быстрее.',

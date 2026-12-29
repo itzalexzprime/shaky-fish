@@ -1,6 +1,8 @@
 // oneIn = "1 in N" for the first slot. order = position in the fish name (low = first).
 // onlyTiers limits a mutation to some fish tiers.
-export const mutations = [
+import type { Mutation } from '../../shared/types.ts';
+
+export const mutations: Mutation[] = [
   { id: 'golden', name: 'Golden', kind: 'good', mult: 8, oneIn: 50, order: 1 },
   { id: 'greedy', name: 'Greedy', kind: 'good', mult: 5, oneIn: 30, order: 2 },
   { id: 'shaky', name: 'Shaky', kind: 'good', mult: 6, oneIn: 40, order: 3 },

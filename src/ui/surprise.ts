@@ -1,4 +1,5 @@
 import { h, fmt } from './dom.ts';
+import type { Child } from './dom.ts';
 import { icons } from '../art/icons.ts';
 import { funPic, itemPic } from '../art/sheets.ts';
 import { icon } from './svg.ts';
@@ -11,27 +12,30 @@ import { relicById } from '../data/relics.ts';
 import { enchantById } from '../data/enchants.ts';
 import { rodById } from '../data/rods.ts';
 import '../fun.css';
+import type { Fish } from '../../shared/types.ts';
+import type { openChests } from '../systems/chests.ts';
+import type { CatchShown } from './overlays.ts';
 
 // The screens for the small events after a catch. Each returns a promise that resolves when the player is done with it.
-const root = () => document.getElementById('ui');
+const root = () => (document.getElementById('ui') as HTMLElement);
 const GUARD_MS = 450; // the card opens where the last button was, so a double tap must not choose anything
 
-function openCard(label, info, foot) {
+function openCard(label: string, info: Child | Child[], foot: Child | Child[]) {
   const card = h('div', { class: 'modal catch-card fun-card stack', role: 'dialog', 'aria-label': label }, h('div', { class: 'card-info' }, info), h('div', { class: 'card-foot' }, foot));
   const veil = h('div', { class: 'veil' });
   bus.emit('menu', true);
   root().append(veil, card);
   return {
     card,
-    close: () => new Promise((resolve) => {
+    close: () => new Promise<void>((resolve) => {
       card.classList.add('out'); veil.classList.add('out');
       setTimeout(() => { card.remove(); veil.remove(); bus.emit('menu', false); resolve(); }, 170);
     }),
   };
 }
 
-export function showDouble(main) {
-  return new Promise((resolve) => {
+export function showDouble(main: CatchShown) {
+  return new Promise<void>((resolve) => {
     const { f, item } = main;
     const line = h('p', { role: 'status' }, 'One buoy hides a second helping. The other lets your fish go');
     const buoys = ['buoy1', 'buoy2'].map((id, i) => h('button', { class: 'buoy', disabled: true, 'aria-label': i ? 'Yellow buoy' : 'Red buoy', onclick: () => choose(i) }, funPic(id, 4)));
@@ -43,7 +47,7 @@ export function showDouble(main) {
     const finish = () => box.close().then(resolve);
     setTimeout(() => { [...buoys, keep].forEach((b) => { b.disabled = false; }); keep.focus(); }, GUARD_MS);
 
-    function choose(i) {
+    function choose(i: number) {
       [...buoys, keep].forEach((b) => { b.disabled = true; });
       buoys[i].classList.add('picked', 'up'); buoys[1 - i].classList.add('other');
       const win = Math.random() < 0.5;
@@ -58,24 +62,24 @@ export function showDouble(main) {
           line.replaceChildren(h('strong', {}, 'Empty. Your fish waves goodbye'));
         }
         keep.replaceWith(h('button', { class: 'btn big', onclick: finish }, 'Keep fishing'));
-        box.card.querySelector('.btn.big').focus();
+        box.card.querySelector<HTMLElement>('.btn.big')!.focus();
       }, 700);
     }
   });
 }
 
 export function showFrenzy() {
-  return new Promise((resolve) => {
+  return new Promise<void>((resolve) => {
     audio.play('gift');
-    const go = h('button', { class: 'btn big', disabled: true, onclick: () => box.close().then(resolve) }, 'Cast!');
+    const go: HTMLButtonElement = h('button', { class: 'btn big', disabled: true, onclick: () => box.close().then(resolve) }, 'Cast!');
     const box = openCard('Feeding frenzy', [h('h2', {}, 'Feeding frenzy'), h('div', {}, funPic('frenzy', 5)), h('p', {}, `Your next ${SURPRISE.frenzyCasts} casts bite at once and skip the shake`)], [go]);
     setTimeout(() => { go.disabled = false; go.focus(); }, GUARD_MS);
   });
 }
 
 // The gull hops around the screen with the fish in its beak. Three taps and it lets go.
-export function showGull(main, { toast }) {
-  return new Promise((resolve) => {
+export function showGull(main: CatchShown, { toast }: { toast: (msg: string) => void }) {
+  return new Promise<boolean>((resolve) => {
     const { f, item } = main;
     let hits = 0, left = SURPRISE.gullSeconds * 1000, lastHit = 0, sinceHop = 0, x = 0, over = false;
     const hearts = Array.from({ length: SURPRISE.gullTaps }, () => h('i', {}));
@@ -87,7 +91,7 @@ export function showGull(main, { toast }) {
     root().append(layer);
     audio.play('miss');
 
-    const place = (nx, ny) => { gull.classList.toggle('left', nx < x); x = nx; gull.style.transform = `translate(${Math.round(nx)}px, ${Math.round(ny)}px)`; };
+    const place = (nx: number, ny: number) => { gull.classList.toggle('left', nx < x); x = nx; gull.style.transform = `translate(${Math.round(nx)}px, ${Math.round(ny)}px)`; };
     const hop = () => {
       sinceHop = 0;
       const w = layer.clientWidth - gull.offsetWidth, top = 84, hgt = Math.max(top + 20, layer.clientHeight - gull.offsetHeight - 12);
@@ -99,7 +103,7 @@ export function showGull(main, { toast }) {
     place(0, 110);
     requestAnimationFrame(hop);
 
-    const end = (saved) => {
+    const end = (saved: boolean) => {
       if (over) return;
       over = true;
       clearInterval(timer);
@@ -142,13 +146,13 @@ export function showGull(main, { toast }) {
   });
 }
 
-export function showChest(got) {
-  return new Promise((resolve) => {
+export function showChest(got: NonNullable<ReturnType<typeof openChests>>) {
+  return new Promise<void>((resolve) => {
     audio.play('gift');
-    const thing = (pic, text) => h('div', { class: 'chest-item' }, pic, h('span', {}, text));
-    const lv = got.levels.at(-1);
+    const thing = (pic: Child, text: string) => h('div', { class: 'chest-item' }, pic, h('span', {}, text));
+    const lv = got.levels.at(-1)!;
     const kind = lv >= 500 ? 'goldchest' : lv >= 100 ? 'silverchest' : 'woodchest';
-    const ok = h('button', { class: 'btn big', disabled: true, onclick: () => box.close().then(resolve) }, 'Take it all');
+    const ok: HTMLButtonElement = h('button', { class: 'btn big', disabled: true, onclick: () => box.close().then(resolve) }, 'Take it all');
     const box = openCard('Level chest', [h('h2', {}, `Level ${lv} chest`), h('div', {}, itemPic(kind, innerHeight < 420 ? 3 : 5)),
       h('div', { class: 'chest-items' },
         thing(icon('coin', 32), `${fmt(got.money)} D`),

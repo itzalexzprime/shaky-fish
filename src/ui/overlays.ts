@@ -18,11 +18,20 @@ import { inviteLink } from '../online/referral.ts';
 import { hasName } from '../online/identity.ts';
 import { copyText } from './tabs-invite.ts';
 import { buffText } from '../data/mastery.ts';
+import type { Child } from './dom.ts';
+import type { BagFish, Buff, Counts, Fish, Rod, Size } from '../../shared/types.ts';
+import type { DailyReward } from '../data/daily.ts';
+// What the catch card needs to know about one catch.
+export interface CatchShown {
+  f: Fish; item: BagFish; xpGain: number; firstCatch?: boolean; newBest?: boolean; drops?: Counts; achievements?: { name: string }[]; unlockedRods?: { name: string }[];
+  globalLeft?: { left: number } | null; leveledUp?: boolean; level?: number; mastery?: { streak: number } | null;
+}
+export interface JunkShown { kind: string; item: { id: string; name: string; desc: string; price?: number }; money?: number; bait?: Counts; achievements?: { name: string }[] }
 
-const root = () => document.getElementById('ui');
+const root = () => (document.getElementById('ui') as HTMLElement);
 
 // A short message. While a card is open it waits, so it never lies over what the card says; now: it is about the card itself.
-export function toast(msg, { now = false } = {}) {
+export function toast(msg: Child, { now = false }: { now?: boolean } = {}): void {
   if (!now && document.querySelector('.catch-card, .mastery-card')) { setTimeout(() => toast(msg), 400); return; }
   document.querySelectorAll('.toast').forEach((t) => t.remove()); // one at a time: two would lie on top of each other
   const el = h('div', { class: `toast paper ${now ? 'now' : ''}`, role: 'status' }, msg);
@@ -31,22 +40,22 @@ export function toast(msg, { now = false } = {}) {
   setTimeout(() => el.remove(), 2700);
 }
 
-export const sizeLabel = (size) => (size === 'colossal' ? 'Colossal' : size === 'giant' ? 'Giant' : size === 'tiny' ? 'Tiny' : null);
+export const sizeLabel = (size: Size | null | undefined) => (size === 'colossal' ? 'Colossal' : size === 'giant' ? 'Giant' : size === 'tiny' ? 'Tiny' : null);
 
-export function sizeTag(size) {
+export function sizeTag(size: Size | null | undefined) {
   const label = sizeLabel(size);
   return label ? h('span', { class: `tag size ${size}` }, `${label} ${size === 'colossal' ? 'x3' : size === 'giant' ? 'x1.5' : 'x0.8'}`) : null;
 }
 
-export function mutationTags(ids) {
+export function mutationTags(ids: string[]) {
   return ids.map((id) => {
     const m = mutations.find((x) => x.id === id);
     if (!m) return null;
-    return h('span', { class: `tag ${m.kind}` }, `${m.name} ${m.mult ? `x${m.mult}` : `÷${m.div.toLocaleString('en-US')}`}`);
+    return h('span', { class: `tag ${m.kind}` }, `${m.name} ${m.mult ? `x${m.mult}` : `÷${m.div!.toLocaleString('en-US')}`}`);
   });
 }
 
-function catchRow(entry) {
+function catchRow(entry: CatchShown) {
   const { f, item } = entry;
   return h('div', { class: `catch-row tier-${f.tier}` },
     h('img', { src: icons[f.id], alt: '', width: 100, height: 64 }),
@@ -58,7 +67,7 @@ function catchRow(entry) {
 }
 
 // Flat rays behind the fish: a drawn moment, not a glow.
-function rays(color) {
+function rays(color: string) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '-100 -100 200 200');
@@ -75,7 +84,7 @@ function rays(color) {
   return svg;
 }
 
-function confetti(colors, count) {
+function confetti(colors: string[], count: number) {
   const wrap = h('div', { class: 'confetti' });
   for (let i = 0; i < count; i++) {
     const a = Math.random() * Math.PI * 2;
@@ -92,10 +101,10 @@ function confetti(colors, count) {
 }
 
 // Shows the catch card. Resolves when the player closes it.
-export function showCatch(main, bonuses = []) {
-  return new Promise((resolve) => {
+export function showCatch(main: CatchShown, bonuses: CatchShown[] = []) {
+  return new Promise<void>((resolve) => {
     const ui = root();
-    const notes = [];
+    const notes: HTMLElement[] = [];
     if (main.firstCatch) notes.push(h('span', { class: 'badge new' }, 'New in your book'));
     if (main.newBest) notes.push(h('span', { class: 'badge new' }, 'New best weight'));
     for (const [id, n] of Object.entries(main.drops ?? {})) notes.push(h('span', { class: 'badge new' }, `+${n} ${materialList.find((m) => m.id === id)?.name ?? id}`));
@@ -126,7 +135,7 @@ export function showCatch(main, bonuses = []) {
       h('p', { class: 'price big' }, `Worth ${fmt(main.item.price)} D`),
       main.globalLeft ? h('p', { class: 'xp-line' }, `${fmt(main.globalLeft.left)} left in the whole world`) : null,
       h('p', { class: 'xp-line' }, `+${fmt(main.xpGain)} XP`, main.leveledUp ? `  ·  Level ${main.level}` : ''),
-      main.mastery?.streak >= 2 ? h('p', { class: 'xp-line' }, `Streak ${main.mastery.streak}`) : null,
+      (main.mastery?.streak as number) >= 2 ? h('p', { class: 'xp-line' }, `Streak ${main.mastery!.streak}`) : null,
       h('div', { class: 'row center gap' }, notes),
       h('p', { class: 'sub muted' }, main.f.desc),
       ...bonuses.map((b) => h('div', { class: 'bonus' }, h('p', { class: 'muted center' }, 'Your rod found a bonus fish'), catchRow(b)))),
@@ -139,10 +148,10 @@ export function showCatch(main, bonuses = []) {
 }
 
 // ---------------- junk and treasure ----------------
-const baitLine = (bait) => Object.entries(bait ?? {}).filter(([, n]) => n > 0).map(([id, n]) => `+${n} ${baitById[id]?.name ?? id}`).join(', ');
+const baitLine = (bait?: Counts) => Object.entries(bait ?? {}).filter(([, n]) => n > 0).map(([id, n]) => `+${n} ${baitById[id]?.name ?? id}`).join(', ');
 
-export function showJunk(result) {
-  return new Promise((resolve) => {
+export function showJunk(result: JunkShown) {
+  return new Promise<void>((resolve) => {
     const treasureFound = result.kind === 'treasure';
     bus.emit('menu', true);
     const dismiss = () => { card.classList.add('out'); veil.classList.add('out'); document.querySelector('.confetti')?.remove(); setTimeout(() => { card.remove(); veil.remove(); bus.emit('menu', false); resolve(); }, 170); };
@@ -154,8 +163,8 @@ export function showJunk(result) {
       h('h3', {}, result.item.name),
       h('p', { class: 'sub muted' }, result.item.desc),
       treasureFound
-        ? h('p', { class: 'price big' }, `+${fmt(result.money)} D`)
-        : h('p', { class: 'price big' }, `Worth ${fmt(result.item.price)} D`),
+        ? h('p', { class: 'price big' }, `+${fmt(result.money as number)} D`)
+        : h('p', { class: 'price big' }, `Worth ${fmt(result.item.price as number)} D`),
       treasureFound && baitLine(result.bait) ? h('p', { class: 'xp-line' }, baitLine(result.bait)) : null,
       h('div', { class: 'row center gap' }, (result.achievements ?? []).map((a) => h('span', { class: 'badge new' }, `Achievement: ${a.name}`))),
       !treasureFound ? h('p', { class: 'sub muted' }, 'Sell it from your bag.') : null),
@@ -171,9 +180,9 @@ export function showJunk(result) {
 export function showDaily() {
   const status = dailyStatus();
   if (!status.available) return Promise.resolve(false);
-  return new Promise((resolve) => {
+  return new Promise<boolean>((resolve) => {
     audio.play('gift');
-    const rewardText = (r) => [`${fmt(r.money)} D`, baitLine(r.bait), r.mutation ? 'a mutation surprise' : null].filter(Boolean).join(' · ');
+    const rewardText = (r: DailyReward) => [`${fmt(r.money)} D`, baitLine(r.bait), r.mutation ? 'a mutation surprise' : null].filter(Boolean).join(' · ');
     const pips = h('div', { class: 'daily-pips' }, dailyRewards.map((r) => h('div', { class: `pip ${r.day < status.day ? 'past' : r.day === status.day ? 'today' : ''}` }, h('b', {}, r.day), h('span', {}, r.day === 7 ? 'big' : ''))));
     const body = h('div', { class: 'daily-body' },
       h('p', { class: 'muted center' }, `Day ${status.day} of your streak`),
@@ -192,7 +201,7 @@ export function showDaily() {
       body.replaceChildren(...[
         h('p', { class: 'price big' }, `+${rewardText(res.reward)}`),
         res.surprise ? h('div', { class: `catch-row tier-${fishById[res.surprise.fishId].tier}` }, h('img', { src: icons[res.surprise.fishId], alt: '', width: 100, height: 64 }), h('div', { class: 'catch-info' }, h('strong', {}, displayName(fishById[res.surprise.fishId], res.surprise.mutations)), h('span', { class: 'tags' }, mutationTags(res.surprise.mutations))), h('div', { class: 'price' }, `${fmt(res.surprise.price)} D`)) : null,
-        res.surprise ? h('p', { class: 'muted center' }, 'A mutation surprise was added to your bag.') : null].filter(Boolean)); // null placeholders would be shown as the word "null"
+        res.surprise ? h('p', { class: 'muted center' }, 'A mutation surprise was added to your bag.') : null].filter(Boolean) as HTMLElement[]); // null placeholders would be shown as the word "null"
       setText(claimBtn, 'Nice');
       claimBtn.onclick = close;
     }
@@ -202,8 +211,8 @@ export function showDaily() {
 }
 
 // The one big moment of Mastery: the last quest is done, the rod turns gold and shows what it rolled. Resolves when closed.
-export function showMasteryDone(rod, buff) {
-  return new Promise((resolve) => {
+export function showMasteryDone(rod: Rod, buff: Buff) {
+  return new Promise<void>((resolve) => {
     const ui = root();
     const dismiss = () => {
       card.classList.add('out'); veil.classList.add('out');

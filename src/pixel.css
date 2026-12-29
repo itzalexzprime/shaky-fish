@@ -180,3 +180,4 @@ h3.section { font: 16px/22px var(--head); }
 @media (max-width: 700px) { .conditions .seg:first-child { display: none; } .conditions .seg:nth-child(2) { box-shadow: none; } }
 @media (max-width: 600px) { .settings-btn > span:last-child { display: none; } .plate:not(.settings-btn) { min-width: 160px; } .nav-btn { width: 74px !important; } .cast { width: 140px !important; font-size: 20px !important; } }
 .plate:not(.settings-btn) { width: auto; min-width: 190px; } .plate-row { white-space: nowrap; } .float-gain { left: calc(100% + 18px) !important; right: auto !important; top: 0 !important; }
+@media (max-height: 520px) { .ticker { top: calc(84px + var(--safe-t)); left: auto; right: calc(12px + var(--safe-r)); translate: 0; max-width: 46vw; padding: 6px 12px; } }

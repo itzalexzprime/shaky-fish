@@ -3,6 +3,7 @@ import { bus } from '../systems/bus.ts';
 import { DEFAULTS } from '../../shared/config.ts';
 import { isGiftable } from '../../shared/friends.ts';
 import * as net from './net.ts';
+import type { BagFish, Fish, Rod } from '../../shared/types.ts';
 
 // What the server has recorded about my invites and my linked friend, cached in the save (save.friendship) so the rod shop and the invite quest
 // can read it offline. The server decides everything; this file only asks and shows.
@@ -21,7 +22,7 @@ export async function refresh(force = false) {
   return store.get().friendship;
 }
 
-export async function chooseFriend(code) {
+export async function chooseFriend(code: string | null) {
   const r = await net.authed('POST', '/api/friendship/choose', { body: { code } });
   if (r.ok) await refresh(true);
   return r;
@@ -29,7 +30,7 @@ export async function chooseFriend(code) {
 
 // Power of Friendship: sometimes a COPY of the catch goes to the linked friend (the player keeps theirs). The chance is rolled here, but the
 // server checks the fish, the link, the levels and every daily limit, so a changed game cannot send more than the rules allow.
-export async function maybeSendCopy(item, fish, rod) {
+export async function maybeSendCopy(item: BagFish, fish: Fish, rod: Rod) {
   if (!rod.effects?.friendship || !store.get().friendship?.friend) return;
   if (!isGiftable(fish) || Math.random() >= DEFAULTS.friendGiftChance || !net.canAct()) return;
   const r = await net.authed('POST', '/api/friend-gift', { body: { catch: { fishId: item.fishId, kg: item.kg, size: item.size ?? null, mutations: [...item.mutations], rod: rod.id } } });

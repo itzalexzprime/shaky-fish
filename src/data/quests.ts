@@ -1,7 +1,12 @@
 // One fisherman per place, each with four quests. Finishing a quest unlocks a lore page.
 //   type: catch (n fish, optionally in one place) | catchFish (a species) | sell (total D) | level
 //   reward: { money, bait: {id: count}, title }
-export const npcs = [
+import type { Dict, Reward } from '../../shared/types.ts';
+
+export interface Npc { id: string; name: string; loc: string; color: string; hat: string; greeting: string }
+export interface Quest { id: string; npc: string; name: string; text: string; type: string; n?: number; loc?: string; fishId?: string; reward: Reward & { rod?: string }; lore?: string }
+export interface Lore { id: string; title: string; text: string }
+export const npcs: Npc[] = [
   { id: 'barnaby', name: 'Old Barnaby', loc: 'shore', color: '#c8553d', hat: '#6b4a36',
     greeting: 'Sit down, sit down. The fish will wait. They always do.' },
   { id: 'greta', name: 'Greta Icefoot', loc: 'frost', color: '#4f9fd0', hat: '#2e5f7e',
@@ -16,7 +21,7 @@ export const npcs = [
     greeting: 'Quick, quick. The gods are watching and they hate waiting almost as much as I do.' },
 ];
 
-export const quests = [
+export const quests: Quest[] = [
   { id: 'b1', npc: 'barnaby', name: 'First tugs', text: 'Catch 10 fish anywhere.', type: 'catch', n: 10, reward: { money: 200, bait: { worm: 3 } }, lore: 'lore1' },
   { id: 'b2', npc: 'barnaby', name: 'A proper cod', text: 'Catch a Cod.', type: 'catchFish', fishId: 'cod', reward: { money: 400, title: 'Cod Wrangler' }, lore: 'lore2' },
   { id: 'b3', npc: 'barnaby', name: 'Market day', text: 'Sell fish for 3,000 D in total.', type: 'sell', n: 3000, reward: { money: 600, bait: { shiny: 2 } }, lore: 'lore3' },
@@ -52,7 +57,7 @@ quests.push(
   { id: 's3', npc: 'brine', name: 'Paying for paint', text: 'Sell fish for 400,000,000 D in total. Brine will hand over the submarine.', type: 'sell', n: 400000000, reward: { money: 500000000, title: 'Submariner' }, lore: 'lore21' },
 );
 // The story: a Sea Titan sleeps under the ocean. Its heartbeat is why everything is shaky.
-export const lore = [
+export const lore: Lore[] = [
   { id: 'lore1', title: 'The shake', text: 'Every fisher on Shaky Shore knows the shake. The water trembles and nobody can say why. Old Barnaby says it has always been like that, only stronger lately.' },
   { id: 'lore2', title: 'Barnaby\'s first cod', text: 'Barnaby caught his first cod the day the pier first shook. He swears the cod looked frightened. Not of him. Of something far below.' },
   { id: 'lore3', title: 'Prices go up', text: 'Rare fish are surfacing more often and nobody can explain it. The market pays well. Barnaby does not like the reason.' },
@@ -82,5 +87,5 @@ lore.push(
   { id: 'lore21', title: 'Down we go', text: 'The submarine is small, loud and very yellow. Brine says it was built to find where the Sea Titan’s heartbeat comes from.' },
 );
 
-export const questById = Object.fromEntries(quests.map((q) => [q.id, q]));
-export const loreById = Object.fromEntries(lore.map((l) => [l.id, l]));
+export const questById: Dict<Quest> = Object.fromEntries(quests.map((q) => [q.id, q]));
+export const loreById: Dict<Lore> = Object.fromEntries(lore.map((l) => [l.id, l]));

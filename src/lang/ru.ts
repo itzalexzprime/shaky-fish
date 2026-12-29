@@ -5,4 +5,4 @@ import titles from './ru-titles.ts';
 import screens from './ru-screens.ts';
 import more from './ru-more.ts';
 
-export const ru = { ...more, ...screens, ...titles, ...quests, ...things, ...fish };
+export const ru: Record<string, string> = { ...more, ...screens, ...titles, ...quests, ...things, ...fish };

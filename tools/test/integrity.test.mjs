@@ -16,7 +16,7 @@ const { checkState, signText } = await import('../../src/systems/integrity.ts');
 const { store, SAVE_VERSION } = await import('../../src/systems/store.ts');
 let n = 0;
 // loads a fresh copy of the store module from whatever is in localStorage right now (like a page reload)
-const reload = async () => (await import(`../../src/systems/store.js?load=${++n}`)).store;
+const reload = async () => (await import(`../../src/systems/store.ts?load=${++n}`)).store;
 const KEY = 'shakyfish.save.v1';
 
 function play(catches, seedRng = Math.random) {

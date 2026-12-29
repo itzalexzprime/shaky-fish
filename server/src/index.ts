@@ -11,6 +11,9 @@ import { spotById } from '../../shared/world.ts';
 import { XMAS } from '../../shared/christmas.ts';
 import { NULLB } from '../../shared/null.ts';
 import { HttpError, json, corsFor, withHeaders, readBody, keyFromRequest, Buckets, isId, isToken, isInt, safeEqual } from './util.ts';
+import type { Env } from './util.ts';
+import type { BossPublic } from './world-do.ts';
+import type { BannerKind } from './banner-store.ts';
 
 export { WorldDO } from './world-do.ts';
 export { TournamentDO } from './tournament-do.ts';
@@ -19,15 +22,29 @@ export { PlayersDO } from './players-do.ts';
 // One Worker in front of three Durable Objects. It checks who is calling, validates every request,
 // slows down careless clients and forwards the work. Every route is listed in ROUTES below.
 
+type Body = Record<string, unknown>;
+type Key = Awaited<ReturnType<typeof keyFromRequest>>;
+type Player = { id: string; name: string };
+type Failed = { error?: string } | null | undefined;
+type Args = { env: Env; ctx: ExecutionContext; request: Request; url: URL; body: Body; key: Key | null; player: Player | null; ip: string | null };
+// `auth` says which of key, player and ip handle() fills in before a route runs.
+type Run<Extra> = (args: Args & Extra) => Promise<Response>;
+type Route = { method: 'GET' | 'POST'; path: string; maxBody?: number } & (
+  | { auth: 'none' | 'dev'; run: Run<object> }
+  | { auth: 'key'; run: Run<{ key: Key }> }
+  | { auth: 'player'; run: Run<{ player: Player }> }
+  | { auth: 'admin'; run: Run<{ ip: string }> }
+);
+
 const buckets = new Buckets();
 const nameCache = new Map(); // publicId -> { name, until }, so most requests skip a Durable Object call
 
-const world = (env) => env.WORLD.getByName('main');
-const cfg = (env) => readConfig(env);
-const players = (env) => env.PLAYERS.getByName('main');
-const tournament = (env) => env.TOURNAMENT.getByName('main');
+const world = (env: Env) => env.WORLD.getByName('main');
+const cfg = (env: Env) => readConfig(env);
+const players = (env: Env) => env.PLAYERS.getByName('main');
+const tournament = (env: Env) => env.TOURNAMENT.getByName('main');
 
-async function playerFrom(request, env) {
+async function playerFrom(request: Request, env: Env): Promise<Player> {
   const { id } = await keyFromRequest(request);
   const hit = nameCache.get(id);
   if (hit && hit.until > Date.now()) return { id, name: hit.name };
@@ -38,14 +55,14 @@ async function playerFrom(request, env) {
 }
 
 // Flagged players (they failed fair-play checks). Cached in the Worker for a short while so most requests never ask the Durable Object.
-let flaggedCache = { until: 0, ids: [] };
-const flaggedIds = async (env) => {
+let flaggedCache: { until: number; ids: string[] } = { until: 0, ids: [] };
+const flaggedIds = async (env: Env) => {
   if (flaggedCache.until > Date.now()) return flaggedCache.ids;
   flaggedCache = { until: Date.now() + 30000, ids: await players(env).flaggedIds() };
   return flaggedCache.ids;
 };
-const isFlagged = async (env, id) => (await flaggedIds(env)).includes(id);
-async function setFlag(env, id, reason) {
+const isFlagged = async (env: Env, id: string) => (await flaggedIds(env)).includes(id);
+async function setFlag(env: Env, id: string, reason: string) {
   const res = await players(env).flag(id, reason);
   if (!res.error) { await tournament(env).setHidden(id, true); flaggedCache.until = 0; }
   return res;
@@ -53,8 +70,8 @@ async function setFlag(env, id, reason) {
 
 // ---- admin access: the ADMIN_KEY secret (npx wrangler secret put ADMIN_KEY), compared in constant time ----
 // The key must be at least 8 characters (longer is safer). Failed tries are slowed down: 5 wrong keys from one address lock it out for 15 minutes, and every failure draws on a shared allowance.
-const adminFails = new Map(); // ip -> { n, until }
-async function adminAuth(request, env) {
+const adminFails = new Map<string, { n: number; until: number }>(); // ip -> { n, until }
+async function adminAuth(request: Request, env: Env) {
   const ip = request.headers.get('cf-connecting-ip') ?? 'local';
   const known = adminFails.get(ip);
   if (known && known.until > Date.now()) throw new HttpError(429, 'locked_out', { retryAfter: Math.ceil((known.until - Date.now()) / 1000) });
@@ -69,24 +86,24 @@ async function adminAuth(request, env) {
   if (wait) throw new HttpError(429, 'slow_down', { retryAfter: wait });
   throw new HttpError(403, 'forbidden');
 }
-const done = (res, status = 400) => {
-  if (res?.error) { const { error, ...extra } = res; throw new HttpError(status, error, extra); }
+const done = (res: unknown, status = 400) => {
+  if ((res as Failed)?.error) { const { error, ...extra } = res as Failed & { error: string }; throw new HttpError(status, error, extra); }
   return json(res);
 };
-const codeOf = (body) => { const id = parseCode(String(body.code ?? '')); if (!id) throw new HttpError(400, 'bad_code'); return id; };
-const tradeId = (body) => { if (!isInt(body.id, 1, 1e12)) throw new HttpError(400, 'bad_trade'); return body.id; };
+const codeOf = (body: Body) => { const id = parseCode(String(body.code ?? '')); if (!id) throw new HttpError(400, 'bad_code'); return id; };
+const tradeId = (body: Body) => { if (!isInt(body.id, 1, 1e12)) throw new HttpError(400, 'bad_trade'); return body.id; };
 
-function limit(name, burst, perSecond) {
+function limit(name: string, burst: number, perSecond: number) {
   const wait = buckets.take(name, burst, perSecond);
   if (wait) throw new HttpError(429, 'slow_down', { retryAfter: wait });
 }
 
 // Public world state is the same for everyone, so it can be cached for a few seconds at the edge.
 // That keeps most polling away from the Durable Object (free-plan limits count its requests).
-async function cachedPublic(request, env, ctx, produce) {
+async function cachedPublic(request: Request, env: Env, ctx: ExecutionContext, produce: () => Promise<unknown>) {
   const seconds = Number(env.STATE_CACHE_SECONDS ?? 3);
   if (!(seconds > 0) || typeof caches === 'undefined') return json(await produce());
-  const cache = caches.default;
+  const cache = (caches as unknown as { default: Cache }).default;
   const u = new URL(request.url);
   const key = new Request(u.origin + u.pathname); // no query string: these routes take none, and ?x=1, ?x=2 would each skip the cache
   const hit = await cache.match(key);
@@ -97,30 +114,30 @@ async function cachedPublic(request, env, ctx, produce) {
 }
 
 // The leaderboard shows each player's title and name color, taken from their public profile.
-async function styledBoard(env) {
+async function styledBoard(env: Env) {
   const board = await tournament(env).board();
   const rows = [...board.top, ...(board.lastWeek?.top ?? [])];
-  const styles = rows.length ? await players(env).styles([...new Set(rows.map((r) => r.player))]) : {};
-  const dress = ({ player, ...row }) => ({ ...row, ...styles[player] });
+  const styles = rows.length ? await players(env).styles([...new Set(rows.map((r) => r.player))]) : {} as Record<string, object>;
+  const dress = <R extends { player: string }>({ player, ...row }: R) => ({ ...row, ...styles[player] });
   return { ...board, top: board.top.map(dress), lastWeek: board.lastWeek ? { ...board.lastWeek, top: board.lastWeek.top.map(dress) } : null };
 }
 
 // The signed save a connected device uploads.
-function savedGame({ save, sig, version }) {
+function savedGame({ save, sig, version }: Body) {
   if (typeof save !== 'string' || typeof sig !== 'string' || !save || save.length > CLOUD.maxSaveChars || sig.length > 128 || !Number.isInteger(version)) throw new HttpError(400, 'bad_save');
-  return { save, sig, version };
+  return { save, sig, version: version as number };
 }
 
-const ROUTES = [
+const ROUTES: Route[] = [
   { method: 'GET', path: '/api/health', auth: 'none', run: async () => json({ ok: true, time: Date.now() }) },
 
   // A shared account: a one-minute, one-time code connects another device. It hands over the account key, and the
-  // save stored for the account (cloud-store.js) keeps the devices in step.
+  // save stored for the account (cloud-store.ts) keeps the devices in step.
   { method: 'POST', path: '/api/link/create', auth: 'key', maxBody: CLOUD.maxSaveChars * 2, run: async ({ env, key, body, request }) => {
     const data = savedGame(body);
     limit(`link:${key.id}`, 8, 1 / 30);
     limit(`linkip:${request.headers.get('cf-connecting-ip') ?? 'local'}`, 20, 1 / 60); // caps how much new data one address can store
-    const { rev } = await players(env).cloudOpen(key.id, data, Number.isInteger(body.baseRev) ? body.baseRev : null);
+    const { rev } = await players(env).cloudOpen(key.id, data, Number.isInteger(body.baseRev) ? body.baseRev as number : null);
     const name = (await players(env).getPlayer(key.id))?.name ?? null;
     return done({ ...await players(env).linkCreate(key.id, JSON.stringify({ key: key.key, name, owner: key.id })), rev }, 409);
   } },
@@ -129,7 +146,7 @@ const ROUTES = [
     limit(`claim:${request.headers.get('cf-connecting-ip') ?? 'local'}`, 8, 1 / 10);
     const res = await players(env).linkClaim(parseLink(body.code) ?? '');
     if (res.error) throw new HttpError(404, res.error);
-    const { key, name, owner } = JSON.parse(res.data);
+    const { key, name, owner } = JSON.parse(res.data!);
     const { save, sig, rev } = await players(env).cloudPull(owner, 0);
     return json({ bundle: { key, name, save, sig, rev } });
   } },
@@ -146,7 +163,7 @@ const ROUTES = [
   } },
   { method: 'POST', path: '/api/cloud/pull', auth: 'key', run: async ({ env, key, body }) => {
     limit(`cloud:${key.id}`, 20, 1 / 3);
-    return done(await players(env).cloudPull(key.id, Number.isInteger(body.haveRev) ? body.haveRev : 0), 404);
+    return done(await players(env).cloudPull(key.id, Number.isInteger(body.haveRev) ? body.haveRev as number : 0), 404);
   } },
 
   { method: 'POST', path: '/api/register', auth: 'key', run: async ({ env, key, body, request }) => {
@@ -206,7 +223,7 @@ const ROUTES = [
     return json(res);
   } },
 
-  { method: 'GET', path: '/api/boss', auth: 'none', run: async ({ env }) => json(await world(env).getBossPublic(await flaggedIds(env))) },
+  { method: 'GET', path: '/api/boss', auth: 'none', run: async ({ env }) => json(await world(env).getBossPublic(await flaggedIds(env)) as BossPublic) },
 
   { method: 'POST', path: '/api/boss/hit', auth: 'player', run: async ({ env, player, body }) => {
     if (!isInt(body.n, 1, cfg(env).bossMaxStrikesPerHit)) throw new HttpError(400, 'bad_count');
@@ -296,7 +313,7 @@ const ROUTES = [
     return done(await world(env).adventClaim(key.id, body.runId, body.door), 409);
   } },
 
-  // ---- New Year 2026: one gift and one wish per player (see newyear-state.js). A display name is not needed ----
+  // ---- New Year 2026: one gift and one wish per player (see newyear-state.ts). A display name is not needed ----
   { method: 'POST', path: '/api/newyear/gift', auth: 'key', run: async ({ env, key }) => {
     limit(`ny:${key.id}`, 6, 0.2);
     if (await isFlagged(env, key.id)) throw new HttpError(403, 'flagged');
@@ -308,7 +325,7 @@ const ROUTES = [
     return done(await world(env).nyWish(key.id, { rodId: body.rodId, enchants: body.enchants }), 409);
   } },
 
-  // ---- photo banners (see banner-store.js): checked here, shown to nobody else until the owner says yes ----
+  // ---- photo banners (see banner-store.ts): checked here, shown to nobody else until the owner says yes ----
   { method: 'GET', path: '/api/banner', auth: 'player', run: async ({ env, player }) => json(await players(env).bannerMine(player.id)) },
   { method: 'POST', path: '/api/banner', auth: 'player', maxBody: BANNER.w * BANNER.h + 200, run: async ({ env, player, body }) => {
     if (!isPixels(body.pixels)) throw new HttpError(400, 'bad_picture');
@@ -325,7 +342,7 @@ const ROUTES = [
   } },
   { method: 'GET', path: '/api/admin/banners', auth: 'admin', run: async ({ env }) => json(await players(env).bannerList()) },
   { method: 'POST', path: '/api/admin/banners', auth: 'admin', run: async ({ env, body, ip }) => {
-    const id = codeOf(body), kind = body.kind === 'reported' ? 'reported' : 'new';
+    const id = codeOf(body), kind: BannerKind = body.kind === 'reported' ? 'reported' : 'new';
     if (body.allow === true) { await world(env).adminAudit('banner.allow', { id }, ip); return done(await players(env).bannerAllow(id)); }
     if (typeof body.ok !== 'boolean') throw new HttpError(400, 'bad_answer');
     const res = await players(env).bannerDecide(id, kind, body.ok);
@@ -333,7 +350,7 @@ const ROUTES = [
     return done(res, 409);
   } },
 
-  // ---- friends (see friends-store.js) ----
+  // ---- friends (see friends-store.ts) ----
   { method: 'GET', path: '/api/friends', auth: 'player', run: async ({ env, player }) => done(await players(env).friendList(player.id), 404) },
   { method: 'POST', path: '/api/friends/add', auth: 'player', run: async ({ env, player, body }) => {
     limit(`fa:${player.id}`, 10, 0.2);
@@ -345,24 +362,24 @@ const ROUTES = [
   { method: 'POST', path: '/api/friends/import', auth: 'player', run: async ({ env, player, body }) => {
     limit(`fi:${player.id}`, 3, 1 / 60);
     if (!Array.isArray(body.ids) || body.ids.length > FRIENDS.max) throw new HttpError(400, 'bad_list');
-    return done(await players(env).friendImport(player.id, body.ids.map((x) => parseCode(String(x))).filter(Boolean)), 404);
+    return done(await players(env).friendImport(player.id, body.ids.map((x) => parseCode(String(x))).filter(Boolean) as string[]), 404);
   } },
 
-  // ---- trades between friends (see trades-store.js) ----
+  // ---- trades between friends (see trades-store.ts) ----
   { method: 'GET', path: '/api/trades', auth: 'player', run: async ({ env, player }) => json(await players(env).tradeList(player.id)) },
   { method: 'POST', path: '/api/trades/offer', auth: 'player', run: async ({ env, player, body }) => {
-    if (!TRADE_KEY_RE.test(body.key ?? '')) throw new HttpError(400, 'bad_key');
-    return done(await players(env).tradeOffer(player.id, { key: body.key, to: codeOf(body), give: body.give, want: body.want }), 409);
+    if (!TRADE_KEY_RE.test((body.key ?? '') as string)) throw new HttpError(400, 'bad_key');
+    return done(await players(env).tradeOffer(player.id, { key: body.key as string, to: codeOf(body), give: body.give, want: body.want }), 409);
   } },
   { method: 'POST', path: '/api/trades/answer', auth: 'player', run: async ({ env, player, body }) => {
-    if (!TRADE_KEY_RE.test(body.key ?? '')) throw new HttpError(400, 'bad_key');
-    return done(await players(env).tradeAnswer(player.id, { id: tradeId(body), key: body.key, give: body.give }), 409);
+    if (!TRADE_KEY_RE.test((body.key ?? '') as string)) throw new HttpError(400, 'bad_key');
+    return done(await players(env).tradeAnswer(player.id, { id: tradeId(body), key: body.key as string, give: body.give }), 409);
   } },
   { method: 'POST', path: '/api/trades/accept', auth: 'player', run: async ({ env, player, body }) => done(await players(env).tradeAccept(player.id, tradeId(body)), 409) },
   { method: 'POST', path: '/api/trades/end', auth: 'player', run: async ({ env, player, body }) => done(await players(env).tradeEnd(player.id, tradeId(body)), 409) },
   { method: 'POST', path: '/api/trades/ack', auth: 'player', run: async ({ env, player, body }) => {
     if (!Array.isArray(body.ids) || body.ids.length > 50 || !body.ids.every((n) => isInt(n, 1, 1e12))) throw new HttpError(400, 'bad_list');
-    return json(await players(env).tradeAck(player.id, body.ids));
+    return json(await players(env).tradeAck(player.id, body.ids as number[]));
   } },
 
   // ---- invites and the Friendship Rod: everything is decided here, the game only asks ----
@@ -376,7 +393,7 @@ const ROUTES = [
 
   { method: 'POST', path: '/api/friend-gift', auth: 'player', run: async ({ env, player, body }) => {
     limit(`fg:${player.id}`, 6, 1000 / Math.max(1, cfg(env).friendGiftMinIntervalMs)); // a short burst, then no faster than the configured interval
-    const claim = body.catch;
+    const claim = body.catch as { rod?: unknown } | null | undefined;
     if (!claim || claim.rod !== 'friendshiprod') throw new HttpError(400, 'bad_rod'); // only a catch made with the Friendship Rod can be shared
     const v = validateCatch(claim);
     if (!v.ok) {
@@ -386,9 +403,9 @@ const ROUTES = [
     if (!isGiftable(v.fish)) throw new HttpError(400, 'not_giftable'); // Exotic, Secret and global fish never travel
     const target = await players(env).friendTarget(player.id);
     if (target.error) throw new HttpError(409, target.error, { needed: target.needed });
-    const res = await world(env).friendGift(player.id, player.name, target.receiver.id, v.claim, v.fish.tier);
+    const res = await world(env).friendGift(player.id, player.name, target.receiver!.id, v.claim, v.fish.tier);
     if (res.error) throw new HttpError(res.error === 'too_fast' ? 429 : 409, res.error, { retryMs: res.retryMs });
-    return json({ ok: true, to: target.receiver.name, sentToday: res.sentToday });
+    return json({ ok: true, to: target.receiver!.name, sentToday: res.sentToday });
   } },
 
   { method: 'POST', path: '/api/gifts/claim', auth: 'player', run: async ({ env, player, body }) => {
@@ -406,9 +423,9 @@ const ROUTES = [
   } },
   { method: 'POST', path: '/api/admin/event/stop', auth: 'admin', run: async ({ env, body, ip }) => {
     if (body.id != null && !isId(body.id)) throw new HttpError(400, 'bad_event');
-    return done(await world(env).adminStopEvent(body.id ?? null, ip));
+    return done(await world(env).adminStopEvent((body.id ?? null) as string | null, ip));
   } },
-  // the Christmas Event (see xmas-state.js)
+  // the Christmas Event (see xmas-state.ts)
   { method: 'POST', path: '/api/admin/xmas/start', auth: 'admin', run: async ({ env, body, ip }) => done(await world(env).adminXmasStart(body.days, ip)) },
   { method: 'POST', path: '/api/admin/xmas/stop', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminXmasStop(ip), 409) },
   { method: 'POST', path: '/api/admin/xmas/extend', auth: 'admin', run: async ({ env, body, ip }) => done(await world(env).adminXmasExtend(body.days, ip)) },
@@ -420,10 +437,10 @@ const ROUTES = [
     if (!id || !(await players(env).getPlayer(id))) throw new HttpError(404, 'not_found');
     return done(await world(env).adminSetOwner(id, ip));
   } },
-  // the NULL biome (see null-state.js)
+  // the NULL biome (see null-state.ts)
   { method: 'POST', path: '/api/admin/null/start', auth: 'admin', run: async ({ env, body, ip }) => {
     if (body.minutes != null && !isInt(body.minutes, 1, NULLB.maxAdminMinutes)) throw new HttpError(400, 'bad_minutes');
-    return done(await world(env).adminNullStart(body.minutes ?? null, ip), 409);
+    return done(await world(env).adminNullStart((body.minutes ?? null) as number | null, ip), 409);
   } },
   { method: 'POST', path: '/api/admin/null/stop', auth: 'admin', run: async ({ env, ip }) => done(await world(env).adminNullStop(ip), 409) },
   { method: 'POST', path: '/api/admin/world', auth: 'admin', run: async ({ env, body, ip }) => {
@@ -454,14 +471,14 @@ const ROUTES = [
     const id = body.species ?? null;
     if (id !== null && !isId(id)) throw new HttpError(400, 'bad_species');
     const amount = body.amount == null ? null : body.amount;
-    if (amount !== null && !(Number.isInteger(amount) && amount >= 1 && amount <= 50)) throw new HttpError(400, 'bad_amount');
+    if (amount !== null && !(Number.isInteger(amount) && (amount as number) >= 1 && (amount as number) <= 50)) throw new HttpError(400, 'bad_amount');
     await world(env).adminAudit('fish.restock', { species: id, amount }, ip);
-    return done(await world(env).restock(id, amount));
+    return done(await world(env).restock(id as string | null, amount as number | null));
   } },
 
   // ---- test-only: only exist when ALLOW_TEST_HOOKS is "true" (never set it in production) ----
   { method: 'POST', path: '/api/dev/species', auth: 'dev', run: async ({ env, body }) => json(await world(env).devSetSpecies(String(body.id), Number(body.left))) },
-  { method: 'POST', path: '/api/dev/play', auth: 'dev', run: async ({ env, body }) => json(await players(env).devPlay(parseCode(String(body.code ?? '')), Number(body.ms) || 0)) },
+  { method: 'POST', path: '/api/dev/play', auth: 'dev', run: async ({ env, body }) => json(await players(env).devPlay(parseCode(String(body.code ?? '')) as string, Number(body.ms) || 0)) },
   { method: 'POST', path: '/api/dev/time', auth: 'dev', run: async ({ env, body }) => {
     const ms = Number(body.offsetMs) || 0;
     return json({ world: await world(env).devOffset(ms), tournament: await tournament(env).devOffset(ms), players: await players(env).devOffset(ms) });
@@ -469,7 +486,7 @@ const ROUTES = [
   { method: 'POST', path: '/api/dev/null-chance', auth: 'dev', run: async ({ env, body }) => json(await world(env).devNullChance(Number(body.p))) },
   { method: 'POST', path: '/api/dev/boss-hp', auth: 'dev', run: async ({ env, body }) => json(await world(env).devBossHp(Number(body.hp))) },
   { method: 'POST', path: '/api/dev/wake', auth: 'dev', run: async ({ env, body }) => json(await world(env).devWake(Number(body.value))) },
-  { method: 'POST', path: '/api/dev/banner-check', auth: 'dev', run: async ({ body }) => { setFakeVerdict(body.verdict ?? null); return json({ ok: true }); } },
+  { method: 'POST', path: '/api/dev/banner-check', auth: 'dev', run: async ({ body }) => { setFakeVerdict((body.verdict ?? null) as Parameters<typeof setFakeVerdict>[0]); return json({ ok: true }); } },
   { method: 'POST', path: '/api/dev/reset', auth: 'dev', run: async ({ env }) => {
     setFakeVerdict(null);
     nameCache.clear();
@@ -482,7 +499,7 @@ const ROUTES = [
 
 const BY_ROUTE = new Map(ROUTES.map((r) => [`${r.method} ${r.path}`, r]));
 
-async function handle(request, env, ctx) {
+async function handle(request: Request, env: Env, ctx: ExecutionContext) {
   const url = new URL(request.url);
   const route = BY_ROUTE.get(`${request.method} ${url.pathname.replace(/\/$/, '')}`);
   if (!route) throw new HttpError(404, 'not_found');
@@ -490,7 +507,7 @@ async function handle(request, env, ctx) {
 
   limit(`ip:${request.headers.get('cf-connecting-ip') ?? 'local'}`, 120, 4);
 
-  let key = null, player = null, ip = null;
+  let key: Key | null = null, player: Player | null = null, ip: string | null = null;
   if (route.auth === 'dev') {
     if (env.ALLOW_TEST_HOOKS !== 'true') throw new HttpError(404, 'not_found');
   } else if (route.auth === 'admin') {
@@ -503,11 +520,11 @@ async function handle(request, env, ctx) {
   }
 
   const body = request.method === 'GET' ? {} : await readBody(request, route.maxBody ?? cfg.maxBodyBytes);
-  return route.run({ env, ctx, request, url, body, key, player, ip });
+  return (route.run as Run<object>)({ env, ctx, request, url, body, key, player, ip });
 }
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const origin = request.headers.get('origin');
     const cors = corsFor(origin, env);
     if (cors === null) return json({ error: 'origin_not_allowed' }, 403);
@@ -516,11 +533,11 @@ export default {
       return withHeaders(await handle(request, env, ctx), cors);
     } catch (err) {
       if (err instanceof HttpError) {
-        const headers = { ...cors };
+        const headers: Record<string, string> = { ...cors };
         if (err.extra?.retryAfter) headers['retry-after'] = String(err.extra.retryAfter);
         return json({ error: err.code, ...err.extra }, err.status, headers);
       }
-      console.error('unhandled', err?.message ?? err);
+      console.error('unhandled', (err as Error | null)?.message ?? err);
       // Includes Durable Object errors such as running past the free daily limits.
       return json({ error: 'unavailable' }, 503, cors);
     }

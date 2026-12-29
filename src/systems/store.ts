@@ -1,5 +1,6 @@
 // One versioned save in localStorage. State is replaced, never edited in place.
 // Old saves are upgraded step by step (v1 -> v2 -> ... -> v12) every time they load.
+import type { Save, Stats } from '../../shared/types.ts';
 import { storageKey } from './storageKey.ts';
 import { advance, maxLevel, totalXp } from './xp.ts';
 import { signText, checkState, defaultFlags, defaultLedger, defaultLegit } from './integrity.ts';
@@ -9,12 +10,12 @@ const KEY = storageKey('shakyfish.save.v1'); // key stays the same so old saves 
 export const SAVE_VERSION = 12;
 const SIGNED_SINCE = 8; // saves from this version on carry a seal that must match
 
-const defaultStats = () => ({
+const defaultStats = (): Stats => ({
   caught: 0, byLoc: {}, byZone: { near: 0, far: 0 }, sold: 0,
   mutated: 0, maxStack: 0, agonoic: 0, cosmic: 0, giants: 0, colossal: 0, tiny: 0, junk: 0, treasure: 0,
 });
 
-export const defaults = () => ({
+export const defaults = (): Save => ({
   version: SAVE_VERSION,
   money: 0,
   xp: 0,
@@ -54,49 +55,49 @@ export const defaults = () => ({
   enchants: {}, // rod id -> enchant id (one per rod)
   elevator: { pass: false, tokens: 0 }, // the Owl's Land elevator
   online: { bestWeek: null, rarest: null, claimedBoss: [], claimedWeeks: [], titanFights: 0 }, // bestWeek: { week, score, claim, sent }; rarest: your priciest catch ever
-  friendship: null, // v4.2: what the server has recorded about my invites (who invited me, who I invited, my linked friend); see online/friendship.js
-  // v8 (game v4.1): fair play. See systems/integrity.js.
+  friendship: null, // v4.2: what the server has recorded about my invites (who invited me, who I invited, my linked friend); see online/friendship.ts
+  // v8 (game v4.1): fair play. See systems/integrity.ts.
   ledger: defaultLedger(), // everything ever earned (D, XP), so a save cannot hold more than was possible
   flags: defaultFlags(), // modified: the save failed a check. Online features stay off until a backup is restored
   legit: defaultLegit(), // gifts from the admin panel, which the checks must let through
   // v9 (Christmas)
-  xmas: null, // the event run as last heard from the server (systems/christmas.js)
+  xmas: null, // the event run as last heard from the server (systems/christmas.ts)
   hints: {}, // one-time tips already shown
-  advent: {}, // runId -> quest progress and claimed doors (systems/advent.js)
+  advent: {}, // runId -> quest progress and claimed doors (systems/advent.ts)
   cosmetics: { owned: [], trail: null, frame: null, nameColor: null, splash: null },
-  // v10 (Xmas part 2): rod mastery and streaks (systems/mastery.js); N$ is for the NULL biome that follows
+  // v10 (Xmas part 2): rod mastery and streaks (systems/mastery.ts); N$ is for the NULL biome that follows
   mastery: { rods: {}, streak: { n: 0, rod: null, best: 0 } }, // rods: rodId -> { status: 'active'|'mastered', times, seed, quests, buff }
   nullCash: 0, // N$: the NULL biome's money. Only NULL fish pay it, only inside the biome
-  // v11 (the NULL biome): the run as this game last heard it from the server (systems/nullbiome.js), like `xmas`. The bump makes an older game
+  // v11 (the NULL biome): the run as this game last heard it from the server (systems/nullbiome.ts), like `xmas`. The bump makes an older game
   // refuse this save, because it would sell NULL fish for D.
   nullb: null,
-  // v12 (New Year 2026): the once-per-player gift and wish (systems/newyear.js), and rods with modes
+  // v12 (New Year 2026): the once-per-player gift and wish (systems/newyear.ts), and rods with modes
   // wish: { rodId, enchants: [id, id] } once the server has granted it. asked / pending: a gift or wish was sent and no answer has arrived yet
   newyear: { gift: false, wish: null, asked: false, pending: null },
   wishEnchants: {}, // rod id -> [enchant id, enchant id], beside the normal enchant in `enchants`
   rodModes: {}, // rod id -> the chosen mode
-  friendsImported: false, // the friend list has been handed to the server (online/friends.js)
-  trades: { out: {}, got: [] }, // fish on their way to a trade, and deliveries already received (online/trades.js)
-  chestLevel: 0, // the last level whose chest was opened (systems/chests.js)
+  friendsImported: false, // the friend list has been handed to the server (online/friends.ts)
+  trades: { out: {}, got: [] }, // fish on their way to a trade, and deliveries already received (online/trades.ts)
+  chestLevel: 0, // the last level whose chest was opened (systems/chests.ts)
 });
 
-const asObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-const asArray = (v) => (Array.isArray(v) ? v : []);
-const count = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+const asObject = (v: unknown): Record<string, any> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, any>) : {});
+const asArray = (v: unknown): any[] => (Array.isArray(v) ? v : []);
+const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 
 // Mastery data comes from old saves and from other devices, so it is rebuilt field by field. Junk is dropped, never thrown on.
-function cleanMastery(raw) {
+function cleanMastery(raw: unknown): Save['mastery'] {
   const m = asObject(raw);
-  const rods = {};
-  for (const [id, e] of Object.entries(asObject(m.rods))) if (e && typeof e === 'object' && !Array.isArray(e)) rods[id] = e;
+  const rods: Save['mastery']['rods'] = {};
+  for (const [id, e] of Object.entries(asObject(m.rods))) if (e && typeof e === 'object' && !Array.isArray(e)) rods[id] = e as Save['mastery']['rods'][string];
   const st = asObject(m.streak);
   return { rods, streak: { n: count(st.n), rod: typeof st.rod === 'string' ? st.rod : null, best: count(st.best) } };
 }
 
 // Upgrades any older save to the current shape. Never throws on odd data.
-export function migrate(raw) {
+export function migrate(raw: unknown): Save {
   if (!raw || typeof raw !== 'object') return defaults();
-  let d = { ...raw };
+  let d: Record<string, any> = { ...raw };
   const from = Number.isInteger(d.version) ? d.version : 1;
 
   if (from < 2) d = { ...d, location: d.location ?? 'shore' };
@@ -124,11 +125,11 @@ export function migrate(raw) {
   }
 
   const base = defaults();
-  const out = { ...base, ...d, version: SAVE_VERSION };
+  const out: Save = { ...base, ...d, version: SAVE_VERSION };
   out.ledger = { ...base.ledger, ...asObject(d.ledger) };
   out.flags = { ...base.flags, ...asObject(d.flags) };
   out.legit = { ...base.legit, ...asObject(d.legit) };
-  for (const k of ['rods', 'uids']) out.legit[k] = asArray(out.legit[k]);
+  for (const k of ['rods', 'uids'] as const) out.legit[k] = asArray(out.legit[k]);
   out.stats = { ...base.stats, ...asObject(d.stats), byLoc: asObject(d.stats?.byLoc), byZone: { ...base.stats.byZone, ...asObject(d.stats?.byZone) } };
   out.bait = { ...base.bait, ...asObject(d.bait) };
   out.daily = { ...base.daily, ...asObject(d.daily) };
@@ -158,8 +159,8 @@ export function migrate(raw) {
   if (!Array.isArray(out.online.claimedWeeks)) out.online.claimedWeeks = [];
   out.ownedRods = asArray(d.ownedRods).length ? d.ownedRods : ['rusty'];
   if (!out.ownedRods.includes(out.rod)) out.rod = out.ownedRods[0];
-  for (const k of ['bag', 'boats', 'visited', 'lore', 'titles', 'skins', 'shelf', 'friends', 'unlocked']) out[k] = asArray(out[k]);
-  for (const k of ['book', 'quests', 'junkBook', 'achievements']) out[k] = asObject(out[k]);
+  for (const k of ['bag', 'boats', 'visited', 'lore', 'titles', 'skins', 'shelf', 'friends', 'unlocked'] as const) out[k] = asArray(out[k]);
+  for (const k of ['book', 'quests', 'junkBook', 'achievements'] as const) out[k] = asObject(out[k]);
   if (!out.visited.includes(out.location)) out.visited = [...out.visited, out.location];
   if (out.boat && !out.boats.includes(out.boat)) out.boat = out.boats[0] ?? null;
   if (out.zone === 'far' && !out.boat) out.zone = 'near';
@@ -172,9 +173,9 @@ const SIG_KEY = `${KEY}:sig`;
 const BACKUP_KEY = `${KEY}:backup`;
 const BACKUP_EVERY_MS = 2 * 60 * 1000;
 const WRITE_DELAY_MS = 800;
-const withFlag = (st, reasons) => ({ ...st, flags: { modified: true, reasons, at: Date.now() } });
+const withFlag = (st: Save, reasons: string[]): Save => ({ ...st, flags: { modified: true, reasons, at: Date.now() } });
 
-function load() {
+function load(): Save {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return defaults();
@@ -194,17 +195,17 @@ function load() {
 }
 
 let state = load();
-const listeners = new Set();
+const listeners = new Set<(s: Save) => void>();
 let dirty = false;
-let writeTimer = null;
+let writeTimer: ReturnType<typeof setTimeout> | undefined;
 let lastBackupAt = 0;
 let frozen = false; // set once the save in storage belongs to someone else: nothing more may be written
-try { lastBackupAt = JSON.parse(localStorage.getItem(BACKUP_KEY))?.at ?? 0; } catch { lastBackupAt = 0; }
+try { lastBackupAt = JSON.parse(localStorage.getItem(BACKUP_KEY) ?? 'null')?.at ?? 0; } catch { lastBackupAt = 0; }
 
 // Writes the save with its seal. A save that passes every check is also copied to a backup every couple of minutes.
 function write() {
   clearTimeout(writeTimer);
-  writeTimer = null;
+  writeTimer = undefined;
   dirty = false;
   if (frozen) return;
   try {
@@ -223,7 +224,7 @@ function write() {
 
 // Writes are batched: a catch changes the save several times in a second. They go to storage a moment later,
 // when something important happens (a purchase) and whenever the tab is hidden or closed.
-function persist(now = false) {
+function persist(now = false): void {
   dirty = true;
   if (now) return write();
   if (!writeTimer) writeTimer = setTimeout(write, WRITE_DELAY_MS);
@@ -233,10 +234,10 @@ const notify = () => listeners.forEach((fn) => fn(state));
 
 // Keeps the current save and its backup under another name, and clears the backup so it cannot be restored over a
 // different game.
-function setAside(suffix) {
+function setAside(suffix: string | null): () => void {
   const raw = localStorage.getItem(KEY), sig = localStorage.getItem(SIG_KEY), backup = localStorage.getItem(BACKUP_KEY);
   const undo = () => {
-    for (const [k, v] of [[KEY, raw], [SIG_KEY, sig], [BACKUP_KEY, backup]]) {
+    for (const [k, v] of [[KEY, raw], [SIG_KEY, sig], [BACKUP_KEY, backup]] as [string, string | null][]) {
       if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
     }
     frozen = false;
@@ -249,7 +250,8 @@ function setAside(suffix) {
 }
 
 // Why a save from another device cannot be used here, or null if it can.
-export function incomingProblem({ save, sig } = {}) {
+export interface SignedSave { save: string; sig: string }
+export function incomingProblem({ save, sig }: { save?: unknown; sig?: unknown } = {}): 'damaged' | 'newer_game' | 'modified' | null {
   if (typeof save !== 'string' || signText(save) !== sig) return 'damaged';
   try {
     const data = JSON.parse(save);
@@ -262,7 +264,7 @@ const IMPORTANT = ['ownedRods', 'boats', 'flags', 'achievements', 'quests', 'new
 
 export const store = {
   get: () => state,
-  set(patch) {
+  set(patch: Partial<Save>): void {
     // The ledger records everything ever earned, so a save cannot hold more than the game could have given.
     let ledger = state.ledger;
     if (patch.money !== undefined && patch.money > state.money) ledger = { ...ledger, earned: ledger.earned + (patch.money - state.money) };
@@ -275,7 +277,7 @@ export const store = {
     persist(IMPORTANT.some((k) => k in patch));
     notify();
   },
-  subscribe(fn) {
+  subscribe(fn: (s: Save) => void): () => void {
     listeners.add(fn);
     return () => listeners.delete(fn);
   },
@@ -298,14 +300,14 @@ export const store = {
   // The save as the previous version of the game left it, kept when this version first loaded it.
   beforeUpgrade: () => localStorage.getItem(`${KEY}:before-v${SAVE_VERSION}`),
 
-  // A shared account (online/cloud.js). exportSave is what gets uploaded. importSave takes another device's save
+  // A shared account (online/cloud.ts). exportSave is what gets uploaded. importSave takes another device's save
   // and stops all further writing, because the page reloads right after; it returns an undo.
-  exportSave() {
+  exportSave(): { save: string | null; sig: string | null } {
     write();
     return { save: localStorage.getItem(KEY), sig: localStorage.getItem(SIG_KEY) };
   },
   // keep: leave the game that was here under another name (joining an account, choosing the other game after both were played).
-  importSave({ save, sig }, { keep = false } = {}) {
+  importSave({ save, sig }: SignedSave, { keep = false } = {}): () => void {
     write();
     frozen = true;
     const undo = setAside(keep ? 'replaced' : null);
@@ -317,11 +319,11 @@ export const store = {
   },
   // The last save that passed every check, or null. The game offers it when a save has been modified.
   backupInfo() {
-    try { const b = JSON.parse(localStorage.getItem(BACKUP_KEY)); return b && signText(b.text) === b.sig ? { at: b.at } : null; } catch { return null; }
+    try { const b = JSON.parse(localStorage.getItem(BACKUP_KEY) ?? 'null'); return b && signText(b.text) === b.sig ? { at: b.at } : null; } catch { return null; }
   },
   restoreBackup() {
     try {
-      const b = JSON.parse(localStorage.getItem(BACKUP_KEY));
+      const b = JSON.parse(localStorage.getItem(BACKUP_KEY) ?? 'null');
       if (!b || signText(b.text) !== b.sig) return false;
       state = { ...migrate(JSON.parse(b.text)), flags: defaultFlags() };
       persist(true);
@@ -336,7 +338,7 @@ if (!state.flags.modified) persist(true); // writes the migrated, signed save st
 else write();
 
 // The game may be open in two tabs. Each would write its whole save over the other's, so the tab that wrote last (the one just
-// opened or taken over) keeps playing and this one stops writing. ui/integrity.js shows it and offers to play here instead.
+// opened or taken over) keeps playing and this one stops writing. ui/integrity.ts shows it and offers to play here instead.
 const TAB_KEY = `${KEY}:tab`; // changes whenever a tab opens the game, so the others notice at once
 try { localStorage.setItem(TAB_KEY, `${Date.now()}-${Math.random()}`); } catch { /* storage blocked: nothing is saved anyway */ }
 globalThis.addEventListener?.('storage', (e) => {

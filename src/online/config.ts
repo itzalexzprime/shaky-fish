@@ -5,7 +5,7 @@ const KEY = 'shakyfish.server';
 // The public world server every player uses by default (the address is not a secret). A saved or typed address still wins.
 const DEFAULT_SERVER = 'https://shaky-fish-world.alex-sasha00012.workers.dev';
 
-export function cleanUrl(input) {
+export function cleanUrl(input: unknown) {
   const raw = String(input ?? '').trim();
   if (!raw) return '';
   try {
@@ -27,7 +27,7 @@ export function getServerUrl() {
   return cleanUrl(import.meta.env?.VITE_SERVER_URL ?? '') || DEFAULT_SERVER;
 }
 
-export function setServerUrl(url) {
+export function setServerUrl(url: unknown) {
   const clean = cleanUrl(url);
   try { if (clean) localStorage.setItem(KEY, clean); else localStorage.removeItem(KEY); } catch { /* ignore */ }
   return clean;

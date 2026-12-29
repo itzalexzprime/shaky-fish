@@ -13,7 +13,7 @@ const LEVELS = [5, 8, 13, 25, 50, 75, 100, 150, 225, 300, 400, 500];
 const targets = fileURLToPath(new URL('./targets.js', import.meta.url));
 const out = fileURLToPath(new URL('./out/prices.json', import.meta.url));
 // The prices we started from are the ceiling, so every round begins from them again.
-const DATA = ['rods', 'boats'].map((n) => fileURLToPath(new URL(`../../src/data/${n}.js`, import.meta.url)));
+const DATA = ['rods', 'boats'].map((n) => fileURLToPath(new URL(`../../src/data/${n}.ts`, import.meta.url)));
 const original = DATA.map((f) => fs.readFileSync(f, 'utf8'));
 const nice = (n) => { const d = 10 ** (Math.floor(Math.log10(n)) - 1); return Math.round(n / d) * d; };
 

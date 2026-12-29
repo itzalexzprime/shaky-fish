@@ -16,16 +16,17 @@ import { balance } from '../data/balance.ts';
 import { registerWorldView } from './tabs-world.ts';
 import { toast } from './overlays.ts';
 import { audio } from '../systems/audio.ts';
+import type { MenuCtx } from './menus-bridge.ts';
 
 // World tab > Advent: 15 doors, one more each day of the Christmas Event.
-let chosen = null; // door shown below the grid
+let chosen: number | null = null; // door shown below the grid
 
 const FESTIVE = ['tree', 'snowflake', 'gift', 'snowflake', 'tree']; // a different little picture per door
 
-export function rewardLines(door) {
+export function rewardLines(door: number) {
   const r = quests.REWARDS[door];
   return [
-    ...(r.server ?? []).map((g) => (g.kind === 'relic' ? `${g.count} ${relicById[g.relicId].name}` : g.kind === 'rod' ? rodById(g.rodId).name : `A ${balance.tiers[g.tier]} Frozen Spikes fish`)),
+    ...(r.server ?? []).map((g) => (g.kind === 'relic' ? `${g.count} ${relicById[g.relicId as string].name}` : g.kind === 'rod' ? rodById(g.rodId).name : `A ${balance.tiers[g.tier as number]} Frozen Spikes fish`)),
     ...(r.titles ?? []).map((t) => `Title "${titleName(t)}"`),
     ...(r.skins ?? []).map((id) => `${skinById[id].name} rod skin`),
     ...(r.cosmetics ?? []).map((id) => cosmeticById[id].name),
@@ -33,34 +34,34 @@ export function rewardLines(door) {
   ];
 }
 
-const rewardIcon = (door) => {
+const rewardIcon = (door: number) => {
   const r = quests.REWARDS[door];
   return r.server ? 'gift' : r.titles ? 'scroll' : r.skins ? 'rod' : 'snowflake';
 };
 
-function bar(label, g) {
+function bar(label: string, g: { value: number; target: number }) {
   return h('div', { class: 'door-progress' },
     label ? h('span', { class: 'muted small' }, label) : null,
     h('span', { class: 'progress wide' }, h('i', { style: { width: `${(g.value / g.target) * 100}%` } })),
     h('b', {}, `${g.value}/${g.target}`));
 }
 
-function detail(door, ctx) {
+function detail(door: number, ctx: MenuCtx) {
   const d = quests.DOORS[door - 1];
   const status = quests.doorStatus(door);
   const p = quests.runState().doors[door];
   const g = quests.progressOf(d, p);
   const altLabel = d.spare ? 'Or catch fish in Frozen Spikes' : 'Or catch any fish';
-  const claim = h('button', { class: 'btn', onclick: async () => {
+  const claim: HTMLButtonElement = h('button', { class: 'btn', onclick: async () => {
     claim.disabled = true;
     const r = await claimDoor(door);
-    if (r.ok) { audio.play('gift'); toast(`Door ${door}: ${r.lines.join(', ')}`); } else toast(r.reason);
+    if (r.ok) { audio.play('gift'); toast(`Door ${door}: ${(r.lines as string[]).join(', ')}`); } else toast(r.reason);
     ctx.rerender(false);
   } }, 'Claim');
   return h('div', { class: 'door-detail' },
     h('strong', {}, `Door ${door}`),
     status === 'locked'
-      ? h('p', { class: 'muted' }, opensAt(run(), door) < run().endTime ? `Opens in ${countdown(Math.max(0, opensAt(run(), door) - serverNow()))}` : 'The event ends before this door would open')
+      ? h('p', { class: 'muted' }, opensAt(run()!, door) < run()!.endTime ? `Opens in ${countdown(Math.max(0, opensAt(run()!, door) - serverNow()))}` : 'The event ends before this door would open')
       : h('p', {}, quests.questText(d, p)),
     status === 'open' || status === 'ready' ? bar('', g) : null,
     (status === 'open' || status === 'ready') && g.alt ? bar(altLabel, g.alt) : null,
@@ -68,11 +69,11 @@ function detail(door, ctx) {
     status === 'ready' ? claim : status === 'claimed' ? h('span', { class: 'badge new' }, 'Claimed') : status === 'closed' ? h('span', { class: 'badge' }, 'Closed') : null);
 }
 
-function adventView(state, ctx) {
+function adventView(state: unknown, ctx: MenuCtx) {
   quests.tick();
   if (!quests.visible()) return h('div', { class: 'empty' }, h('h3', {}, 'No calendar right now'), h('p', { class: 'muted' }, 'The Advent calendar opens with the Christmas Event.'));
   const now = serverNow();
-  const x = run();
+  const x = run()!;
   const statuses = quests.DOORS.map((d) => quests.doorStatus(d.door));
   const next = quests.DOORS.find((d) => opensAt(x, d.door) > now && opensAt(x, d.door) < x.endTime);
   const today = isActive() ? quests.DOORS.filter((d) => opensAt(x, d.door) <= now).length : 0; // the newest door

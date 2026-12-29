@@ -1,9 +1,12 @@
 // Itz's Chaos: the rod's stats are re-rolled on a timer (like a Random Rod). The numbers come from the event's own ranges.
-let slot = -1;
-let stats = null;
-const between = (lo, hi) => lo + Math.random() * (hi - lo);
+import type { Rod } from '../../shared/types.ts';
+import type { Chaos } from '../../shared/events.ts';
 
-export function chaosRod(rod, chaos) {
+let slot = -1;
+let stats: Pick<Rod, 'luck' | 'lure' | 'control' | 'haste'> | null = null;
+const between = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
+
+export function chaosRod(rod: Rod, chaos: Chaos): Rod {
   const index = Math.floor(Date.now() / (chaos.everySec * 1000));
   if (index !== slot) {
     slot = index;

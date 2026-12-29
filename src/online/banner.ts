@@ -2,7 +2,8 @@ import { bus } from '../systems/bus.ts';
 import * as net from './net.ts';
 
 // My photo banner on the server: { live, hidden, wait, off, left }, or null until it has been asked for.
-let mine = null;
+export interface MyBanner { live: string | null; hidden: boolean; wait: string | null; off: boolean; left: number }
+let mine: MyBanner | null = null;
 let last = 0;
 export const getBanner = () => mine;
 
@@ -14,14 +15,14 @@ export async function load(force = false) {
   return mine;
 }
 
-const WHY = {
+const WHY: Record<string, string> = {
   refused: 'This picture is not allowed here. Try another one', banners_off: 'Photo banners are turned off for you, because two pictures were refused', already_waiting: 'One picture is already waiting for a check',
   daily_limit: 'That was the third picture today. Try again tomorrow', flagged: 'Photo banners are off for this player', bad_picture: 'That picture did not work. Try another one',
 };
-export async function upload(pixels) {
+export async function upload(pixels: string) {
   const r = await net.authed('POST', '/api/banner', { body: { pixels } });
   await load(true);
   return r.ok ? { ok: true } : { ok: false, reason: WHY[r.data?.error] ?? 'Could not reach the server. Try again in a moment' };
 }
 export async function remove() { const r = await net.authed('POST', '/api/banner/remove', { body: {} }); await load(true); return r.ok; }
-export const report = async (code) => (await net.authed('POST', '/api/banner/report', { body: { code } })).ok;
+export const report = async (code: string) => (await net.authed('POST', '/api/banner/report', { body: { code } })).ok;

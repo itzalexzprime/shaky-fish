@@ -23,10 +23,15 @@ import * as banner from '../online/banner.ts';
 import { getIdentity } from '../online/identity.ts';
 import { openSend, openReceive } from './link.ts';
 import { isLinked } from '../online/cloud.ts';
+import type { BannerChoice, Save } from '../../shared/types.ts';
+import type { MenuCtx } from './menus-bridge.ts';
+import type { On } from './dom.ts';
+import type { Skin } from '../data/achievements.ts';
+type MyBanner = ReturnType<typeof banner.getBanner>;
 
-const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
+const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
-function skinChip(skin, state, ctx) {
+function skinChip(skin: Skin, state: Save, ctx: MenuCtx) {
   const owned = state.skins.includes(skin.id);
   const on = state.skin === skin.id;
   const ach = achievements.find((a) => a.skin === skin.id);
@@ -37,45 +42,45 @@ function skinChip(skin, state, ctx) {
   h('span', { class: 'muted small' }, owned ? (on ? 'In use' : 'Tap to use') : `Locked: ${ach?.name ?? skin.prize ?? ''}`));
 }
 
-let openLook = null; // which part is being changed: banner | frame | null
-const wear = (patch) => { const s = store.get(); store.set({ cosmetics: { ...s.cosmetics, ...patch } }); };
+let openLook: string | null = null; // which part is being changed: banner | frame | null
+const wear = (patch: Partial<Save['cosmetics']>) => { const s = store.get(); store.set({ cosmetics: { ...s.cosmetics, ...patch } }); };
 
-function bannerPicker(state, mine) {
-  const now = { scene: 'pier', fish: [], photo: false, ...state.cosmetics.banner }, set = (patch) => wear({ banner: { ...now, ...patch } });
+function bannerPicker(state: Save, mine: MyBanner) {
+  const now: BannerChoice = { scene: 'pier', fish: [], photo: false, ...state.cosmetics.banner }, set = (patch: Partial<BannerChoice>) => wear({ banner: { ...now, ...patch } });
   const caught = fish.filter((f) => state.book[f.id] && !f.secret).sort((a, b) => b.tier - a.tier || a.name.localeCompare(b.name));
   const photo = mine?.wait ?? mine?.live;
   return h('div', {},
     h('h3', { class: 'section' }, 'Banner'),
     h('div', { class: 'looks' },
-      photo ? h('button', { class: `look ${now.photo ? 'on' : ''}`, 'aria-pressed': now.photo ? 'true' : 'false', onclick: () => set({ photo: true }) }, bannerCanvas({}, photo), h('span', {}, 'My photo'), h('span', { class: 'muted' }, mine.wait ? 'Only you see it until it is checked' : mine.hidden ? 'Hidden after a report' : 'Everybody sees it')) : null,
+      photo ? h('button', { class: `look ${now.photo ? 'on' : ''}`, 'aria-pressed': now.photo ? 'true' : 'false', onclick: () => set({ photo: true }) }, bannerCanvas({}, photo), h('span', {}, 'My photo'), h('span', { class: 'muted' }, mine!.wait ? 'Only you see it until it is checked' : mine!.hidden ? 'Hidden after a report' : 'Everybody sees it')) : null,
       BANNER_SCENES.map((s) => h('button', { class: `look ${!now.photo && now.scene === s.id ? 'on' : ''}`, 'aria-pressed': !now.photo && now.scene === s.id ? 'true' : 'false', onclick: () => set({ scene: s.id, photo: false }) }, bannerCanvas({ scene: s.id }), h('span', {}, s.name)))),
     h('div', { class: 'row gap wrap' },
       mine?.off ? h('span', { class: 'muted' }, 'Photo banners are turned off for you, because two pictures were refused')
-        : h('button', { class: 'btn', disabled: !!mine?.wait || mine?.left <= 0, onclick: pickPhoto }, 'Use my own photo'),
+        : h('button', { class: 'btn', disabled: !!mine?.wait || (mine?.left as number) <= 0, onclick: pickPhoto }, 'Use my own photo'),
       photo ? h('button', { class: 'btn ghost', onclick: async () => { if (await banner.remove()) { set({ photo: false }); toast('Your photo is gone'); } else toast('Could not reach the server. Try again in a moment'); } }, 'Delete my photo') : null),
     now.photo ? null : h('div', {}, h('h4', {}, `Fish on your banner (${now.fish.length} of ${BANNER.fish})`), h('div', { class: 'chips' },
       now.fish.map((id, n) => h('button', { class: 'chip-btn', 'aria-label': `Remove ${fishById[id]?.name ?? id}`, onclick: () => set({ fish: now.fish.filter((_, k) => k !== n) }) }, fishById[id]?.name ?? id, ' ', icon('close', 16))),
-      now.fish.length < BANNER.fish ? h('select', { 'aria-label': 'Add a fish to your banner', onchange: (e) => { const id = e.target.value; e.target.blur(); if (id) set({ fish: [...now.fish, id] }); } }, h('option', { value: '' }, caught.length ? 'Add a fish' : 'Catch a fish first'), caught.map((f) => h('option', { value: f.id }, f.name))) : null)));
+      now.fish.length < BANNER.fish ? h('select', { 'aria-label': 'Add a fish to your banner', onchange: (e: On<HTMLSelectElement>) => { const id = e.target.value; e.target.blur(); if (id) set({ fish: [...now.fish, id] }); } }, h('option', { value: '' }, caught.length ? 'Add a fish' : 'Catch a fish first'), caught.map((f) => h('option', { value: f.id }, f.name))) : null)));
 }
 
-function framePicker(state) {
+function framePicker(state: Save) {
   const worn = state.cosmetics.frame, old = cosmetics.filter((c) => c.kind === 'frame' && state.cosmetics.owned.includes(c.id));
-  const pick = (id) => wear({ frame: worn === id ? null : id });
+  const pick = (id: string) => wear({ frame: worn === id ? null : id });
   return h('div', {}, h('h3', { class: 'section' }, 'Frame'), h('div', { class: 'looks' },
     frames.map((f) => { const got = f.test(state); return h('button', { class: `look ${worn === f.id ? 'on' : ''}`, disabled: !got, 'aria-pressed': worn === f.id ? 'true' : 'false', onclick: () => pick(f.id) }, framePic(f.id, 2), h('span', {}, f.name), h('span', { class: 'muted' }, f.text)); }),
     old.map((c) => h('button', { class: `look ${worn === c.id ? 'on' : ''}`, onclick: () => pick(c.id) }, h('i', { class: 'color-dot', style: { background: c.css } }), h('span', {}, c.name)))));
 }
 
-export function profileTab(state, ctx) {
+export function profileTab(state: Save, ctx: MenuCtx) {
   banner.load();
-  const mine = banner.getBanner(), look = (id) => () => { openLook = openLook === id ? null : id; ctx.rerender(false); };
-  const titleSelect = h('select', { 'aria-label': 'Title', onchange: (e) => { e.target.blur(); setTitle(e.target.value || null); } }, h('option', { value: '' }, 'No title'), state.titles.map((t) => h('option', { value: t, selected: t === state.title }, titleName(t))));
+  const mine = banner.getBanner(), look = (id: string) => () => { openLook = openLook === id ? null : id; ctx.rerender(false); };
+  const titleSelect = h('select', { 'aria-label': 'Title', onchange: (e: On<HTMLSelectElement>) => { e.target.blur(); setTitle(e.target.value || null); } }, h('option', { value: '' }, 'No title'), state.titles.map((t) => h('option', { value: t, selected: t === state.title }, titleName(t))));
   const favourite = favouriteRod(state);
-  const rodSelect = h('select', { 'aria-label': 'Favourite rod', onchange: (e) => { e.target.blur(); wear({ rod: e.target.value }); } }, rods.filter((r) => state.ownedRods.includes(r.id)).map((r) => h('option', { value: r.id, selected: r.id === favourite }, r.name)));
+  const rodSelect = h('select', { 'aria-label': 'Favourite rod', onchange: (e: On<HTMLSelectElement>) => { e.target.blur(); wear({ rod: e.target.value }); } }, rods.filter((r) => state.ownedRods.includes(r.id)).map((r) => h('option', { value: r.id, selected: r.id === favourite }, r.name)));
   const card = profileCard({ name: getIdentity()?.name ?? 'Angler', title: state.title, level: state.level, types: typesCaught(state), friends: state.friends.filter((f) => f.mutual).length, rod: favourite,
     character: characterOf(state).id, frame: state.cosmetics.frame, nameColor: state.cosmetics.nameColor, banner: state.cosmetics.banner, photo: state.cosmetics.banner?.photo ? mine?.wait ?? mine?.live : null },
   { onBanner: h('button', { class: 'btn small pf-edit', onclick: look('banner') }, 'Change banner'), action: h('button', { class: 'btn small', onclick: look('frame') }, 'Frame') });
-  const stat = (k, v) => h('div', { class: 'stat' }, h('span', { class: 'muted' }, k), h('strong', {}, v));
+  const stat = (k: string, v: string) => h('div', { class: 'stat' }, h('span', { class: 'muted' }, k), h('strong', {}, v));
   const s = state.stats;
 
   const shelfSlots = Array.from({ length: SHELF_SIZE }, (_, i) => {
