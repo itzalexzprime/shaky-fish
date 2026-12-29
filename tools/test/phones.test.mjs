@@ -57,3 +57,13 @@ test('music: a phone that refuses sound outside a tap still plays, and keeps pla
   await new Promise((r) => setTimeout(r));
   assert.deepEqual([m.nowPlaying().mood, m.nowPlaying().paused, El.all.length], ['night', false, 2]);
 });
+
+test('letters over the game picture sit on whole screen pixels when a close size exists, and never change much', async () => {
+  const { snapFont } = await import('../../src/art/screenText.ts');
+  for (const dpr of [1, 2, 2.6, 3]) for (let css = 9; css < 70; css += 0.7) {
+    const got = snapFont(css, dpr);
+    assert.ok(got / css <= 1.061 && got / css >= 0.879, `${css} at ${dpr} became ${got}`);
+  }
+  assert.equal(snapFont(18.4, 3) * 3 % 9, 0);
+  assert.equal(snapFont(12, 1), 12, 'no close size: left alone');
+});

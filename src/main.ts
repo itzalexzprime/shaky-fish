@@ -24,13 +24,14 @@ import { initAddFriend } from './ui/addfriend.ts';
 import { initLink } from './ui/link.ts';
 import { initSync } from './ui/sync.ts';
 import { start as startOnline } from './online/net.ts';
-import { S, LOGICAL_W, LOGICAL_H, sharpText } from './art/scale.ts';
+import { S, LOGICAL_W, LOGICAL_H } from './art/scale.ts';
+import { screenText } from './art/screenText.ts';
 import { pixelGraphics } from './art/pixelGraphics.ts';
 import { initView } from './art/view.ts';
 import { fpsLimit } from './systems/power.ts';
 import { initBatterySuggest } from './ui/battery.ts';
 
-sharpText(Phaser);
+screenText(Phaser);
 pixelGraphics(Phaser);
 
 // In-app browsers (Google app, etc.) ignore user-scalable=no, so fast taps in the shake minigame zoomed the page. Block page zoom ourselves.

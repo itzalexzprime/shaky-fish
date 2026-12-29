@@ -22,15 +22,3 @@ export function fitCamera(scene: PhaserNs.Scene) {
   cam.setZoom(S);
   cam.setScroll(0, 0);
 }
-
-// Text is drawn into a texture, so it needs to be rendered at the same scale to stay crisp.
-export function sharpText(Phaser: typeof PhaserNs) {
-  const factory = Phaser.GameObjects.GameObjectFactory.prototype;
-  const original = factory.text;
-  factory.text = function text(this: PhaserNs.GameObjects.GameObjectFactory, ...args: Parameters<typeof original>) {
-    const t = original.apply(this, args);
-    t.setResolution(S);
-    t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR); // letters lose whole strokes when a smaller view skips pixels; the drawn art keeps its hard edges
-    return t;
-  };
-}

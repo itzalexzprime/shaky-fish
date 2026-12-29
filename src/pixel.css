@@ -13,6 +13,9 @@ html, body { background: var(--night); }
 body { font: 13px/20px var(--body); -webkit-font-smoothing: none; font-smooth: never; }
 #game { overflow: hidden; }
 #game canvas { image-rendering: pixelated; }
+#game-text { position: absolute; inset: 0; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; }
+#game-text span { position: absolute; left: 0; top: 0; white-space: pre; }
+#game-text span[hidden] { display: none; }
 .pxi { display: inline-block; flex: none; background-repeat: no-repeat; image-rendering: pixelated; }
 .px-img { image-rendering: pixelated; display: block; }
 img { image-rendering: pixelated; }
